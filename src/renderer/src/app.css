@@ -337,9 +337,9 @@ button {
   display: inline-flex;
 }
 
-/* Kubai's light tone as a wash of the icon's colour, so it reads on dark surfaces and on a selected row's accent too. */
+/* Kubai's soft interior wash of the icon's colour, so it reads on dark surfaces and on a selected row's accent too. */
 .icon-kubai {
-  --kd-b: color-mix(in srgb, currentColor 32%, transparent);
+  --kl-fill: color-mix(in srgb, currentColor 22%, transparent);
 }
 
 .icon-fill-solid {
