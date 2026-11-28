@@ -1,12 +1,13 @@
 import catalog from '../../../../design/icons/kubai.json'
 import type { IconName } from './symbols'
 
-/** Kubai's two-tone grid. */
-export const KUBAI_VIEWBOX = '0 0 16 16'
+/** Kubai's line grid. */
+export const KUBAI_VIEWBOX = '0 0 24 24'
 
 /**
- * The Devot icons Kubai draws (https://icons.kubai.design, MIT). Kubai draws objects, so the bare
- * marks (chevrons, check, plus, the unset status's dashed ring and the tag dot) stay Lucide's.
+ * The Devot icons Kubai draws (https://icons.kubai.design, MIT), from its line set in the
+ * solid-tint variant (with fill/outline variants where the symbol asks for them); the few
+ * table-editing and keyboard-dismiss glyphs the set lacks stay Lucide's.
  */
 export const KUBAI_ICONS: Readonly<Partial<Record<IconName, string>>> = catalog.symbols
 
