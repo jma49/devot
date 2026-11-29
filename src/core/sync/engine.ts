@@ -71,6 +71,7 @@ import {
 } from './store'
 import { MOVED_ID, readMoved } from './moved'
 import { RESTORE_CHOICE, RESTORED_AT } from './restore'
+import { createPushSchedule } from './schedule'
 import {
   CURSOR_INVALID,
   ICLOUD_FULL,
@@ -487,11 +488,15 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
   let queue: Promise<void> = Promise.resolve()
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined
   let reconnectDelay = RECONNECT_MIN_MS
-  let pushTimer: ReturnType<typeof setTimeout> | undefined
-  let firstTouch: number | undefined
-  /** When each large note may be pushed again (`pushPaceMs`), and the timer of the pass for the first one waiting. */
+  const pushWait = createPushSchedule({
+    now,
+    idleMs,
+    everyMs,
+    onWrites: () => void enqueue(() => pushPass()).catch(() => undefined),
+    onPaced: () => void enqueue(() => pushPass({ pull: false })).catch(() => undefined),
+  })
+  /** When each large note may be pushed again (`pushPaceMs`). */
   const pacedUntil = new Map<string, number>()
-  let pacedTimer: ReturnType<typeof setTimeout> | undefined
   /** The last push pass passed a note over for its pace, so not everything here is synced. */
   let heldBack = false
   /**
@@ -1194,17 +1199,8 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     else pacedUntil.delete(local.id)
   }
 
-  function armPaced(until: number | undefined) {
-    clearTimeout(pacedTimer)
-    pacedTimer = undefined
-    if (!running || until === undefined) return
-    pacedTimer = setTimeout(
-      () => {
-        pacedTimer = undefined
-        void enqueue(() => pushPass({ pull: false })).catch(() => undefined)
-      },
-      Math.max(0, until - now()),
-    )
+  const armPaced = (until: number | undefined) => {
+    pushWait.send({ type: 'paced', until: running ? until : undefined })
   }
 
   /** What a push timer runs: a pass on the connection, or the stamps of edits made offline. */
@@ -1579,18 +1575,14 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       running = false
       connected = false
       clearTimeout(reconnectTimer)
-      clearTimeout(pushTimer)
-      clearTimeout(pacedTimer)
+      pushWait.send({ type: 'stop' })
       clearInterval(pollTimer)
       pollTimer = undefined
       connectQueued = false
       reconnectTimer = undefined
-      pushTimer = undefined
-      pacedTimer = undefined
       pacedUntil.clear()
       seenEdits.clear()
       heldBack = false
-      firstTouch = undefined
       passQueued = false
       await transport.close().catch(() => undefined)
       await queue
@@ -1599,16 +1591,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       set({ state: 'off', code: null, upload: null, relayOutdated: false, unsyncedFiles: null })
     },
     touch() {
-      if (!running) return
-      const at = now()
-      firstTouch ??= at
-      clearTimeout(pushTimer)
-      const wait = Math.max(0, Math.min(idleMs, firstTouch + everyMs - at))
-      pushTimer = setTimeout(() => {
-        pushTimer = undefined
-        firstTouch = undefined
-        void enqueue(() => pushPass()).catch(() => undefined)
-      }, wait)
+      if (running) pushWait.send({ type: 'write' })
     },
     received(event) {
       if (!running) return
@@ -1662,12 +1645,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     flush() {
       if (!running) return Promise.resolve()
       return enqueue(async () => {
-        if (pushTimer === undefined && pacedTimer === undefined) return
-        clearTimeout(pushTimer)
-        clearTimeout(pacedTimer)
-        pushTimer = undefined
-        pacedTimer = undefined
-        firstTouch = undefined
+        if (pushWait.send({ type: 'flush' }).phase === 'idle') return
         await pushPass({ paced: false, pull: false })
       }).catch(() => undefined)
     },
