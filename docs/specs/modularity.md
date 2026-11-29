@@ -19,6 +19,8 @@ Historical helpers, duplicate validators and one-off wrappers are migrated to th
 - Error and log codes: `src/core/errors.ts` (`isErrorCode`, `errorCode`) in TypeScript and `src-tauri/src/logs.rs` (`is_code`, `is_error_code`, `is_error_or_warn_code`) in Rust.
 - UUIDs and `devot://` URIs: `src/core/ids.ts`, `src/core/files.ts` (`fileIdOf`), `src/core/links.ts` (`noteIdOf`) and `src-tauri/src/storage/records.rs` (`valid_note_id`, `valid_uuid`, `valid_hlc`).
 - Plain JSON object guards: `src/core/isRecord.ts`.
+- Clamping a number to a range: `src/core/clamp.ts` (`clamp`), where the upper bound wins when the bounds cross.
+  A site whose lower bound must win keeps its own `Math.max` and `Math.min` and is listed in `tests/policy/canonical-primitives.test.ts`.
 - Binary base64 encoding and decoding: `src/core/base64.ts` (`toBase64`, `fromBase64`).
 - Millisecond time units: `src/core/time.ts` (`MINUTE_MS`, `HOUR_MS`, `DAY_MS`, `WEEK_MS`).
 - Hex encoding of bytes: `src/core/hex.ts` (`toHex`).

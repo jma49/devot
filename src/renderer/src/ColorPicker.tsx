@@ -7,7 +7,7 @@ import {
   spectrumGradient,
   type Hsv,
 } from './theme/hsv'
-import { clamp } from './clamp'
+import { clamp } from '../../core/clamp'
 import { format, t } from './i18n'
 import { isImeKey } from './ime'
 import { tagColorStyle } from './tagColorStyle'

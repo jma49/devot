@@ -1,3 +1,4 @@
+import { clamp } from '../../../core/clamp'
 // The table model: a GFM table read from its lines, edited as data, and
 // printed back with its columns padded to their widest cell. Pure functions
 // over strings; the editor commands (tableCommands.ts) find the table around
@@ -72,7 +73,7 @@ export function cellAt(
   const past = column < 0
   if (past) column = cells.length - 1
   const cell = cells[column]!
-  return { column, offset: Math.max(0, Math.min(cell.text.length, ch - cell.textFrom)), past }
+  return { column, offset: clamp(ch - cell.textFrom, 0, cell.text.length), past }
 }
 
 /**

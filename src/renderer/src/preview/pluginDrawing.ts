@@ -19,6 +19,7 @@ import { EDIT_ATTRIBUTE, editableBlock, setPluginEditor, type PluginEditor } fro
 import { labelDiagram } from './mermaid-protocol'
 import { diagramPalette, type DiagramPalette } from './mermaid-theme'
 import { parseColor, toHex } from '../theme/contrast'
+import { clamp } from '../../../core/clamp'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const XLINK_NS = 'http://www.w3.org/1999/xlink'
@@ -125,7 +126,7 @@ function filterSize(value: string, max: number): string | null {
     .split(/[\s,]+/)
     .map(Number)
   if (sizes.length > 2 || sizes.some((n) => !Number.isFinite(n))) return null
-  return sizes.map((n) => Math.min(Math.max(n, 0), max)).join(' ')
+  return sizes.map((n) => clamp(n, 0, max)).join(' ')
 }
 
 /** Rebuilds a plugin's SVG from the elements and attributes it may have; throws `E_PLUGIN_SVG` when it is not SVG. */

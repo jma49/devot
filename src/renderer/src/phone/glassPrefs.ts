@@ -1,4 +1,5 @@
 import { localStore } from '../localStore'
+import { clamp } from '../../../core/clamp'
 
 export interface GlassPrefs {
   /** -100 is solid, 0 the design, 100 twice as clear. */
@@ -13,7 +14,7 @@ export function readGlassPrefs(transparency: string | null): GlassPrefs {
   const amount = transparency === null ? 0 : Number(transparency)
   return {
     transparency: Number.isFinite(amount)
-      ? Math.max(-TRANSPARENCY_MAX, Math.min(TRANSPARENCY_MAX, Math.round(amount)))
+      ? clamp(Math.round(amount), -TRANSPARENCY_MAX, TRANSPARENCY_MAX)
       : 0,
   }
 }

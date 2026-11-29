@@ -1,3 +1,4 @@
+import { clamp } from '../../core/clamp'
 /**
  * The cell the arrow keys move to in a grid of `count` cells, `columns` to a
  * row, from `at`; undefined for any other key. Left and Right step one cell,
@@ -11,12 +12,12 @@ export function gridStep(
   columns: number,
 ): number | undefined {
   if (count === 0) return undefined
-  const clamp = (i: number) => Math.min(count - 1, Math.max(0, i))
+  const clampIndex = (i: number) => clamp(i, 0, count - 1)
   switch (key) {
     case 'ArrowLeft':
-      return clamp(at - 1)
+      return clampIndex(at - 1)
     case 'ArrowRight':
-      return clamp(at + 1)
+      return clampIndex(at + 1)
     case 'ArrowUp':
       return at - columns >= 0 ? at - columns : at
     case 'ArrowDown':

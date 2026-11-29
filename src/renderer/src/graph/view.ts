@@ -1,5 +1,6 @@
 // The graph sheet's camera and what lies under the pointer: pure, so the sheet's canvas code only draws.
 import type { GraphNote } from '../../../core/graph'
+import { clamp } from '../../../core/clamp'
 
 export interface Camera {
   zoom: number
@@ -16,7 +17,7 @@ export const DOT = 4
 export const LABEL_ZOOM = 1.2
 export const FEW_NOTES = 40
 
-const clampZoom = (zoom: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom))
+const clampZoom = (zoom: number) => clamp(zoom, MIN_ZOOM, MAX_ZOOM)
 
 export const dotRadius = (note: Pick<GraphNote, 'links'>, most: number) =>
   DOT * (1 + (most > 0 ? Math.sqrt(note.links / most) : 0))

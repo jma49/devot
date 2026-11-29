@@ -3,6 +3,7 @@
 // n log n, not n squared). Deterministic: the same
 // links always give the same picture, so reopening the graph moves nothing.
 import type { LinkGraph } from './storage'
+import { clamp } from './clamp'
 
 /** Matches MAX_GRAPH_LINKS in src-tauri/src/commands/notes.rs. */
 export const MAX_GRAPH_LINKS = 20_000
@@ -247,7 +248,7 @@ export function layoutGraph(
   const k2 = EDGE * EDGE
   const cells = new Cells(count * 4 + 16)
   const stack = new Int32Array(cells.mass.length)
-  const steps = Math.max(MIN_STEPS, Math.min(MAX_STEPS, Math.floor(WORK / count)))
+  const steps = clamp(Math.floor(WORK / count), MIN_STEPS, MAX_STEPS)
   let heat = EDGE * Math.sqrt(count) * 0.2
   const cool = heat / steps
   for (let step = 0; step < steps; step += 1) {

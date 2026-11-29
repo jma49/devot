@@ -4,6 +4,7 @@
 import { syntaxTree } from '@codemirror/language'
 import type { ChangeDesc, Text, Transaction } from '@codemirror/state'
 import { Tree, type TreeBuffer } from '@lezer/common'
+import { clamp } from '../../../../core/clamp'
 
 /** From and to, both included. */
 export type Span = readonly [number, number]
@@ -13,8 +14,8 @@ export function lineSpans(doc: Text, spans: readonly Span[]): Span[] {
   const sorted = [...spans].sort((a, b) => a[0] - b[0])
   const out: [number, number][] = []
   for (const [a, b] of sorted) {
-    const from = doc.lineAt(Math.min(Math.max(a, 0), doc.length)).from
-    const to = doc.lineAt(Math.min(Math.max(b, a, 0), doc.length)).to
+    const from = doc.lineAt(clamp(a, 0, doc.length)).from
+    const to = doc.lineAt(clamp(Math.max(b, a), 0, doc.length)).to
     const prev = out[out.length - 1]
     if (prev && from <= prev[1] + 1) prev[1] = Math.max(prev[1], to)
     else out.push([from, to])

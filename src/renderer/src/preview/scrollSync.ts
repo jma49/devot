@@ -1,3 +1,4 @@
+import { clamp } from '../../../core/clamp'
 // Synced scrolling in split mode: the editor and the preview show the same
 // place in the note. Both panes speak in source lines (fractional, 1-based):
 // the editor knows its lines; the preview knows the line each block starts on
@@ -162,7 +163,7 @@ function followOffset(from: ScrollPane, to: ScrollPane): number {
   const remaining = maxOffset(source) - source.scrollTop
   const span = Math.min(source.clientHeight, maxOffset(source))
   if (remaining < span) top += (end - top) * (1 - Math.max(0, remaining) / span)
-  return Math.min(end, Math.max(0, top))
+  return clamp(top, 0, end)
 }
 
 /**
@@ -265,7 +266,7 @@ export function syncScrolling(
     event.preventDefault()
     const kept = exact.get(pane)
     const from = kept !== undefined && Math.abs(kept - el.scrollTop) < 1 ? kept : el.scrollTop
-    const top = Math.min(maxOffset(el), Math.max(0, from + dy))
+    const top = clamp(from + dy, 0, maxOffset(el))
     exact.set(pane, top)
     place(pane, top)
     place(to, followOffset(pane, to))

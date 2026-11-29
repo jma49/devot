@@ -1,6 +1,7 @@
 // Where the selection toolbar's anchor and notch go. Pure, so the rules can
 // be tested without an editor.
 import type { Rect } from '@codemirror/view'
+import { clamp } from '../../../core/clamp'
 
 /**
  * The toolbar's anchor: from the top of the selection's start line to the
@@ -34,5 +35,5 @@ export function anchorRect(start: Rect | null, end: Rect | null, visible: Rect):
  */
 export function notchOffset(anchorX: number, barLeft: number, barWidth: number, inset: number) {
   const max = Math.max(inset, barWidth - inset)
-  return Math.min(Math.max(anchorX - barLeft, inset), max)
+  return clamp(anchorX - barLeft, inset, max)
 }

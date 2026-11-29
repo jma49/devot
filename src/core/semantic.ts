@@ -3,6 +3,7 @@
 // the notes the view shows. Storage ranks the passages (src-tauri/src/semantic).
 
 import type { NoteQuery, NoteSummary } from './storage'
+import { clamp } from './clamp'
 
 /** A query's text (the Rust command's MAX_TEXT_CHARS). */
 export const MAX_SEMANTIC_TEXT = 1000
@@ -46,7 +47,7 @@ export function semanticQuery(
   return {
     text,
     filter: { ...query, text: query.text.filter((t) => t.negate) },
-    limit: Math.max(1, Math.min(limit, MAX_SEMANTIC_RESULTS)),
+    limit: clamp(limit, 1, MAX_SEMANTIC_RESULTS),
     passages,
   }
 }

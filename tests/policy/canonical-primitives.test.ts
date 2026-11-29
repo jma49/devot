@@ -210,3 +210,59 @@ it('recognises a list comparison on one line or split across lines', () => {
   ).toBe(true)
   expect(LIST_EQUALITY.test('a.length === b.length && a.every((x) => x > 0)')).toBe(false)
 })
+
+// How many nested min/max calls each file may keep, so a new one in a listed file still fails.
+const NESTED_CLAMP_ALLOWED = new Map([
+  ['src/core/clamp.ts', 1],
+  // The low bound wins here: the high bound can fall below it, which `clamp` resolves the other way.
+  ['src/core/mentions.ts', 1],
+  ['src/core/mirrorLifecycle.ts', 1],
+  ['src/core/sync/schedule.ts', 1],
+  ['src/renderer/src/AuthorshipNotice.tsx', 2],
+  ['src/renderer/src/NoteTable.tsx', 3],
+  ['src/renderer/src/TagMenuPanel.tsx', 2],
+  ['src/renderer/src/dropdownPlacement.ts', 4],
+  ['src/renderer/src/editor/floating.tsx', 1],
+  ['src/renderer/src/gallery.ts', 1],
+  ['src/renderer/src/icons/symbols.ts', 1],
+  ['src/renderer/src/noteInfo/NoteInfoCard.tsx', 3],
+  // Not a clamp: a min or max over more arguments or a spread, one bound only, or a max inside a ratio.
+  ['src/core/diff.ts', 1],
+  ['src/core/svg.ts', 2],
+  ['src/renderer/src/SearchField.tsx', 1],
+  ['src/renderer/src/editor/authorship.ts', 2],
+  ['src/renderer/src/editor/blocks.ts', 1],
+  ['src/renderer/src/graph/view.ts', 1],
+  ['src/renderer/src/theme/hsv.ts', 1],
+])
+
+// A Math.min or Math.max whose own arguments, up to its closing parenthesis, call the other one.
+function nestedClamps(text: string): number {
+  let found = 0
+  for (const call of text.matchAll(/Math\.(min|max)\(/g)) {
+    const other = call[1] === 'min' ? 'Math.max(' : 'Math.min('
+    let depth = 1
+    let end = call.index + call[0].length
+    while (end < text.length && depth > 0) {
+      if (text[end] === '(') depth += 1
+      else if (text[end] === ')') depth -= 1
+      end += 1
+    }
+    if (text.slice(call.index + call[0].length, end).includes(other)) found += 1
+  }
+  return found
+}
+
+it('finds a nested clamp split over lines or with a call before it', () => {
+  expect(nestedClamps('Math.min(\n  high,\n  Math.max(low, value),\n)')).toBe(1)
+  expect(nestedClamps('Math.min(limit(), Math.max(0, value))')).toBe(1)
+  expect(nestedClamps('Math.min(a, b) + Math.max(c, d)')).toBe(0)
+})
+
+it('clamps numbers in src/ only through src/core/clamp.ts', () => {
+  const offenders = nonTestSources('src').flatMap((file) => {
+    const found = nestedClamps(readFileSync(file, 'utf8'))
+    return found > (NESTED_CLAMP_ALLOWED.get(file) ?? 0) ? [`${file}: ${found}`] : []
+  })
+  expect(offenders).toEqual([])
+})

@@ -20,6 +20,7 @@ import type { SyntaxNode, Tree } from '@lezer/common'
 import { textDiff } from '../../../../core/text'
 import { parseAlign, printTable, splitRow, type Align } from '../table'
 import { firstReaching, type Span as Lines } from './changes'
+import { clamp } from '../../../../core/clamp'
 
 /** A cell: the source between its pipes, and its text in it without the padding. */
 export interface TableCell {
@@ -321,7 +322,7 @@ export function caretInCell(table: WriteTable, pos: number): number | null {
   if (pos > line.cells[line.cells.length - 1]!.to) return lastOf(line)
   const cell = line.cells.find((c) => pos >= c.from && pos <= c.to)!
   const [shownFrom, shownTo] = visibleSpan(cell, null)
-  const target = Math.min(Math.max(pos, shownFrom), shownTo)
+  const target = clamp(pos, shownFrom, shownTo)
   return target === pos ? null : target
 }
 

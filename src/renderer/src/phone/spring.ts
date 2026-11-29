@@ -1,6 +1,7 @@
 import { motionScale, springEasing } from '../motionTiming'
 import { sizes } from '../theme/tokens'
 import { isAccessibilitySize, textScaleFrom } from './navigation'
+import { clamp } from '../../../core/clamp'
 
 export type PhoneSpring = 'gentle' | 'bouncy'
 
@@ -24,7 +25,7 @@ function applyTextScale(root: HTMLElement): void {
   root.style.setProperty('--phone-text-scale', String(scale))
   root.style.setProperty('--phone-bar-text-scale', String(Math.min(scale, BAR_TEXT_LIMIT)))
   // An icon beside text grows with it, up to what its column holds, and never shrinks.
-  root.style.setProperty('--phone-icon-scale', String(Math.min(Math.max(scale, 1), BAR_TEXT_LIMIT)))
+  root.style.setProperty('--phone-icon-scale', String(clamp(scale, 1, BAR_TEXT_LIMIT)))
   root.dataset['textSize'] = isAccessibilitySize(scale) ? 'accessibility' : 'standard'
 }
 

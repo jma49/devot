@@ -16,6 +16,7 @@ import { logFailure } from '../failure'
 import { changeEditorSettings } from '../editorSettings'
 import { useSegmentSlide } from '../segmentSlide'
 import { format, t, type MessageKey } from '../i18n'
+import { clamp } from '../../../core/clamp'
 
 /**
  * Stores a change to the settings (see editorSettings.ts); returns the error
@@ -254,7 +255,7 @@ export function NumberStepper({
   const typed = Number(value)
   const current = value.trim() !== '' && Number.isFinite(typed) ? typed : min
   const stepBy = (delta: number) => {
-    onType(String(Math.min(max, Math.max(min, current + delta))))
+    onType(String(clamp(current + delta, min, max)))
     onLeave()
   }
   const less = (

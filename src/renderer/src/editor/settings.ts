@@ -49,6 +49,7 @@ import { registryKeys } from './registryKeys'
 import { toolbarOff } from './toolbarState'
 import { keepCaretInColumn, keepCaretLine, wrappingModes } from './unwrap'
 import { vimMode } from './vim'
+import { clamp } from '../../../core/clamp'
 
 const MAC =
   typeof navigator !== 'undefined' &&
@@ -246,7 +247,7 @@ function footInset(): number {
 function coveredInView(covered: number): number {
   const viewport = typeof window === 'undefined' ? null : window.visualViewport
   if (covered <= 0 || !viewport) return covered
-  return Math.min(covered, Math.max(0, viewport.height - (window.innerHeight - covered)))
+  return clamp(viewport.height - (window.innerHeight - covered), 0, covered)
 }
 const whitespaceTheme = EditorView.theme({
   '.cm-highlightSpace': {

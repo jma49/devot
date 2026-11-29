@@ -4,6 +4,7 @@
 // ranges as this module) and they never sync.
 
 import { DAILY_TITLE_FORMATS, type DailyTitleFormat } from './dailyTitleFormats'
+import { clamp } from './clamp'
 
 export type FontFamilyId =
   | 'system'
@@ -398,7 +399,7 @@ export function checkEditorSettingsPatch(patch: unknown): Partial<EditorSettings
 }
 
 export function stepFontSize(size: number, delta: 1 | -1): number {
-  return Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, size + delta))
+  return clamp(size + delta, FONT_SIZE_MIN, FONT_SIZE_MAX)
 }
 
 export function indentText(unit: IndentUnitId): string {

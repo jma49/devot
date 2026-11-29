@@ -3,6 +3,7 @@ import { inspectorRoom } from './room'
 import type { Mode } from '../viewModes'
 import { INSPECTOR_PANE } from '../paneWidth'
 import { usePaneResize } from '../paneResize'
+import { clamp } from '../../../core/clamp'
 
 /**
  * The inspector's width and resize edge, kept within the room the panes leave at their least width
@@ -16,7 +17,7 @@ export function useOutlineRoom(
   const [room, setRoom] = useState(INSPECTOR_PANE.max)
   const resize = usePaneResize({
     ...INSPECTOR_PANE,
-    max: Math.max(INSPECTOR_PANE.min, Math.min(room, INSPECTOR_PANE.max)),
+    max: clamp(room, INSPECTOR_PANE.min, INSPECTOR_PANE.max),
   })
   useLayoutEffect(() => {
     const el = panes.current
