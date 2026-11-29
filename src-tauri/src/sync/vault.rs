@@ -3,6 +3,7 @@ use std::fmt;
 use aes_gcm::{Aes256Gcm, KeyInit};
 use hkdf::Hkdf;
 use sha2::{Digest, Sha256};
+use subtle::ConstantTimeEq;
 use zeroize::Zeroizing;
 
 use super::{SecretStore, SyncError, recovery};
@@ -151,12 +152,8 @@ impl Vault {
 
     /// The key is compared in constant time.
     pub(crate) fn same(&self, other: &Self) -> bool {
-        let differ = self
-            .key
-            .iter()
-            .zip(other.key.iter())
-            .fold(0u8, |acc, (a, b)| acc | (a ^ b));
-        self.id == other.id && std::hint::black_box(differ) == 0
+        let key = bool::from(self.key[..].ct_eq(&other.key[..]));
+        self.id == other.id && key
     }
 
     pub(crate) fn load(store: &dyn SecretStore) -> Result<Option<Self>, SyncError> {

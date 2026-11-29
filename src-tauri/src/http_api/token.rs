@@ -37,14 +37,6 @@ pub fn is_token(text: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
-/// Compares in time that depends on the length alone, which every token shares.
-pub fn same(a: &[u8], b: &[u8]) -> bool {
-    if a.len() != b.len() {
-        return false;
-    }
-    a.iter().zip(b).fold(0u8, |diff, (x, y)| diff | (x ^ y)) == 0
-}
-
 pub trait TokenStore: Send + Sync {
     /// Without reading the secret: no access prompt.
     fn has(&self) -> Result<bool, &'static str>;
@@ -174,14 +166,6 @@ mod tests {
         ] {
             assert!(!is_token(bad), "{bad}");
         }
-    }
-
-    #[test]
-    fn compares_whole_tokens() {
-        assert!(same(b"dvt_abc", b"dvt_abc"));
-        assert!(!same(b"dvt_abc", b"dvt_abd"));
-        assert!(!same(b"dvt_abc", b"dvt_ab"));
-        assert!(!same(b"", b"x"));
     }
 
     #[test]

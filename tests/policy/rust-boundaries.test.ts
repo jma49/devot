@@ -56,18 +56,19 @@ it('non-command Rust modules never depend upward on crate::commands', () => {
   expect(offenders).toEqual([])
 })
 
-it('foundational Rust modules (locks, data_folder, crash_scrub, keychain, logs, storage) depend on no shell or UI modules', () => {
+it('foundational Rust modules (locks, data_folder, crash_scrub, keychain, logs, time, storage) depend on no shell or UI modules', () => {
   const FOUNDATIONS = [
     'src-tauri/src/locks.rs',
     'src-tauri/src/data_folder.rs',
     'src-tauri/src/crash_scrub.rs',
     'src-tauri/src/keychain.rs',
     'src-tauri/src/logs.rs',
+    'src-tauri/src/time.rs',
     ...listFiles('.', 'src-tauri/src/storage').filter(
       (file) => file.endsWith('.rs') && !/(^|\/)tests\.rs$|_tests\.rs$/.test(file),
     ),
   ]
-  const ALLOWED = new Set(['locks', 'storage', 'logs', 'crash_reporter'])
+  const ALLOWED = new Set(['locks', 'storage', 'logs', 'time', 'crash_reporter'])
   const offenders = FOUNDATIONS.flatMap((file) => {
     const own = file.startsWith('src-tauri/src/storage/')
       ? 'storage'

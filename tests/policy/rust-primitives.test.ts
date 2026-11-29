@@ -31,3 +31,17 @@ it('takes a poisoned lock back through locks::lock', () => {
 it('spells the key names a shortcut may use only in keyboard_shortcuts.rs', () => {
   expect(offenders(/"PageDown",/, ['src-tauri/src/keyboard_shortcuts.rs'])).toEqual([])
 })
+
+const allRust = () => listFiles('.', 'src-tauri').filter((file) => file.endsWith('.rs'))
+
+it('converts civil dates in Rust only in src-tauri/src/time.rs', () => {
+  const found = allRust()
+    .filter((file) => file !== 'src-tauri/src/time.rs')
+    .filter((file) => /\b719_?468\b/.test(readFileSync(file, 'utf8')))
+  expect(found).toEqual([])
+})
+
+it('compares secrets in Rust through subtle, never a hand-rolled XOR fold', () => {
+  const found = allRust().filter((file) => /\.fold\(\s*0[^;]*?\^/.test(readFileSync(file, 'utf8')))
+  expect(found).toEqual([])
+})

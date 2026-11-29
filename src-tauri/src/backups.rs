@@ -99,13 +99,7 @@ fn unnumbered_name(ms: i64) -> String {
 }
 
 fn epoch_ms(year: i64, month: i64, day: i64, secs_of_day: i64, millis: i64) -> i64 {
-    let y = if month <= 2 { year - 1 } else { year };
-    let era = y.div_euclid(400);
-    let yoe = y.rem_euclid(400);
-    let mp = (month + 9) % 12;
-    let doy = (153 * mp + 2) / 5 + day - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    let days = era * 146_097 + doe - 719_468;
+    let days = crate::time::days_from_civil(year, month, day);
     (days * 86_400 + secs_of_day) * 1000 + millis
 }
 
@@ -1423,6 +1417,29 @@ mod tests {
         let kept = names(&backups);
         assert_eq!(kept[..2], [next.id, first.id]);
         assert_eq!(kept[2..], week[..KEEP - 2]);
+    }
+
+    #[test]
+    fn stamps_read_without_range_checks() {
+        assert_eq!(parse_stamp("1970-01-01T00-00-00-000Z"), Some(0));
+        assert_eq!(
+            parse_stamp("2000-02-29T00-00-00-000Z"),
+            Some(951_782_400_000)
+        );
+        assert_eq!(
+            parse_stamp("2100-03-01T00-00-00-123Z"),
+            Some(4_107_542_400_123)
+        );
+        assert_eq!(parse_stamp("1969-12-31T23-59-59-999Z"), Some(-1));
+        assert_eq!(
+            parse_stamp("2026-13-01T00-00-00-000Z"),
+            Some(1_798_761_600_000)
+        );
+        assert_eq!(
+            parse_stamp("2026-10-10T25-00-00-000Z"),
+            Some(1_791_680_400_000)
+        );
+        assert_eq!(parse_stamp("2026-10-10T12:34:56.789"), None);
     }
 
     #[test]
