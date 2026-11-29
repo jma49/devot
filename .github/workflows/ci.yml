@@ -464,6 +464,27 @@ jobs:
           path: ~/ci-durations
           key: ci-durations-${{ github.run_id }}
 
+  # After main's full run, deletes cache versions that a newer one superseded and reports the
+  # total against the cache budget (scripts/ci/cache-prune.ts).
+  cache-prune:
+    name: Prune caches
+    needs: [changes, policy, web, rust, unit-timings]
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      actions: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci/cache-prune.ts
+
   rust-check:
     needs: changes
     if: needs.changes.outputs.rust != 'false' && needs.changes.outputs.docs_only != 'true'
