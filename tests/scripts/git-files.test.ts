@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
 import { trackedSources } from '../../scripts/ci/vitest-plan'
@@ -46,4 +46,15 @@ it('lists the scripts own sources even when a git hook points git elsewhere', ()
   process.env['GIT_INDEX_FILE'] = join(repo, 'bogus-index')
 
   expect(trackedSources(repo)).toEqual(['a.ts'])
+})
+
+it('leaves out a tracked file deleted from the work tree but not yet from the index', () => {
+  const repo = tempDir('devot-git-deleted-')
+  gitIn(repo, 'init', '-q')
+  writeFileSync(join(repo, 'kept.ts'), '')
+  writeFileSync(join(repo, 'gone.ts'), '')
+  gitIn(repo, 'add', '.')
+  rmSync(join(repo, 'gone.ts'))
+
+  expect(listFiles(repo)).toEqual(['kept.ts'])
 })
