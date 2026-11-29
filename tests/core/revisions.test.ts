@@ -1,4 +1,3 @@
-import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import {
@@ -13,15 +12,13 @@ import {
   type NoteService,
   type RevisionRecord,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
+import { openTempSqlite, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 import { watchSweeps } from '../support/sweeps'
-import { tempDir } from '../support/temp-dirs'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
-const open: SqliteAdapter[] = []
 // The injected clock; timers are faked so they follow it.
 let time = Date.UTC(2026, 9, 10, 12)
 
@@ -31,7 +28,6 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.useRealTimers()
-  open.splice(0).forEach((a) => a.close())
 })
 
 async function advance(ms: number) {
@@ -43,12 +39,11 @@ async function advance(ms: number) {
 }
 
 function freshPath() {
-  return join(tempDir('devot-revisions-'), 'devot.sqlite')
+  return tempSqlitePath('devot-revisions-')
 }
 
 function service(path = freshPath()) {
-  const storage = openSqliteAdapter(path)
-  open.push(storage)
+  const storage = openTempSqlite(path)
   const clock = createClock('mac1')
   const newId = createIdGenerator()
   const notes = createNoteService({ storage, clock, newId, now: () => time, saveDelayMs: 300 })

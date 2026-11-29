@@ -1,4 +1,3 @@
-import { join } from 'node:path'
 import * as Y from 'yjs'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
@@ -12,8 +11,7 @@ import {
 import { readProperties, type Properties } from '../../src/core/properties'
 import { tableColumns, tableRows, withFilter, NO_SETTINGS } from '../../src/renderer/src/table'
 import { expectWithinBudget } from '../support/budget'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { openSqliteAdapter, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 
 const NOTES = 10_000
 // The table asks in batches of this many, as NoteTable does.
@@ -26,7 +24,7 @@ let storage: SqliteAdapter
 let ids: string[]
 
 beforeAll(() => {
-  storage = openSqliteAdapter(join(tempDir('devot-table-bench-'), 'devot.sqlite'))
+  storage = openSqliteAdapter(tempSqlitePath('devot-table-bench-'))
   const state = Y.encodeStateAsUpdate(new Y.Doc())
   ids = []
   storage.db.transaction(() => {

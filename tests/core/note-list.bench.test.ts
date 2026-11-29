@@ -1,7 +1,6 @@
 // What the list's first page, the link targets of a note and the `[[` popup cost in a library of
 // 50,000 notes. The docs set no budget for these; each budget is a baseline measured on a Linux
 // runner with room for a busy machine.
-import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   createClock,
@@ -14,8 +13,7 @@ import {
   type TagRecord,
 } from '../../src/core'
 import { expectWithinBudget } from '../support/budget'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { openSqliteAdapter, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 
 const NOTES = 50_000
 const TAGS = 20
@@ -44,7 +42,7 @@ let storage: SqliteAdapter
 let notes: NoteService
 
 beforeAll(() => {
-  storage = openSqliteAdapter(join(tempDir('devot-bench-'), 'devot.sqlite'))
+  storage = openSqliteAdapter(tempSqlitePath('devot-bench-'))
   const rand = random(7)
   const pick = <T>(list: readonly T[]) => list[Math.floor(rand() * list.length)]!
   const noise = new Uint8Array(6_000).map(() => Math.floor(rand() * 256))

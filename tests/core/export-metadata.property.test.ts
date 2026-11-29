@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   charCount,
   clipTitle,
@@ -19,22 +19,18 @@ import {
   trimWhitespace,
   type NoteStatus,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
+import { openTempSqlite } from '../support/sqlite-adapter'
 import { tempDir } from '../support/temp-dirs'
 
 // Export then import gives the same note (title exactly as stored, tags with case, status, body), whatever it holds.
 // A note with its own front matter comes back with the keys export set, and exporting again gives the same file.
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
 
 const dir = tempDir('devot-export-metadata-')
 let libraries = 0
 
 async function importOne(fileName: string, text: string) {
   libraries += 1
-  const sqlite = openSqliteAdapter(join(dir, `${libraries}.sqlite`))
-  open.push(sqlite)
+  const sqlite = openTempSqlite(join(dir, `${libraries}.sqlite`))
   const clock = createClock('mac1')
   const newId = createIdGenerator()
   const services = {

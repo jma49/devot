@@ -1,5 +1,4 @@
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import {
   BODY,
@@ -16,8 +15,7 @@ import {
   noteLink,
   type LinkGraph,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 const raw = (links: [string, string][], titles: Record<string, string> = {}): LinkGraph => ({
   notes: [...new Set(links.flat())]
@@ -105,13 +103,9 @@ describe('layoutGraph', () => {
   })
 })
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
-
 describe('the link graph of a library', () => {
   it('links the live notes outside Templates, named by their titles', async () => {
-    const storage = openSqliteAdapter(join(tempDir('devot-graph-'), 'devot.sqlite'))
-    open.push(storage)
+    const storage = tempSqliteAdapter('devot-graph-')
     const clock = createClock('mac1')
     const newId = createIdGenerator()
     const notes = createNoteService({ storage, clock, newId, saveDelayMs: 5 })

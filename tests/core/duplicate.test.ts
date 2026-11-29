@@ -1,5 +1,4 @@
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import {
   BODY,
@@ -14,8 +13,7 @@ import {
   UUID_V7,
   type NoteService,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { openTempSqlite, tempSqlitePath } from '../support/sqlite-adapter'
 
 // Two images with different bytes, so a copy can be matched to its file.
 const PNG_A = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 1])
@@ -31,16 +29,12 @@ interface StoredFile {
   data: Buffer
 }
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
-
 function freshPath() {
-  return join(tempDir('devot-duplicate-'), 'devot.sqlite')
+  return tempSqlitePath('devot-duplicate-')
 }
 
 function services(path = freshPath()) {
-  const storage = openSqliteAdapter(path)
-  open.push(storage)
+  const storage = openTempSqlite(path)
   const clock = createClock('mac1')
   const newId = createIdGenerator()
   return {
@@ -163,7 +157,6 @@ describe('duplicating a note', () => {
       .all(target) as { source: string }[]
     expect(links.map((l) => l.source)).toEqual([id, copy].sort())
     first.storage.close()
-    open.length = 0
 
     const second = services(first.path)
     const reopened = await editorFor(second.notes, copy)

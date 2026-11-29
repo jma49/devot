@@ -1,6 +1,5 @@
 import Database from 'better-sqlite3'
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   applyBatch,
   createBookService,
@@ -10,20 +9,15 @@ import {
   createTagService,
   type StorageAdapter,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
-
-const open: { close(): void }[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
+import { openTempSqlite, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 
 /** `failing` names notes whose writes storage refuses (a full disk), to see a batch go on past them. */
 function setup(
   failing: ReadonlySet<string> = new Set(),
   refusal: unknown = new Error('E_TEST_WRITE'),
 ) {
-  const path = join(tempDir('devot-batch-'), 'devot.sqlite')
-  const sqlite = openSqliteAdapter(path)
-  open.push(sqlite)
+  const path = tempSqlitePath('devot-batch-')
+  const sqlite = openTempSqlite(path)
   const storage: StorageAdapter = Object.assign(Object.create(sqlite) as SqliteAdapter, {
     putNote: (record: Parameters<StorageAdapter['putNote']>[0]) =>
       failing.has(record.id) ? Promise.reject(refusal) : sqlite.putNote(record),
@@ -39,7 +33,6 @@ function setup(
   const books = createBookService({ storage, clock, newId })
   const rows = () => {
     const db = new Database(path, { readonly: true })
-    open.push(db)
     return {
       note: (id: string) =>
         db.prepare('SELECT * FROM notes WHERE id = ?').get(id) as Record<string, unknown>,

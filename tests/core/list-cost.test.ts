@@ -2,7 +2,7 @@ import Database from 'better-sqlite3'
 import fc from 'fast-check'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   foldText,
   ftsQuery,
@@ -16,24 +16,21 @@ import {
 } from '../../src/core'
 import {
   LIST_SQL,
-  openSqliteAdapter,
+  openTempSqlite,
   SCHEMA_VERSION,
   searchStatement,
   type SqliteAdapter,
+  tempSqliteAdapter,
+  tempSqlitePath,
 } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
 
 // Lists and searches read from covering indexes (migration 0014), never the note row, and must answer
 // exactly as the statements they replace did.
 
-const open: { close(): void }[] = []
-afterEach(() => open.splice(0).forEach((db) => db.close()))
-
 function sqlite(): SqliteAdapter {
-  const storage = openSqliteAdapter(join(tempDir('devot-lists-'), 'devot.sqlite'))
+  const storage = tempSqliteAdapter('devot-lists-')
   // These tests compare query results, not durability: syncing every write to disk only costs time.
   storage.db.pragma('synchronous = OFF')
-  open.push(storage)
   return storage
 }
 
@@ -431,7 +428,7 @@ describe('lists and search answer as before', () => {
 
 describe('schema v14', () => {
   it('upgrades a v13 database: its notes list, search and the Trash as before', async () => {
-    const path = join(tempDir('devot-v13-'), 'devot.sqlite')
+    const path = tempSqlitePath('devot-v13-')
     const dir = 'src-tauri/migrations'
     const files = readdirSync(dir)
       .filter((f) => /^\d{4}_.*\.sql$/.test(f))
@@ -450,8 +447,7 @@ describe('schema v14', () => {
     insert.run('gone', 'Trashed plan', 'plan', 30, 40, '0000000000002-0000-test')
     db.close()
 
-    const storage = openSqliteAdapter(path)
-    open.push(storage)
+    const storage = openTempSqlite(path)
     expect(storage.schemaVersion()).toBe(SCHEMA_VERSION)
     const indexes = (storage.db.pragma('index_list(notes)') as { name: string }[]).map(
       (i) => i.name,

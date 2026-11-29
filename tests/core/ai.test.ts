@@ -2,9 +2,8 @@
 // notes filed directly in notebooks with Allow AI Access on.
 import { once } from 'node:events'
 import { createRequire } from 'node:module'
-import { join } from 'node:path'
 import { Worker } from 'node:worker_threads'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import {
   applyPatches,
@@ -27,19 +26,14 @@ import {
 } from '../../src/core'
 
 import { expectWithinBudget } from '../support/budget'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { openTempSqlite, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 
 const WRITER = newWriter('mcp', 'Claude Code', 'mcptest')
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
-
 /** `wrap` stands between the services and the file, to make storage fail. */
 function setup(wrap: (sqlite: SqliteAdapter) => SqliteAdapter = (sqlite) => sqlite) {
-  const path = join(tempDir('devot-ai-'), 'devot.sqlite')
-  const sqlite = openSqliteAdapter(path)
-  open.push(sqlite)
+  const path = tempSqlitePath('devot-ai-')
+  const sqlite = openTempSqlite(path)
   const storage = wrap(sqlite)
   const clock = createClock('mac1')
   const newId = createIdGenerator()
@@ -363,8 +357,7 @@ describe('creating notes', () => {
     const s = setup()
     const shared = await s.books.create('Shared', null)
     await s.books.setAiAccess(shared, true)
-    const watcher = openSqliteAdapter(s.path)
-    open.push(watcher)
+    const watcher = openTempSqlite(s.path)
     const version = () => watcher.db.pragma('data_version', { simple: true }) as number
     const before = version()
     await s.ai.create({ title: 'Once', markdown: 'body', notebook: shared })
@@ -836,8 +829,7 @@ describe('creating notes beside a long history', () => {
 
     // an outside writer's side, on its own connection, timing how long each create
     // holds the write lock; any history read or compaction call is noted.
-    const mcp = openSqliteAdapter(s.path, { migrate: false })
-    open.push(mcp)
+    const mcp = openTempSqlite(s.path, { migrate: false })
     const calls: string[] = []
     const methods = mcp as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>
     for (const name of ['listRevisions', 'listCompactable', 'compactRevisions', 'lastCompaction']) {

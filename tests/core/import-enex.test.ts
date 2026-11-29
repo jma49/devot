@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
-import { afterEach, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import {
   createBookService,
   createClock,
@@ -15,11 +14,8 @@ import { convertedImport } from '../../src/renderer/src/importWorker'
 import { imageLinks } from '../../src/core/import'
 import { parseManifest } from '../../src/core/plugins/manifest'
 import { checkResult, type Converted } from '../../src/core/plugins/protocol'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { type SqliteAdapter, tempSqliteAdapter } from '../support/sqlite-adapter'
 
-const opened: SqliteAdapter[] = []
-afterEach(() => opened.splice(0).forEach((db) => db.close()))
 const sample = readFileSync(new URL('../fixtures/sample.enex', import.meta.url), 'utf8')
 let convert: (file: { name: string; text: string }) => Converted[]
 runInNewContext(readFileSync('plugins/enex/main.js', 'utf8'), {
@@ -37,13 +33,15 @@ runInNewContext(readFileSync('plugins/enex/main.js', 'utf8'), {
   Date,
 })
 
+let lastStorage: SqliteAdapter
+
 async function run(
   text: string,
   extra: Partial<ImportOptions> & { failTags?: boolean; converted?: Converted | Converted[] } = {},
   importer = importConverted,
 ) {
-  const storage = openSqliteAdapter(join(tempDir('enex-'), 'db.sqlite'))
-  opened.push(storage)
+  const storage = tempSqliteAdapter('enex-')
+  lastStorage = storage
   const clock = createClock('test')
   const newId = createIdGenerator()
   const notes = createNoteService({ storage, clock, newId })
@@ -157,8 +155,8 @@ it('imports ENML, dates, tags and resources into a notebook under the destinatio
 
 it('reports malformed XML as a file error without partial notes or notebooks', async () => {
   await expect(run(sample.replace('</en-export>', '<note>'))).rejects.toThrow('E_IMPORT_ENEX_XML')
-  expect((await opened[0]!.listBooks()).map((b) => b.name)).toEqual(['Destination'])
-  expect(opened[0]!.db.prepare('SELECT count(*) AS n FROM notes').get()).toEqual({ n: 0 })
+  expect((await lastStorage.listBooks()).map((b) => b.name)).toEqual(['Destination'])
+  expect(lastStorage.db.prepare('SELECT count(*) AS n FROM notes').get()).toEqual({ n: 0 })
 })
 
 it('imports no notes from an empty export or a stopped import', async () => {

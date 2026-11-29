@@ -1,5 +1,4 @@
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import {
   BODY,
@@ -16,11 +15,7 @@ import {
   type SemanticQuery,
   type StorageAdapter,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 const words = (text: string) => new Set(text.toLowerCase().match(/\p{L}+/gu) ?? [])
 
@@ -50,8 +45,7 @@ function withMeaning(storage: StorageAdapter, asked: SemanticQuery[], refusal?: 
 
 function setup(refusal?: string) {
   const asked: SemanticQuery[] = []
-  const storage = openSqliteAdapter(join(tempDir('devot-semantic-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-semantic-')
   const clock = createClock('mac1')
   const newId = createIdGenerator()
   const logged: string[][] = []
@@ -162,8 +156,7 @@ describe('searchByMeaning', () => {
 
 describe('observeWrites', () => {
   it('passes semantic search and its status through to the store', async () => {
-    const storage = openSqliteAdapter(join(tempDir('devot-semantic-'), 'devot.sqlite'))
-    open.push(storage)
+    const storage = tempSqliteAdapter('devot-semantic-')
     const asked: SemanticQuery[] = []
     const observed = observeWrites(
       Object.assign(withMeaning(storage, asked), {
@@ -181,8 +174,7 @@ describe('observeWrites', () => {
   })
 
   it('leaves semantic search out where the store has none', () => {
-    const storage = openSqliteAdapter(join(tempDir('devot-semantic-'), 'devot.sqlite'))
-    open.push(storage)
+    const storage = tempSqliteAdapter('devot-semantic-')
     const observed = observeWrites(storage, () => {})
     expect(observed.semanticSearch).toBeUndefined()
     expect(observed.semanticStatus).toBeUndefined()

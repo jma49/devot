@@ -10,7 +10,7 @@ import {
 } from '../../src/core'
 import { expectWithinBudget } from '../support/budget'
 import { folderHost, type FolderHost } from '../support/mirror-host'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
+import { openSqliteAdapter, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 import { tempDir } from '../support/temp-dirs'
 
 // First mirror of 10,000 notes must not hold the event loop (the worker keeps answering the
@@ -32,7 +32,7 @@ const id = (n: number) => `0192a6f0-0000-7000-8000-${String(n).padStart(12, '0')
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 1])
 
 beforeAll(() => {
-  sqlite = openSqliteAdapter(join(tempDir('devot-mirror-bench-'), 'devot.sqlite'))
+  sqlite = openSqliteAdapter(tempSqlitePath('devot-mirror-bench-'))
   root = tempDir('devot-mirror-bench-out-')
   host = folderHost(sqlite, root)
   const insert = sqlite.db.transaction(() => {

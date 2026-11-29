@@ -41,6 +41,33 @@ it('no Rust code makes a folder under env::temp_dir() by hand', () => {
   expect(offenders).toEqual([])
 })
 
+// A test opens a temporary database through tempSqliteAdapter, openTempSqlite or tempSqlitePath
+// (tests/support/sqlite-adapter.ts), which close it when the test ends and name the file once.
+const HAND_MADE_SQLITE = /openSqliteAdapter\(\s*join\(\s*tempDir\(/
+
+it('no test opens a temporary database by joining tempDir by hand', () => {
+  const files = listFiles('.', 'tests').filter(
+    (f) =>
+      /\.(ts|tsx)$/.test(f) &&
+      !f.startsWith('tests/support/') &&
+      !f.startsWith('tests/ui/') &&
+      f !== 'tests/policy/temp-dirs.test.ts',
+  )
+  const offenders = files.filter((file) => HAND_MADE_SQLITE.test(readFileSync(file, 'utf8')))
+  expect(offenders).toEqual([])
+})
+
+it('the temporary-database check catches the by-hand form, also across lines', () => {
+  expect(
+    HAND_MADE_SQLITE.test("openSqliteAdapter(join(tempDir('devot-x-'), 'devot.sqlite'))"),
+  ).toBe(true)
+  expect(
+    HAND_MADE_SQLITE.test("openSqliteAdapter(\n    join(tempDir(`x-${n}-`), 'db.sqlite'),\n  )"),
+  ).toBe(true)
+  expect(HAND_MADE_SQLITE.test("openSqliteAdapter(tempSqlitePath('devot-x-'))")).toBe(false)
+  expect(HAND_MADE_SQLITE.test("tempSqliteAdapter('devot-x-')")).toBe(false)
+})
+
 // keep(), into_path() and disable_cleanup() turn a tempfile folder into one that is never removed.
 it('no Rust code keeps a tempfile folder past its drop', () => {
   const files = listFiles('.', 'src-tauri').filter((f) => f.endsWith('.rs'))

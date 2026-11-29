@@ -2,20 +2,14 @@
 // note. Text and titles reach the others through the relay, as between a main window and a note window;
 // a status, a pin or a notebook one window sets reaches the others when they merge what is stored (what
 // they do after `lists-changed`, see mainWindows.ts).
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { BODY, type StorageAdapter } from '../../src/core'
 import { windowsOn } from '../support/note-windows'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 function sqlite() {
-  const storage = openSqliteAdapter(join(tempDir('devot-mains-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-mains-')
   return storage
 }
 

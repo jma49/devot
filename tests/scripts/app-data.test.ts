@@ -31,7 +31,6 @@ const PROCESSES = { timeout: 30_000 }
 const has = (tool: string) => spawnSync('sh', ['-c', `command -v ${tool}`]).status === 0
 
 const open: { close(): void }[] = []
-afterEach(() => open.splice(0).forEach((db) => db.close()))
 
 function home() {
   const dir = tempDir('devot-home-')

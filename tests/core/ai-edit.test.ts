@@ -1,6 +1,5 @@
 // Accepting an AI edit proposal, on real SQLite: the text goes in as a diff through the note service, as one update the
 // editor applies as one undo step, with the text before kept as a version and the result as a version marked as AI's.
-import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import {
@@ -15,11 +14,9 @@ import {
   type NoteService,
   type RevisionRecord,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { type SqliteAdapter, tempSqliteAdapter } from '../support/sqlite-adapter'
 
 const DAY = 86_400_000
-const open: SqliteAdapter[] = []
 let time = Date.UTC(2026, 9, 10, 12)
 
 beforeEach(() => {
@@ -28,7 +25,6 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.useRealTimers()
-  open.splice(0).forEach((a) => a.close())
 })
 
 async function advance(ms: number) {
@@ -39,8 +35,7 @@ async function advance(ms: number) {
 }
 
 function service() {
-  const storage = openSqliteAdapter(join(tempDir('devot-ai-edit-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-ai-edit-')
   const notes = createNoteService({
     storage,
     clock: createClock('mac1'),

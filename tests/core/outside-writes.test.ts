@@ -1,8 +1,7 @@
 // Another process (an outside writer, any writer on another connection) writes while Devot runs: the window
 // hears devot://db-changed and merges (mergeStored). A write made before that is refused by storage
 // (stale body version) and redone after the merge, so it keeps the other's changes too.
-import { join } from 'node:path'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import {
   BODY,
@@ -14,15 +13,10 @@ import {
   type NoteService,
   type SaveProblem,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
+import { openTempSqlite, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 
 function processOn(path: string, node: string) {
-  const storage = openSqliteAdapter(path)
-  open.push(storage)
+  const storage = openTempSqlite(path)
   const clock = createClock(node)
   const newId = createIdGenerator()
   const notes = createNoteService({ storage, clock, newId, saveDelayMs: 5 })
@@ -30,7 +24,7 @@ function processOn(path: string, node: string) {
 }
 
 function twoProcesses() {
-  const path = join(tempDir('devot-outside-'), 'devot.sqlite')
+  const path = tempSqlitePath('devot-outside-')
   return { a: processOn(path, 'a1'), b: processOn(path, 'b1') }
 }
 
@@ -73,8 +67,7 @@ const appendStored = (storage: SqliteAdapter, id: string, text: string) =>
  * process writing between that read and the write based on it.
  */
 function processReadingOn(path: string, node: string) {
-  const sqlite = openSqliteAdapter(path)
-  open.push(sqlite)
+  const sqlite = openTempSqlite(path)
   let between: (() => Promise<void>) | undefined
   const storage = Object.assign(Object.create(sqlite) as SqliteAdapter, {
     async getNote(id: string, options?: { trashed?: boolean }) {
@@ -202,9 +195,8 @@ describe('writes from another process', () => {
   })
 
   it('never loses an edit that loaded the note while the merge read it back', async () => {
-    const path = join(tempDir('devot-outside-'), 'devot.sqlite')
-    const sqlite = openSqliteAdapter(path)
-    open.push(sqlite)
+    const path = tempSqlitePath('devot-outside-')
+    const sqlite = openTempSqlite(path)
     // The next read of a note waits until the test lets it land.
     let land: ((record: NoteRecord | null) => void) | undefined
     let holdNextRead = false
@@ -335,7 +327,7 @@ describe('a write made before the window hears of an outside write', () => {
   })
 
   it('keeps a body written between the read and the write of a change to a note not in memory', async () => {
-    const path = join(tempDir('devot-outside-'), 'devot.sqlite')
+    const path = tempSqlitePath('devot-outside-')
     const b = processOn(path, 'b1')
     const a = processReadingOn(path, 'a1')
     const id = await b.notes.create('Plan')
@@ -351,7 +343,7 @@ describe('a write made before the window hears of an outside write', () => {
   })
 
   it('keeps a body written between the read and the write of a restore from the Trash', async () => {
-    const path = join(tempDir('devot-outside-'), 'devot.sqlite')
+    const path = tempSqlitePath('devot-outside-')
     const b = processOn(path, 'b1')
     const a = processReadingOn(path, 'a1')
     const id = await b.notes.create('Plan')
@@ -380,11 +372,9 @@ describe('a write made before the window hears of an outside write', () => {
   })
 
   it('keeps a save pending while another process writes before each try, and saves it once that stops', async () => {
-    const path = join(tempDir('devot-outside-'), 'devot.sqlite')
-    const other = openSqliteAdapter(path)
-    open.push(other)
-    const sqlite = openSqliteAdapter(path)
-    open.push(sqlite)
+    const path = tempSqlitePath('devot-outside-')
+    const other = openTempSqlite(path)
+    const sqlite = openTempSqlite(path)
     // While `ahead`, the other process writes to the note just before each write of this one.
     let ahead = false
     let theirs = 0
@@ -421,11 +411,9 @@ describe('a write made before the window hears of an outside write', () => {
   })
 
   it('lets a note go when the other deletes it for good before the write is made again', async () => {
-    const path = join(tempDir('devot-outside-'), 'devot.sqlite')
-    const other = openSqliteAdapter(path)
-    open.push(other)
-    const sqlite = openSqliteAdapter(path)
-    open.push(sqlite)
+    const path = tempSqlitePath('devot-outside-')
+    const other = openTempSqlite(path)
+    const sqlite = openTempSqlite(path)
     // While `racing`, the other process writes just before this one's write and deletes the note
     // for good just before this one reads it again.
     let racing = false
@@ -462,8 +450,7 @@ describe('a write made before the window hears of an outside write', () => {
 
 // Records the ID of each note its storage reads whole.
 function processCountingOn(path: string, node: string) {
-  const sqlite = openSqliteAdapter(path)
-  open.push(sqlite)
+  const sqlite = openTempSqlite(path)
   const reads: string[] = []
   const storage = Object.assign(Object.create(sqlite) as SqliteAdapter, {
     getNote(id: string, options?: { trashed?: boolean }) {
@@ -484,7 +471,7 @@ describe('what an outside write reads back', () => {
   const big = 'A long paragraph of the note, written once and read many times. '.repeat(16_000)
 
   async function holding() {
-    const path = join(tempDir('devot-outside-'), 'devot.sqlite')
+    const path = tempSqlitePath('devot-outside-')
     const a = processCountingOn(path, 'a1')
     const b = processOn(path, 'b1')
     const large = await shared(a.notes, b.notes, big)

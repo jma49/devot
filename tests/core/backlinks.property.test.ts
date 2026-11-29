@@ -1,5 +1,4 @@
 import fc from 'fast-check'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   findBacklinks,
@@ -11,8 +10,7 @@ import {
   type NoteQuery,
   type NoteRecord,
 } from '../../src/core'
-import { openSqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 // Backlinks read the link index; they used to be a phrase search for the note's address. Both must
 // find the same notes, except where the phrase search broke the rule of what counts as a link
@@ -52,7 +50,7 @@ const note = fc.record({
 
 describe('backlinks from the link index', () => {
   it('find the notes the phrase search found, but for addresses that are no link', async () => {
-    const storage = openSqliteAdapter(join(tempDir('devot-backlinks-property-'), 'devot.sqlite'))
+    const storage = tempSqliteAdapter('devot-backlinks-property-')
     try {
       await fc.assert(
         fc.asyncProperty(fc.array(note, { maxLength: 10 }), async (generated) => {

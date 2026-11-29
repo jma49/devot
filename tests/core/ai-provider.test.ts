@@ -1,8 +1,7 @@
 // The rule in front of every AI request, on real SQLite: nothing is sent unless
 // the user started it, and not from a notebook that does not allow AI access.
 // The wire formats and the keychain are covered in Rust (src-tauri/src/ai).
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   asAiCatalogs,
   asAiGenerated,
@@ -18,11 +17,7 @@ import {
   type AiTrigger,
   type Entitlements,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 const GENERATED = {
   provider: 'anthropic',
@@ -35,8 +30,7 @@ const GENERATED = {
 const INPUT: AiGenerateInput = { messages: [{ role: 'user', content: 'Summarise this.' }] }
 
 function setup(answer: unknown = GENERATED, entitlements?: Entitlements) {
-  const storage = openSqliteAdapter(join(tempDir('devot-ai-provider-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-ai-provider-')
   const books = createBookService({
     storage,
     clock: createClock('mac1'),
@@ -206,8 +200,7 @@ describe('streaming', () => {
   })
 
   it('keeps the access rule, and refuses a streamed answer of the wrong shape', async () => {
-    const storage = openSqliteAdapter(join(tempDir('devot-ai-provider-'), 'devot.sqlite'))
-    open.push(storage)
+    const storage = tempSqliteAdapter('devot-ai-provider-')
     const books = createBookService({
       storage,
       clock: createClock('mac1'),

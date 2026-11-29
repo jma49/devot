@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   createClock,
   createIdGenerator,
@@ -9,19 +9,14 @@ import {
   resolveSearch,
 } from '../../src/core'
 import { foldText, scanFolding } from '../../src/core/search'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 // Text shorter than three characters is scanned in SQL (devot_fold), not looked up in the trigram
 // index, in both stores, so a short term finds what a long one would; tests/support/folds.json
 // holds the cases the Rust store (storage tests) and this adapter agree on.
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
-
 function setup() {
-  const storage = openSqliteAdapter(join(tempDir('devot-fold-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-fold-')
   const notes = createNoteService({
     storage,
     clock: createClock('mac1'),

@@ -1,7 +1,6 @@
 // Next edit suggestions on real SQLite: nothing is sent unless the user asked (the key, or the idle setting they turned on),
 // the note's notebook allows AI access and a provider is set up; and only the text near the caret goes.
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   createAiGenerator,
   createBookService,
@@ -18,11 +17,7 @@ import {
   type AiSettingsView,
   type AiTransport,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 const provider = (key: AiProviderView['key'] = 'set', model = 'claude-sonnet-5-5') => ({
   endpoint: 'https://api.anthropic.com',
@@ -34,8 +29,7 @@ const provider = (key: AiProviderView['key'] = 'set', model = 'claude-sonnet-5-5
 })
 
 function setup(view: Partial<AiSettingsView> = {}, licensed = () => true) {
-  const storage = openSqliteAdapter(join(tempDir('devot-ai-suggest-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-ai-suggest-')
   const clock = createClock('mac1')
   const newId = createIdGenerator()
   const books = createBookService({ storage, clock, newId })

@@ -1,5 +1,4 @@
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import {
   BODY,
@@ -12,15 +11,10 @@ import {
   type NoteRecord,
   type StorageAdapter,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
+import { type SqliteAdapter, tempSqliteAdapter } from '../support/sqlite-adapter'
 
 function setup() {
-  const storage = openSqliteAdapter(join(tempDir('devot-trash-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-trash-')
   const clock = createClock('mac1')
   const newId = createIdGenerator()
   return {
@@ -33,8 +27,7 @@ function setup() {
 
 /** Storage that holds the write moving a note to the Trash until `release` is called. */
 function heldTrash() {
-  const sqlite = openSqliteAdapter(join(tempDir('devot-trash-'), 'devot.sqlite'))
-  open.push(sqlite)
+  const sqlite = tempSqliteAdapter('devot-trash-')
   let reach = () => {}
   let release = () => {}
   const reached = new Promise<void>((resolve) => (reach = resolve))

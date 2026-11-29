@@ -1,15 +1,11 @@
 // A write carries the body version its writer last saw (`bodyVersion`); storage writes only while the stored body is still at it, otherwise
 // it refuses with E_NOTE_BODY_STALE and changes nothing, and the writer merges (Yjs) and writes again. Every storage adapter answers alike.
-import { join } from 'node:path'
-import { afterAll, afterEach, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { BODY, type NoteRecord, type StorageAdapter } from '../../src/core'
 import { restoreLocalStorage, useMemoryLocalStorage } from '../support/local-storage'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { openTempSqlite, tempSqlitePath } from '../support/sqlite-adapter'
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
 afterAll(restoreLocalStorage)
 
 const ID = '0192a6f0-0000-7000-8000-000000000001'
@@ -57,9 +53,8 @@ function docOf(note: NoteRecord) {
   return doc
 }
 
-function sqlite(path = join(tempDir('devot-versions-'), 'devot.sqlite')) {
-  const storage = openSqliteAdapter(path)
-  open.push(storage)
+function sqlite(path = tempSqlitePath('devot-versions-')) {
+  const storage = openTempSqlite(path)
   return storage
 }
 
@@ -121,7 +116,7 @@ describe.each(ADAPTERS)('note writes in the %s adapter', (_, make) => {
 
 describe('a body written on another connection between a read and the write based on it', () => {
   it('makes that write fail, and the write made again after a merge keeps both', async () => {
-    const path = join(tempDir('devot-versions-'), 'devot.sqlite')
+    const path = tempSqlitePath('devot-versions-')
     const window = sqlite(path)
     const other = sqlite(path)
     await window.putNote(record('middle'))

@@ -2,20 +2,15 @@
 // do: an outside writer and the app share one database file, and a write that fails
 // at once while the other writes loses what it carried (an image, a copy).
 import { createRequire } from 'node:module'
-import { join } from 'node:path'
 import { Worker } from 'node:worker_threads'
-import { afterEach, expect, it } from 'vitest'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { expect, it } from 'vitest'
+import { openTempSqlite, tempSqlitePath } from '../support/sqlite-adapter'
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13])
 const F1 = '0192a6f0-0000-7000-8000-00000000f001'
 const F2 = '0192a6f0-0000-7000-8000-00000000f002'
 /** How long the other writer holds the database: well within the busy timeout. */
 const HOLD_MS = 250
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
 
 // Another connection, on a thread of its own, holds the write lock for a
 // while and then commits; a write here waits on the main thread meanwhile.
@@ -65,9 +60,8 @@ const record = (id: string, title: string) => ({
 })
 
 it('every write waits out another writer', async () => {
-  const path = join(tempDir('devot-busy-'), 'devot.sqlite')
-  const storage = openSqliteAdapter(path)
-  open.push(storage)
+  const path = tempSqlitePath('devot-busy-')
+  const storage = openTempSqlite(path)
   await storage.putNote(record('a', 'Source'))
   await storage.putNote(record('b', 'Copy'))
   await storage.putNote({

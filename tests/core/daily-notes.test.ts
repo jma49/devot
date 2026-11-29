@@ -1,7 +1,6 @@
 // Today's note (issue #478) on real SQLite: found by title in the daily notebook, else made from the daily template with its
 // variables filled, so running it twice in a day gives the same note; a notebook or template that is gone counts as none.
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   createBookService,
   createClock,
@@ -15,19 +14,14 @@ import {
   openTodaysNote,
   type DailyNotesSettings,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 // 2026-11-02 10:00 UTC, a Monday; the clock's zone is UTC so the day is the same everywhere.
 const AT = Date.UTC(2026, 10, 2, 10)
 const UTC = { offsetAt: () => 0, locale: 'en-US' }
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
-
 function world() {
-  const storage = openSqliteAdapter(join(tempDir('devot-daily-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-daily-')
   const clock = createClock('mac1')
   const newId = createIdGenerator()
   const notes = createNoteService({ storage, clock, newId, saveDelayMs: 5 })

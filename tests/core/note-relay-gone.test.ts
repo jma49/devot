@@ -1,17 +1,11 @@
 // A note trashed or purged in one window reaches the others as `gone`, so a note window turns
 // read-only instead of writing into a note storage no longer takes (A037, A061).
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { describe, expect, it } from 'vitest'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 import { windowsOn } from '../support/note-windows'
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
-
 function twoWindows() {
-  const storage = openSqliteAdapter(join(tempDir('devot-gone-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-gone-')
   return windowsOn(storage, ['main', 'note'])
 }
 
@@ -70,8 +64,7 @@ describe('a note that leaves the library', () => {
   })
 
   it('tells no window a note was purged when Empty Trash rolls back', async () => {
-    const sqlite = openSqliteAdapter(join(tempDir('devot-gone-'), 'devot.sqlite'))
-    open.push(sqlite)
+    const sqlite = tempSqliteAdapter('devot-gone-')
     const { windows, deliverAll } = windowsOn(sqlite, ['main', 'note'])
     const [main, note] = windows as [(typeof windows)[number], (typeof windows)[number]]
     const first = await main.notes.create('One')

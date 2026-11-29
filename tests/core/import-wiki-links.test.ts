@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   createBookService,
   createClock,
@@ -14,18 +14,13 @@ import {
   type ImportScan,
   type ImportSource,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { type SqliteAdapter, tempSqliteAdapter } from '../support/sqlite-adapter'
 import { filesUnder } from '../support/files-under'
 
 const FIXTURE = join(__dirname, 'fixtures', 'wiki-import')
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
-
 async function setup() {
-  const sqlite = openSqliteAdapter(join(tempDir('devot-wiki-import-'), 'db.sqlite'))
-  open.push(sqlite)
+  const sqlite = tempSqliteAdapter('devot-wiki-import-')
   const clock = createClock('mac1')
   const newId = createIdGenerator()
   const services = {

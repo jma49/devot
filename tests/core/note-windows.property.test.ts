@@ -3,15 +3,13 @@
 // arrived and both have saved, both windows and the stored note show the same text: every edit
 // either window made, merged, and nothing lost.
 import fc from 'fast-check'
-import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { BODY } from '../../src/core'
 import { windowsOn, type NoteWindow } from '../support/note-windows'
-import { openSqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { openSqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 
-const storage = openSqliteAdapter(join(tempDir('devot-windows-prop-'), 'devot.sqlite'))
+const storage = openSqliteAdapter(tempSqlitePath('devot-windows-prop-'))
 afterAll(() => storage.close())
 
 type Op =

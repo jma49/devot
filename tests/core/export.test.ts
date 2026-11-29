@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   attachmentIds,
   buildBookTree,
@@ -27,7 +27,7 @@ import {
   type NoteStatus,
   TEMPLATES_BOOK_ID,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
+import { type SqliteAdapter, tempSqliteAdapter } from '../support/sqlite-adapter'
 import { tempDir } from '../support/temp-dirs'
 import { filesUnder } from '../support/files-under'
 
@@ -256,12 +256,8 @@ describe('Markdown files', () => {
   })
 })
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
-
 function library() {
-  const sqlite = openSqliteAdapter(join(tempDir('devot-export-'), 'db.sqlite'))
-  open.push(sqlite)
+  const sqlite = tempSqliteAdapter('devot-export-')
   const clock = createClock('mac1')
   const newId = createIdGenerator()
   const services = {

@@ -1,4 +1,3 @@
-import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   createClock,
@@ -10,17 +9,14 @@ import {
   type SaveProblem,
   type StorageAdapter,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { type SqliteAdapter, tempSqliteAdapter } from '../support/sqlite-adapter'
 
-const open: SqliteAdapter[] = []
 const services: { notes: NoteService; allowWrites: () => void }[] = []
 afterEach(async () => {
   for (const s of services.splice(0)) {
     s.allowWrites()
     await s.notes.flush().catch(() => {})
   }
-  open.splice(0).forEach((a) => a.close())
 })
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -30,8 +26,7 @@ function setup({
   retryDelayMs = 60_000,
   listener,
 }: { retryDelayMs?: number; listener?: (problems: SaveProblem[]) => void } = {}) {
-  const sqlite = openSqliteAdapter(join(tempDir('devot-saves-'), 'devot.sqlite'))
-  open.push(sqlite)
+  const sqlite = tempSqliteAdapter('devot-saves-')
   const writes: NoteFields[] = []
   let refuse: (record: NoteFields) => boolean = () => false
   let refusal = 'E_TEST_WRITE'

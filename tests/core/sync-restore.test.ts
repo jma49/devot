@@ -16,7 +16,7 @@ import { createSyncEngine, HAS_SYNCED } from '../../src/core/sync/engine'
 import { RESTORE_CHOICE, RESTORED_AT } from '../../src/core/sync/restore'
 import { startNodeRelay } from '../../relay/src/node/server'
 import { createVault, enrolled, type RelayHost, type TestVault } from '../relay/client'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
+import { openSqliteAdapter, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 import { RelayTransport } from '../support/sync-relay'
 import { tempDir } from '../support/temp-dirs'
 
@@ -30,7 +30,7 @@ afterEach(async () => {
 type Device = ReturnType<typeof device>
 
 function device(name: string, host: RelayHost, vault: TestVault, token: string) {
-  const path = join(tempDir(`devot-restore-${name}-`), 'db.sqlite')
+  const path = tempSqlitePath(`devot-restore-${name}-`)
   const clock = createClock(name)
   const newId = createIdGenerator()
   const transport = new RelayTransport({

@@ -1,7 +1,6 @@
 // Switching away from a note and back on a note of about 2 MB that was typed over several sessions,
 // so its Yjs state has many items: what the switch task costs on the page, and what the worker's
 // open costs. Each budget is a baseline measured on a developer's Mac with room for a busy machine.
-import { join } from 'node:path'
 import { history, undoDepth } from '@codemirror/commands'
 import { EditorSelection, EditorState, Transaction } from '@codemirror/state'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -10,8 +9,7 @@ import { BODY, createClock, createIdGenerator, createNoteService } from '../../s
 import { authoredField } from '../../src/renderer/src/editor/authorship'
 import { keepUndo, noteState } from '../../src/renderer/src/editor/undo'
 import { expectWithinBudget } from '../support/budget'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { type SqliteAdapter, tempSqliteAdapter } from '../support/sqlite-adapter'
 
 const LINES = 36_000
 const TIMEOUT_MS = 120_000
@@ -130,7 +128,7 @@ describe('the worker opening a 2 MB note', { timeout: TIMEOUT_MS }, () => {
   afterAll(() => storage?.close())
 
   it('sends a note unchanged since it was read or saved as it is', async (context) => {
-    storage = openSqliteAdapter(join(tempDir('devot-note-switch-bench-'), 'devot.sqlite'))
+    storage = tempSqliteAdapter('devot-note-switch-bench-')
     const notes = createNoteService({
       storage,
       clock: createClock('mac1'),

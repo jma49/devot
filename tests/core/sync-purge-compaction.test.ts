@@ -1,13 +1,11 @@
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { expect, it } from 'vitest'
-import { openSqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { openSqliteAdapter, tempSqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 
 it.each([false, true])(
   'compacts synced purges once and recovers pending compaction on open: %s',
   async (reopen) => {
-    const path = join(tempDir('devot-sync-purge-'), 'db.sqlite')
+    const path = tempSqlitePath('devot-sync-purge-')
     const sql: string[] = []
     let s = openSqliteAdapter(path, { trace: (statement) => sql.push(statement) })
     const secret = 'qxjzvwkpfyb'
@@ -54,7 +52,7 @@ it.each([false, true])(
 )
 
 it('retains the pending marker if compaction fails and retries it', async () => {
-  const s = openSqliteAdapter(join(tempDir('devot-sync-purge-'), 'db.sqlite'))
+  const s = tempSqliteAdapter('devot-sync-purge-')
   try {
     s.db.exec(
       "INSERT INTO notes (id, title, title_hlc, body_md, ydoc, created_at, updated_at) VALUES ('a', '', '', 'orchard', x'00', 1, 1)",
