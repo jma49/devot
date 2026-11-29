@@ -30,7 +30,8 @@ import {
   type NoteStatus,
 } from '../../src/core'
 import { folderHost, MANIFEST } from '../support/mirror-host'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
+import { coreServices } from '../support/core-services'
+import { openTempSqlite, tempSqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 import { tempDir } from '../support/temp-dirs'
 import { filesUnder } from '../support/files-under'
 
@@ -40,16 +41,13 @@ import { filesUnder } from '../support/files-under'
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 1])
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 2])
 
-const open: SqliteAdapter[] = []
 const runners: MirrorRunner[] = []
 afterEach(() => {
   runners.splice(0).forEach((r) => r.stop())
-  open.splice(0).forEach((a) => a.close())
 })
 
 function library(options: { root?: string; dbPath?: string; retryMs?: number } = {}) {
-  const sqlite = openSqliteAdapter(options.dbPath ?? join(tempDir('devot-mirror-db-'), 'db.sqlite'))
-  open.push(sqlite)
+  const sqlite = openTempSqlite(options.dbPath ?? tempSqlitePath('devot-mirror-db-'))
   const clock = createClock('mac1')
   const newId = createIdGenerator()
   let runner: MirrorRunner | undefined
@@ -335,15 +333,10 @@ describe('keeping the folder up to date', () => {
 
 describe('following the database', () => {
   it('starts a pass after writes the mirror follows, never after reads or history', async () => {
-    const sqlite = openSqliteAdapter(join(tempDir('devot-mirror-db-'), 'db.sqlite'))
-    open.push(sqlite)
+    const sqlite = tempSqliteAdapter('devot-mirror-db-')
     let changes = 0
     const storage = observeWrites(sqlite, () => (changes += 1))
-    const clock = createClock('mac1')
-    const newId = createIdGenerator()
-    const notes = createNoteService({ storage, clock, newId, saveDelayMs: 5 })
-    const tags = createTagService({ storage, clock, newId })
-    const books = createBookService({ storage, clock, newId })
+    const { notes, books, tags } = coreServices(storage)
     const id = await notes.create('One', null)
     expect(changes).toBe(1)
     await notes.list()

@@ -338,7 +338,11 @@ test('Connect shows what it will write and where, and writes only once confirmed
   await expect(dialog.locator('code')).toHaveText(CODEX_PREVIEW)
   await expect(dialog).toContainText('If Codex is running it may rewrite this file at any time')
   await expect(dialog).toContainText('This turns on Allow AI Tools.')
-  await expect(dialog).toContainText('Devot may start in the background with no window')
+  await expect(dialog).toContainText(
+    'While Codex is open, it keeps a small Devot process (devot --cli mcp) running to reach your notes. It ends when Codex quits or you disconnect it here.',
+  )
+  // Start in the Background is off until the owner turns it on, so Connect never promises it.
+  await expect(dialog).not.toContainText('Devot may start in the background')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toHaveCount(0)
   expect(await calls(page, 'settings_mcp_connect')).toEqual([])
@@ -609,17 +613,28 @@ test('AI Tools says plainly, before any Connect, that Devot may start in the bac
   expect(before!.y).toBeLessThan(client!.y)
 })
 
+test('Start in the Background is off on a Devot whose owner never turned it on', async ({
+  page,
+}) => {
+  await openSettings(page, 'Integrations')
+  const aiTools = page.getByRole('region', { name: 'AI Tools' })
+  await expect(aiTools.getByRole('switch', { name: 'Start in the Background' })).not.toBeChecked()
+})
+
 test('Notebooks in AI Tools opens the notebook picker in the main window', async ({ page }) => {
   await page.addInitScript(() => {
     const w = window
-    w.devotIpcMocks = { main_window_show: null }
+    w.devotIpcMocks = { ai_access_picker_open: null }
   })
   await openSettings(page, 'Integrations')
   const aiTools = page.getByRole('region', { name: 'AI Tools' })
   await expect(aiTools).toContainText('1 of 1 notebooks allow AI access.')
   await aiTools.getByRole('button', { name: 'Choose\u2026' }).click()
-  expect(await calls(page, 'main_window_show')).toEqual([{ cmd: 'main_window_show', args: {} }])
-  expect(await page.evaluate(() => localStorage.getItem('devot:choose-ai-access'))).toBe('1')
+  expect(await calls(page, 'ai_access_picker_open')).toEqual([
+    { cmd: 'ai_access_picker_open', args: {} },
+  ])
+  // Settings stays open: the main window opens the picker.
+  await expect(aiTools).toBeVisible()
 })
 
 test('AI Tools shows when Devot runs in the background, and Quit Devot asks Rust to quit', async ({
@@ -1142,7 +1157,7 @@ test('Integrations says under AI Tools when no notebook allows AI access, and op
     w.devotIpcMocks = {
       settings_mcp_setup: setup,
       settings_ai_access_summary: { notebooks: 3, allowed: 0 },
-      main_window_show: null,
+      ai_access_picker_open: null,
     }
   }, setupWith())
   await openSettings(page, 'Integrations')
@@ -1155,9 +1170,9 @@ test('Integrations says under AI Tools when no notebook allows AI access, and op
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.locator('dialog[open]')).toHaveCount(0)
   await aiTools.getByRole('button', { name: 'Choose\u2026' }).click()
-  expect(await calls(page, 'main_window_show')).toEqual([{ cmd: 'main_window_show', args: {} }])
-  // The main window reads this flag when it gains focus.
-  expect(await page.evaluate(() => localStorage.getItem('devot:choose-ai-access'))).toBe('1')
+  expect(await calls(page, 'ai_access_picker_open')).toEqual([
+    { cmd: 'ai_access_picker_open', args: {} },
+  ])
 })
 
 test('the AI access notice goes once a notebook allows access', async ({ page }) => {
@@ -1432,4 +1447,57 @@ test('a build that can send no crash reports does not offer them', async ({ page
   })
   await page.goto('/settings.html')
   await expect(page.getByRole('switch', { name: 'Send Crash Reports' })).toHaveCount(0)
+})
+
+test('Command+F focuses Search Settings, and Command+[ and ] walk history', async ({ page }) => {
+  await page.goto('/settings.html')
+  await tab(page, 'Appearance').click()
+  await tab(page, 'Editing').click()
+  await expect(page.getByRole('tabpanel', { name: 'Editing' })).toBeVisible()
+
+  await page.keyboard.press('Meta+[')
+  await expect(page.getByRole('tabpanel', { name: 'Appearance' })).toBeVisible()
+  await page.keyboard.press('Meta+]')
+  await expect(page.getByRole('tabpanel', { name: 'Editing' })).toBeVisible()
+
+  await page.keyboard.press('Meta+f')
+  const field = page.getByRole('searchbox', { name: 'Search Settings' })
+  await expect(field).toBeFocused()
+  // While typing in a search input, Command+[ does not navigate panes away.
+  await page.keyboard.press('Meta+[')
+  await expect(page.getByRole('tabpanel', { name: 'Editing' })).toBeVisible()
+})
+
+test('the shortcuts filter clears with its button or Escape and keeps focus', async ({ page }) => {
+  await openSettings(page, 'Keyboard')
+  const filter = page.getByRole('searchbox', { name: 'Filter shortcuts' })
+  const clear = page.locator('.shortcuts-filter .search-clear')
+  await expect(clear).toHaveCount(0)
+
+  await filter.fill('bold')
+  await expect(clear).toBeVisible()
+  await clear.click()
+  await expect(filter).toHaveValue('')
+  await expect(filter).toBeFocused()
+
+  await filter.fill('nonexistent-shortcut-query')
+  await expect(page.locator('.settings-empty')).toBeVisible()
+  await filter.press('Escape')
+  await expect(filter).toHaveValue('')
+  await expect(filter).toBeFocused()
+})
+
+test('destructive buttons inside Settings cards use the destructive text colour', async ({
+  page,
+}) => {
+  await openSettings(page, 'License')
+  const remove = page.getByRole('button', { name: 'Remove License…' })
+  const destructive = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('div'))
+    probe.style.color = 'var(--color-text-destructive)'
+    const color = getComputedStyle(probe).color
+    probe.remove()
+    return color
+  })
+  await expect(remove).toHaveCSS('color', destructive)
 })

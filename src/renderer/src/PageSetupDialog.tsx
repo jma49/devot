@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   PAGE_MARGINS,
   PAGE_PAPERS,
@@ -7,6 +7,7 @@ import {
 } from '../../core/editorSettings'
 import { editorSettings } from './editorSettings'
 import { t } from './i18n'
+import { useModalDialog } from './modalDialog'
 
 const PAGE_SETUP_KEYS = [
   'pagePaper',
@@ -54,28 +55,17 @@ export function PageSetupDialog(props: {
   onConfirm: (setup: PageSetup) => void
   onCancel: () => void
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
   const go = useRef<HTMLButtonElement>(null)
   const [setup, setSetup] = useState(() => currentPageSetup())
   const change = (patch: Partial<PageSetup>) => setSetup((now) => ({ ...now, ...patch }))
-  useLayoutEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
+  const dialog = useModalDialog({
+    onCancel: props.onCancel,
     // showModal focuses the first control, the Paper pop-up; Return should print.
-    go.current?.focus()
-    return () => el?.close()
-  }, [])
+    onOpen: () => go.current?.focus(),
+  })
 
   return (
-    <dialog
-      ref={dialog}
-      className="sheet page-setup"
-      aria-labelledby="page-setup-title"
-      onCancel={(e) => {
-        e.preventDefault()
-        props.onCancel()
-      }}
-    >
+    <dialog {...dialog} className="sheet page-setup" aria-labelledby="page-setup-title">
       <form
         onSubmit={(e) => {
           e.preventDefault()

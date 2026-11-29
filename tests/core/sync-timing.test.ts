@@ -1,7 +1,6 @@
 // When the engine pushes: 3 s after the last write, and at least every 10 s while writes go on
 // (docs/adr/0002-sync-latest-state-per-record.md, Push timing). The relay is a stub that takes
 // every push; the clock is Vitest's.
-import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import {
@@ -20,14 +19,13 @@ import {
 } from '../../src/core/sync/engine'
 import { decodeRecord } from '../../src/core/sync/records'
 import { pushOneByOne, type SyncTransport } from '../../src/core/sync/transport'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
+import { type SqliteAdapter, tempSqliteAdapter } from '../support/sqlite-adapter'
 import { FakeTransport, FakeVault } from '../support/sync-fake'
-import { tempDir } from '../support/temp-dirs'
 
 let storage: SqliteAdapter
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-  storage = openSqliteAdapter(join(tempDir('devot-sync-timing-'), 'db.sqlite'))
+  storage = tempSqliteAdapter('devot-sync-timing-')
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -70,11 +68,6 @@ const largeBody = () => {
 
 // A note this large takes a while to save and diff on a busy machine.
 const LARGE_MS = 30_000
-
-const opened: SqliteAdapter[] = []
-afterEach(() => {
-  for (const store of opened.splice(0)) store.close()
-})
 
 async function typingSetup(
   transport: SyncTransport,
@@ -331,8 +324,7 @@ it(
   async () => {
     const vault = new FakeVault()
     vault.maxBytes = 20_000_000
-    const phoneStore = openSqliteAdapter(join(tempDir('devot-sync-timing-phone-'), 'db.sqlite'))
-    opened.push(phoneStore)
+    const phoneStore = tempSqliteAdapter('devot-sync-timing-phone-')
     const mac = await typingSetup(new FakeTransport(vault))
     const phone = await typingSetup(new FakeTransport(vault), { name: 'phone', on: phoneStore })
     let { id, body } = await pushedLarge(mac.notes, mac.engine)
@@ -373,8 +365,7 @@ it(
 async function sharedLarge() {
   const vault = new FakeVault()
   vault.maxBytes = 20_000_000
-  const phoneStore = openSqliteAdapter(join(tempDir('devot-sync-timing-phone-'), 'db.sqlite'))
-  opened.push(phoneStore)
+  const phoneStore = tempSqliteAdapter('devot-sync-timing-phone-')
   const mac = await typingSetup(new FakeTransport(vault))
   const phone = await typingSetup(new FakeTransport(vault), { name: 'phone', on: phoneStore })
   const { id, body } = await pushedLarge(mac.notes, mac.engine)

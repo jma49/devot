@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { copyFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import {
   BODY,
@@ -12,19 +12,14 @@ import {
   UUID_V7,
   type NoteService,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
+import { openTempSqlite, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 
 function freshPath() {
-  return join(tempDir('devot-notes-'), 'devot.sqlite')
+  return tempSqlitePath('devot-notes-')
 }
 
 function service(path: string, node = 'mac1'): { notes: NoteService; storage: SqliteAdapter } {
-  const storage = openSqliteAdapter(path)
-  open.push(storage)
+  const storage = openTempSqlite(path)
   const notes = createNoteService({
     storage,
     clock: createClock(node),
@@ -58,7 +53,6 @@ describe('a note survives a restart', () => {
     await first.notes.setTitle(id, 'Sync research')
     await first.notes.flush()
     first.storage.close()
-    open.length = 0
 
     const second = service(path)
     expect((await second.notes.list()).map((n) => n.title)).toEqual(['Sync research'])
@@ -353,8 +347,7 @@ describe('a note with a large Yjs state', () => {
   }
 
   it('logs W_NOTE_BODY_LARGE once per note from the threshold', async () => {
-    const storage = openSqliteAdapter(freshPath())
-    open.push(storage)
+    const storage = openTempSqlite(freshPath())
     const notes = createNoteService({
       storage,
       clock: createClock('mac1'),

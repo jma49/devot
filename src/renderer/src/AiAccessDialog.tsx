@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { BookNode } from '../../core/books'
 import { aiAccessChanges, notebooksInOrder, type AiAccessChange } from './aiAccess'
 import { BookIcon } from './BookIcon'
 import { countOf } from './format'
 import { currentLocale, t } from './i18n'
+import { useModalDialog } from './modalDialog'
 
 /**
  * Turns Allow AI Access on or off for several notebooks at once. Each
@@ -17,15 +18,10 @@ export function AiAccessDialog(props: {
   onApply: (changes: readonly AiAccessChange[]) => void
   onCancel: () => void
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
+  const dialog = useModalDialog({ onCancel: props.onCancel })
   // The draft holds only what the user ticked, applied over each tree, so a
   // reload of the library keeps it and a notebook that is gone drops out.
   const [overrides, setOverrides] = useState<ReadonlyMap<string, boolean>>(new Map())
-  useEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    return () => el?.close()
-  }, [])
 
   const rows = notebooksInOrder(props.tree)
   const checked = new Set(
@@ -39,14 +35,10 @@ export function AiAccessDialog(props: {
 
   return (
     <dialog
-      ref={dialog}
+      {...dialog}
       className="sheet ai-access"
       aria-labelledby="ai-access-title"
       aria-describedby="ai-access-detail"
-      onCancel={(e) => {
-        e.preventDefault()
-        props.onCancel()
-      }}
     >
       <h2 id="ai-access-title" className="sheet-title">
         {t('aiAccess.title')}

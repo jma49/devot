@@ -3693,7 +3693,7 @@ public enum Tokens {
     public static let listMaxWidth: CGFloat = 500
     public static let boardMinWidth: CGFloat = 240
     public static let boardMaxWidth: CGFloat = 1600
-    public static let boardEditorMinWidth: CGFloat = 380
+    public static let boardEditorMinWidth: CGFloat = 412
     public static let boardColumnWidth: CGFloat = 180
     public static let boardColumnMinWidth: CGFloat = 150
     public static let cardMetaLine: CGFloat = 14
@@ -3749,10 +3749,9 @@ public enum Tokens {
     public static let inlineImageHeight: CGFloat = 160
     public static let scrollEdge: CGFloat = 28
     public static let sidebarScrollEdge: CGFloat = 18
-    public static let sidebarFooter: CGFloat = 20
+    public static let sidebarFooter: CGFloat = 28
     public static let capsuleEdge: CGFloat = 1
     public static let sidebarFooterGap: CGFloat = 6
-    public static let sidebarFooterEndSm: CGFloat = 6
     public static let scrollbar: CGFloat = 6
     public static let menuWidth: CGFloat = 325
     public static let menuMaxHeight: CGFloat = 210

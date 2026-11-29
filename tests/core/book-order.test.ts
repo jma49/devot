@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   buildBookTree,
   createAiService,
@@ -16,20 +16,20 @@ import {
   type BookRecord,
   type StorageAdapter,
 } from '../../src/core'
-import { openSqliteAdapter, SCHEMA_VERSION, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import {
+  openTempSqlite,
+  SCHEMA_VERSION,
+  type SqliteAdapter,
+  tempSqlitePath,
+} from '../support/sqlite-adapter'
 
 // Manual order: each notebook has a fractional-index sort key (src/core/order.ts) with its own HLC; siblings
 // sort by key, ties by ID, and a move rewrites only the moved notebook's row.
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
-
-const tempPath = () => join(tempDir('devot-order-'), 'devot.sqlite')
+const tempPath = () => tempSqlitePath('devot-order-')
 
 function setup(path = tempPath(), locale?: string) {
-  const storage = openSqliteAdapter(path)
-  open.push(storage)
+  const storage = openTempSqlite(path)
   const writes: BookRecord[] = []
   const counted: StorageAdapter = {
     ...storage,

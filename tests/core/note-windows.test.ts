@@ -1,23 +1,18 @@
 // Two windows showing one note (a note window and the main window) each run a core holding a Yjs copy
 // of it. Every change one core makes reaches the other's core and editor at once (relayed, see
 // noteRelay.ts), and each window saves its own changes into the stored state, so neither overwrites the other.
-import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import { BODY, newWriter, type NoteServiceOptions, type StorageAdapter } from '../../src/core'
 import { windowsOn } from '../support/note-windows'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
-const open: SqliteAdapter[] = []
 afterEach(() => {
-  open.splice(0).forEach((a) => a.close())
   vi.restoreAllMocks()
 })
 
 function sqlite() {
-  const storage = openSqliteAdapter(join(tempDir('devot-windows-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-windows-')
   return storage
 }
 

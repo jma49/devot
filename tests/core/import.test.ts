@@ -1,15 +1,9 @@
-import { join } from 'node:path'
 import { EditorState } from '@codemirror/state'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import {
   BODY,
   buildBookTree,
-  createBookService,
-  createClock,
-  createIdGenerator,
-  createNoteService,
-  createTagService,
   EXPORT_HEADER,
   imageLinks,
   importMarkdown,
@@ -28,8 +22,8 @@ import {
   type NoteRecord,
   type StorageAdapter,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { coreServices } from '../support/core-services'
+import { type SqliteAdapter, tempSqliteAdapter } from '../support/sqlite-adapter'
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 1])
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 2])
@@ -122,9 +116,6 @@ const IMAGES: Record<string, Uint8Array> = {
   'assets/unused.png': PNG,
 }
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
-
 /** Storage that checks every note write: the snapshot must be the Yjs text. */
 function checked(storage: StorageAdapter, writes: NoteRecord[]): StorageAdapter {
   return {
@@ -140,18 +131,11 @@ function checked(storage: StorageAdapter, writes: NoteRecord[]): StorageAdapter 
 }
 
 async function setup() {
-  const sqlite = openSqliteAdapter(join(tempDir('devot-import-'), 'db.sqlite'))
-  open.push(sqlite)
+  const sqlite = tempSqliteAdapter('devot-import-')
   const writes: NoteRecord[] = []
   const storage = checked(sqlite, writes)
-  const clock = createClock('mac1')
-  const newId = createIdGenerator()
-  const services = {
-    notes: createNoteService({ storage, clock, newId, saveDelayMs: 5 }),
-    books: createBookService({ storage, clock, newId }),
-    tags: createTagService({ storage, clock, newId }),
-    newId,
-  }
+  const { notes, books, tags, newId } = coreServices(storage)
+  const services = { notes, books, tags, newId }
   const vault = await services.books.create('Vault', null)
   return { sqlite, writes, services: { ...services, destination: vault }, vault }
 }

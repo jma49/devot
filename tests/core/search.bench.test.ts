@@ -1,4 +1,3 @@
-import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   countMatches,
@@ -14,8 +13,7 @@ import {
   type TagRecord,
 } from '../../src/core'
 import { expectWithinBudget } from '../support/budget'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { openSqliteAdapter, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 
 // Acceptance benchmark: listing and searching 10,000 notes takes under 50 ms (median), excerpts included.
 // Notes are realistic (1 to a few KB of Markdown, Yjs state 3x the text), so most of a row sits in
@@ -62,7 +60,7 @@ const SETUP_TIMEOUT_MS = 180_000
 const TEST_TIMEOUT_MS = 60_000
 
 beforeAll(() => {
-  storage = openSqliteAdapter(join(tempDir('devot-bench-'), 'devot.sqlite'))
+  storage = openSqliteAdapter(tempSqlitePath('devot-bench-'))
   const rand = random(42)
   const pick = <T>(list: readonly T[]) => list[Math.floor(rand() * list.length)]!
   const word = () =>

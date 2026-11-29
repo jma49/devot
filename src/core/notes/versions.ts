@@ -14,7 +14,7 @@ import {
 import type { CompactableVersion, RevisionKind } from '../storage'
 import { noteCounts } from '../noteCounts'
 import { BODY, bodyText } from './body'
-import type { Live, NoteContext, NoteMeta } from './context'
+import type { Live, NoteContext, NoteMeta, RevisionPhase } from './context'
 
 const asBody = (version: CompactableVersion) => ({
   ...version,
@@ -55,12 +55,24 @@ export function createVersions(ctx: NoteContext) {
     })
   }
 
-  const stopTimers = (note: Live) => {
-    clearTimeout(note.rev.pause)
-    clearTimeout(note.rev.every)
-    note.rev.pause = undefined
-    note.rev.every = undefined
-    note.rev.pending = false
+  /** The one place a note's revision phase changes; returns the phase it left. An edit restarts the pause and keeps the longest wait; an end clears both. */
+  const shift = (note: Live, event: 'edit' | 'end'): RevisionPhase => {
+    const left = note.rev.phase
+    if (left.kind === 'pending') clearTimeout(left.pause)
+    if (event === 'edit') {
+      const take = () => takeVersion(note)
+      const every = left.kind === 'pending' ? left.every : setTimeout(take, REVISION_EVERY_MS)
+      note.rev.phase = { kind: 'pending', pause: setTimeout(take, REVISION_PAUSE_MS), every }
+    } else {
+      if (left.kind === 'pending') clearTimeout(left.every)
+      note.rev.phase = { kind: 'idle' }
+    }
+    return left
+  }
+
+  /** Edits no version holds yet are left to the saved body (see release). */
+  const cancelVersion = (note: Live) => {
+    shift(note, 'end')
   }
 
   /** Thins old versions of notes that may have some to drop (see revisionsToDrop). Resumes where the last sweep ended (recorded in storage); an interrupted sweep is done again. */
@@ -101,8 +113,7 @@ export function createVersions(ctx: NoteContext) {
   }
 
   const takeVersion = (note: Live, value: string | null = null) => {
-    if (!note.rev.pending) return
-    stopTimers(note)
+    if (shift(note, 'end').kind === 'idle') return
     const { id } = note.record
     const text = note.doc.getText(BODY).toString()
     const ydoc = Y.encodeStateAsUpdate(note.doc)
@@ -180,12 +191,7 @@ export function createVersions(ctx: NoteContext) {
       note.rev.checked = true
       keepBaseline(note.record.id, before, note.rev)
     }
-    if (!note.rev.pending) {
-      note.rev.pending = true
-      note.rev.every = setTimeout(() => takeVersion(note), REVISION_EVERY_MS)
-    }
-    clearTimeout(note.rev.pause)
-    note.rev.pause = setTimeout(() => takeVersion(note), REVISION_PAUSE_MS)
+    shift(note, 'edit')
     return true
   }
 
@@ -225,7 +231,7 @@ export function createVersions(ctx: NoteContext) {
   }
 
   return {
-    stopTimers,
+    cancelVersion,
     sweep,
     takeVersion,
     keepBaseline,

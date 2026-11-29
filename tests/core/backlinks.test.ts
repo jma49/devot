@@ -1,15 +1,9 @@
-import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import {
   BODY,
   MAX_BACKLINKS,
   TEMPLATES_BOOK_ID,
-  createBookService,
-  createClock,
-  createIdGenerator,
-  createNoteService,
-  createTagService,
   createTemplateService,
   findBacklinks,
   formatHlc,
@@ -18,27 +12,20 @@ import {
   type StorageAdapter,
 } from '../../src/core'
 import { restoreLocalStorage, useMemoryLocalStorage } from '../support/local-storage'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { coreServices } from '../support/core-services'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
-const open: SqliteAdapter[] = []
 afterEach(() => {
-  open.splice(0).forEach((a) => a.close())
   restoreLocalStorage()
 })
 
 function sqlite() {
-  const storage = openSqliteAdapter(join(tempDir('devot-backlinks-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-backlinks-')
   return storage
 }
 
 function setup(storage: StorageAdapter = sqlite()) {
-  const clock = createClock('mac1')
-  const newId = createIdGenerator()
-  const notes = createNoteService({ storage, clock, newId, saveDelayMs: 5 })
-  const books = createBookService({ storage, clock, newId })
-  const tags = createTagService({ storage, clock, newId })
+  const { clock, newId, notes, books, tags } = coreServices(storage)
   const templates = createTemplateService({ storage, notes, books, tags, clock, newId })
   return { storage, notes, tags, templates }
 }

@@ -1,5 +1,4 @@
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   captureNote,
   captureShare,
@@ -9,16 +8,11 @@ import {
   createNoteService,
   createTagService,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
+import { openTempSqlite, tempSqlitePath } from '../support/sqlite-adapter'
 
 function services() {
-  const path = join(tempDir('devot-capture-'), 'devot.sqlite')
-  const storage = openSqliteAdapter(path)
-  open.push(storage)
+  const path = tempSqlitePath('devot-capture-')
+  const storage = openTempSqlite(path)
   const clock = createClock('mac1')
   const newId = createIdGenerator()
   return {
@@ -40,8 +34,7 @@ describe('quick capture', () => {
       bookId,
     })
     // Read back from another connection: nothing waits for the 60 s autosave.
-    const other = openSqliteAdapter(path)
-    open.push(other)
+    const other = openTempSqlite(path)
     const stored = await other.getNote(id)
     expect(stored).toMatchObject({
       title: 'Groceries',
@@ -104,8 +97,7 @@ describe('quick capture', () => {
       },
       tags,
     )
-    const other = openSqliteAdapter(path)
-    open.push(other)
+    const other = openTempSqlite(path)
     const summaries = await other.getSummaries([id])
     expect(summaries[0]).toMatchObject({ id, bookId, status: 'active' })
     const allTags = await other.listTags()
@@ -142,8 +134,7 @@ describe('a share from another iPhone app', () => {
       bookId: null,
     })
     expect(refused).toEqual([])
-    const other = openSqliteAdapter(path)
-    open.push(other)
+    const other = openTempSqlite(path)
     expect(await other.getNote(id)).toMatchObject({
       title: 'An article',
       bodyMd: 'Worth reading later.\n\nhttps://example.com/a\n',

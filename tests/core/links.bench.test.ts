@@ -1,13 +1,11 @@
 // The link index (`links`): every save replaces the note's rows with the links its body holds.
 // The docs set no budget for it; the budget is a baseline measured on a Linux runner with room for
 // a busy machine, and the growth check needs no machine speed.
-import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { formatHlc, MAX_NOTE_LINKS, noteLink, noteLinks, type NoteRecord } from '../../src/core'
 import { expectWithinBudget } from '../support/budget'
 import { expectLinearGrowth, fourfoldGrowth } from '../support/growth'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { type SqliteAdapter, tempSqliteAdapter } from '../support/sqlite-adapter'
 
 const noteId = (i: number) => `0192a6f0-0000-7000-8000-${String(i).padStart(12, '0')}`
 
@@ -34,7 +32,7 @@ describe('the link index', { timeout: 120_000 }, () => {
   // An index note at the limit: each save of it rewrites all of its rows. Measured 105 ms on a busy
   // Linux runner (load 18 on 4 cores) for 10,000 links, the body's trigram index entry included.
   it(`saves a note of ${MAX_NOTE_LINKS} links, one changed, in under 150 ms`, async (context) => {
-    storage = openSqliteAdapter(join(tempDir('devot-links-bench-'), 'devot.sqlite'))
+    storage = tempSqliteAdapter('devot-links-bench-')
     const hlc = formatHlc({ wall: 1, counter: 0, node: 'bench' })
     let note: NoteRecord = {
       id: noteId(MAX_NOTE_LINKS + 1),

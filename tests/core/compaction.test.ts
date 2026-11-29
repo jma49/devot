@@ -1,7 +1,6 @@
 // Real SQLite: sweeps run on their own queue, resume where the last left off (also in a new session),
 // weigh the library in few storage calls, and list/delete from indexes that never read Yjs state.
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import {
@@ -19,9 +18,13 @@ import {
   type StorageAdapter,
 } from '../../src/core'
 import { restoreLocalStorage, useMemoryLocalStorage } from '../support/local-storage'
-import { openSqliteAdapter, REVISION_SQL, type SqliteAdapter } from '../support/sqlite-adapter'
+import {
+  openTempSqlite,
+  REVISION_SQL,
+  type SqliteAdapter,
+  tempSqlitePath,
+} from '../support/sqlite-adapter'
 import { watchSweeps } from '../support/sweeps'
-import { tempDir } from '../support/temp-dirs'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -32,22 +35,19 @@ const NOW = Date.UTC(2026, 9, 12, 12)
 // Injected clock; timers are faked to follow it.
 let time = NOW
 
-const open: SqliteAdapter[] = []
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   time = NOW
 })
 afterEach(() => {
   vi.useRealTimers()
-  open.splice(0).forEach((a) => a.close())
 })
 afterAll(restoreLocalStorage)
 
-const freshPath = () => join(tempDir('devot-compaction-'), 'devot.sqlite')
+const freshPath = () => tempSqlitePath('devot-compaction-')
 
 function sqlite(path = freshPath()) {
-  const storage = openSqliteAdapter(path)
-  open.push(storage)
+  const storage = openTempSqlite(path)
   return storage
 }
 

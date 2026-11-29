@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { errorCode } from '../backups'
+import { errorCode } from '../../../core/errors'
 import { Chevron } from '../Chevron'
 import { writeClipboardText } from '../clipboard'
 import { format, t, type MessageKey } from '../i18n'
@@ -28,6 +28,7 @@ import {
   type AiAccessSummary,
 } from './window'
 import { failureText, logFailure } from '../failure'
+import { useModalDialog } from '../modalDialog'
 
 const CLIENTS: readonly {
   id: string
@@ -134,10 +135,10 @@ function HandSetup(props: { setup: McpSetup; copy: (title: MessageKey, text: str
 
 type Pending = { action: 'connect' | 'disconnect'; title: MessageKey; status: McpClientStatus }
 
-const CAN_START_IN_BACKGROUND: McpAccessView = {
+const ACCESS_OFF: McpAccessView = {
   enabled: false,
   scope: 'readWrite',
-  backgroundStart: true,
+  backgroundStart: false,
   reachable: false,
   problem: null,
 }
@@ -150,12 +151,7 @@ function ConfirmChange(props: {
   onConfirm: () => void
 }) {
   const { action, title, status } = props.pending
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    return () => el?.close()
-  }, [])
+  const dialog = useModalDialog({ onCancel: props.onCancel })
   const client = t(title)
   const connecting = action === 'connect'
   const message = connecting ? 'integrations.confirmConnect' : 'integrations.confirmDisconnect'
@@ -171,14 +167,10 @@ function ConfirmChange(props: {
         : 'integrations.confirmConnectDetail'
   return (
     <dialog
-      ref={dialog}
+      {...dialog}
       className="confirm integration-confirm"
       aria-labelledby="integration-confirm-title"
       aria-describedby="integration-confirm-detail"
-      onCancel={(e) => {
-        e.preventDefault()
-        props.onCancel()
-      }}
     >
       <p id="integration-confirm-title" className="confirm-message">
         {format(t(message), { client })}
@@ -196,6 +188,9 @@ function ConfirmChange(props: {
       )}
       {connecting && !props.access.enabled ? (
         <p className="confirm-detail">{t('integrations.confirmAccessOn')}</p>
+      ) : null}
+      {connecting ? (
+        <p className="confirm-detail">{format(t('integrations.confirmProcess'), { client })}</p>
       ) : null}
       {connecting && props.access.backgroundStart ? (
         <p className="confirm-detail">{format(t('integrations.confirmBackground'), { client })}</p>
@@ -224,7 +219,7 @@ export function IntegrationsSection() {
   const [pending, setPending] = useState<Pending>()
   const [busy, setBusy] = useState(false)
   const [setupVersion, setSetupVersion] = useState(0)
-  const [access, setAccess] = useState<McpAccessView>(CAN_START_IN_BACKGROUND)
+  const [access, setAccess] = useState<McpAccessView>(ACCESS_OFF)
   // Connecting turns access on in Rust: the section reads it again.
   const [accessChanged, setAccessChanged] = useState(0)
   useEffect(() => {

@@ -1,29 +1,18 @@
 import { describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
-import {
-  BODY,
-  createBookService,
-  createClock,
-  createIdGenerator,
-  createNoteService,
-  createTagService,
-  createTemplateService,
-} from '../../src/core'
+import { BODY, createTemplateService } from '../../src/core'
 import {
   discardNewNote,
   makeNewNote,
   newNoteBook,
   untouched,
 } from '../../src/renderer/src/phone/newNote'
+import { coreServices } from '../support/core-services'
 import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 function phoneCore() {
   const storage = tempSqliteAdapter('devot-phone-new-')
-  const clock = createClock('phone1')
-  const newId = createIdGenerator()
-  const notes = createNoteService({ storage, clock, newId, saveDelayMs: 5 })
-  const books = createBookService({ storage, clock, newId })
-  const tags = createTagService({ storage, clock, newId })
+  const { clock, newId, notes, books, tags } = coreServices(storage, { node: 'phone1' })
   const templates = createTemplateService({ storage, notes, books, tags, clock, newId })
   const core = {
     create: (title: string, bookId: string | null) => notes.create(title, bookId),

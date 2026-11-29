@@ -15,6 +15,7 @@
 // - Simple HTML (Copy as Simple HTML) also leaves out every class and style, heading ids, front matter, swatches, code block headers and highlighting, and diagram
 //   drawings; alerts become block quotes with a bold title. A sized image gets no `width` either (Half has no pixel width to give).
 
+import { escapeHtml } from './escapeHtml'
 import type { Element, ElementContent, Properties, Root, RootContent } from 'hast'
 import { textOf } from './hastText'
 import { fromHtml } from 'hast-util-from-html'
@@ -22,7 +23,8 @@ import { toHtml } from 'hast-util-to-html'
 import { find, svg as svgSchema } from 'property-information'
 import { allowsSvgAttribute, allowsSvgElement, foreignObjectText } from './diagramSvg'
 import { withoutRemoteCss } from './diagramCss'
-import { FILE_URL } from './export'
+import { fileIdOf } from './files'
+import { noteIdOf } from './links'
 import { fragmentId } from './preview/headingIds'
 import { drawCodeMarks } from './preview/code'
 
@@ -44,7 +46,6 @@ export interface PageBody {
   images: PageImage[]
 }
 
-const NOTE_URL = /^devot:\/\/note\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/
 const NONCE = /^[0-9a-f]{32}$/
 const WEB_URL = /^https?:/i
 /** A path or URL the page's own CSP would refuse as an image: not `data:`, a web URL or an attachment. */
@@ -190,11 +191,11 @@ export function pageBody(tree: Root, options: PageOptions): PageBody {
     // A task's box can be ticked in the preview only.
     if (node.tagName === 'input') properties['disabled'] = true
     if (node.tagName === 'img') {
-      const id = FILE_URL.exec(String(node.properties['src'] ?? ''))?.[1]
+      const id = fileIdOf(String(node.properties['src'] ?? ''))
       if (id) properties['src'] = placeholder(id)
     }
     if (node.tagName === 'a') {
-      const id = NOTE_URL.exec(String(node.properties['href'] ?? ''))?.[1]
+      const id = noteIdOf(String(node.properties['href'] ?? ''))
       const href = id === undefined ? null : (options.noteHref?.(id) ?? null)
       if (href !== null) properties['href'] = href
       const fragment = /^#(.+)$/s.exec(String(node.properties['href'] ?? ''))?.[1]
@@ -220,9 +221,6 @@ export function pageBody(tree: Root, options: PageOptions): PageBody {
   }
 }
 
-const escapeText = (text: string) =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-
 export const PAGE_CSP = "default-src 'none'; img-src data: https: http:; style-src 'unsafe-inline'"
 
 export const PRINT_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'"
@@ -238,13 +236,13 @@ export function htmlDocument(page: {
   const csp = page.print ? PRINT_CSP : PAGE_CSP
   return [
     '<!doctype html>',
-    `<html lang="${escapeText(page.lang).replace(/"/g, '&quot;')}">`,
+    `<html lang="${escapeHtml(page.lang).replace(/"/g, '&quot;')}">`,
     '<head>',
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<meta http-equiv="Content-Security-Policy" content="${csp}">`,
     '<meta name="generator" content="Devot">',
-    `<title>${escapeText(page.title)}</title>`,
+    `<title>${escapeHtml(page.title)}</title>`,
     // `</style` cannot appear inside the style element.
     `<style>${page.css.replace(/<\/style/gi, '<\\/style')}</style>`,
     '</head>',

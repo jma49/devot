@@ -259,3 +259,52 @@ test('an image another note shows stays when its own note is deleted for good', 
     .poll(async () => (await stored(page)).map((f) => [f.id, f.noteId]))
     .toEqual([[file?.id, other?.id]])
 })
+
+const SCRIPTED_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" onload="window.svgRan = true">' +
+  '<script>window.svgRan = true</script><rect width="40" height="20" fill="red"/></svg>'
+
+const pngSize = (base64: string) => {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+  const view = new DataView(bytes.buffer)
+  return { width: view.getUint32(16), height: view.getUint32(20) }
+}
+
+for (const kind of ['paste', 'drop'] as const) {
+  test(`an SVG by ${kind} stores a PNG of twice its size and never runs its script`, async ({
+    page,
+  }) => {
+    await newNote(page)
+    await sendFiles(page, kind, [
+      {
+        name: 'Figure.svg',
+        type: 'image/svg+xml',
+        bytes: [...new TextEncoder().encode(SCRIPTED_SVG)],
+      },
+    ])
+    await expect(body(page)).toContainText('![Figure](devot://file/')
+    await expect.poll(async () => (await stored(page)).length).toBe(1)
+    const [file] = await stored(page)
+    expect(file?.mime).toBe('image/png')
+    expect(pngSize(file?.base64 ?? '')).toEqual({ width: 80, height: 40 })
+    expect(await page.evaluate(() => 'svgRan' in window)).toBe(false)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  })
+}
+
+test('an SVG that cannot be drawn is reported by its reason and the others still attach', async ({
+  page,
+}) => {
+  await newNote(page)
+  await sendFiles(page, 'paste', [
+    { name: 'Broken.svg', type: 'image/svg+xml', bytes: [...new TextEncoder().encode('<svg')] },
+    {
+      name: 'Unclosed.svg',
+      type: 'image/svg+xml',
+      bytes: [...new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><rect></svg>')],
+    },
+    { name: 'Shot.png', type: 'image/png', bytes: PNG },
+  ])
+  await expect.poll(async () => (await stored(page)).length).toBe(1)
+  await expect(page.getByRole('alert')).toContainText('An SVG image could not be read or drawn.')
+})

@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   TEMPLATES_BOOK_ID,
   buildBookTree,
@@ -17,15 +17,11 @@ import {
   type StorageAdapter,
 } from '../../src/core'
 import { restoreLocalStorage, useMemoryLocalStorage } from '../support/local-storage'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
+import { openTempSqlite, tempSqlitePath } from '../support/sqlite-adapter'
 import { tempDir } from '../support/temp-dirs'
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
-
-function setup(node = 'mac1', path = join(tempDir('devot-books-'), 'devot.sqlite')) {
-  const storage = openSqliteAdapter(path)
-  open.push(storage)
+function setup(node = 'mac1', path = tempSqlitePath('devot-books-')) {
+  const storage = openTempSqlite(path)
   const clock = createClock(node)
   const newId = createIdGenerator()
   const books: BookService = createBookService({ storage, clock, newId })
@@ -407,8 +403,7 @@ describe('creating many notebooks at once', () => {
     const now = () => 1_000 + Math.floor((tick += 1) / 3)
     let n = 0
     const newId = () => `0192a6f0-0000-7000-8000-${String((n += 1)).padStart(12, '0')}`
-    const storage = openSqliteAdapter(join(dir, `${name}.sqlite`))
-    open.push(storage)
+    const storage = openTempSqlite(join(dir, `${name}.sqlite`))
     const writes: number[] = []
     const counted: StorageAdapter = {
       ...storage,

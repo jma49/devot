@@ -21,8 +21,7 @@ import {
   rendererSpecs,
 } from '../../src/renderer/src/plugins/contributions'
 import { labels } from '../support/preview-html'
-import { openSqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 interface MdxDiagnostic {
   severity: 'error' | 'warning'
@@ -645,7 +644,7 @@ describe('Bidirectional Markdown <-> MDX conversion, preview toggle, and export'
   })
 
   it('persists imported MDX notes and applies plugin edits cleanly on real SQLite', async () => {
-    const storage = openSqliteAdapter(join(tempDir('devot-mdx-sqlite-'), 'devot.sqlite'))
+    const storage = tempSqliteAdapter('devot-mdx-sqlite-')
     try {
       const notes = createNoteService({
         storage,

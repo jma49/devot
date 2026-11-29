@@ -92,6 +92,7 @@ const FILES: &[&str] = &[
     "backup_restore_ready",
     "import_read",
     "import_attach",
+    "import_read_svg",
     "import_finish",
     "import_pick",
     "export_begin",
@@ -151,7 +152,9 @@ const WINDOWS: &[&str] = &[
     "note_window_close_cancel",
     "main_window_new",
     "main_windows_changed",
-    "main_window_show",
+    "ai_access_picker_open",
+    "ai_access_picker_take",
+    "ai_access_picker_closed",
 ];
 
 /// Licence, purchases and updates.

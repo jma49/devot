@@ -23,8 +23,9 @@
 //!   never lost, and written again). The manifest itself is flushed.
 
 use crate::atomic_file::{self, Folder, Place, Stamp};
-use crate::commands::notes::valid_note_id;
 use crate::export::{plain_rel_path, valid_rel_path};
+use crate::hash::{hex, sha256_hex};
+use crate::storage::{valid_note_id, valid_uuid};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap};
@@ -103,12 +104,6 @@ struct ManifestOut<'a> {
     manifest: &'a Manifest,
 }
 
-/// Attachments Devot stores have UUIDv7 IDs; a link to any other UUID is simply to no attachment,
-/// never a reason to refuse the note.
-pub fn valid_uuid(id: &str) -> bool {
-    uuid::Uuid::try_parse(id).is_ok_and(|u| u.hyphenated().to_string() == id)
-}
-
 pub fn valid_sha256(text: &str) -> bool {
     text.len() == 64
         && text
@@ -170,14 +165,6 @@ pub fn manifest_bytes(manifest: &Manifest) -> Vec<u8> {
         manifest,
     })
     .unwrap_or_default()
-}
-
-pub fn sha256_hex(bytes: &[u8]) -> String {
-    hex(&Sha256::digest(bytes))
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// A handle to the folder, from which every path in it is found folder by folder, never through a

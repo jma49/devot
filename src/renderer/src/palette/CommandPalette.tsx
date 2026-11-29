@@ -2,7 +2,6 @@ import { fieldStep } from '../Picker'
 import {
   useEffect,
   useInsertionEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -32,6 +31,7 @@ import {
   type PaletteSource,
   type PaletteState,
 } from './results'
+import { useModalDialog } from '../modalDialog'
 
 /**
  * What picking a result does; `label` names it in the key hints. `run` may
@@ -129,7 +129,6 @@ export function CommandPalette(props: {
   onClose: (picked?: () => void | Promise<unknown>) => void
 }) {
   const { entries, actions, searchNotes, onClose } = props
-  const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const [state, setState] = useState<PaletteState>(() =>
     props.initialScope ? { scope: props.initialScope, query: '' } : ROOT,
@@ -145,15 +144,13 @@ export function CommandPalette(props: {
   const hasSearch = Boolean(searchNotes)
   const [active, setActive] = useState(0)
   const [held, setHeld] = useState<Held>(NO_MODIFIERS)
-  useLayoutEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
+  const dialog = useModalDialog({
+    onCancel: () => stepBack(),
     // showModal focuses the dialog's first control, which is the Back button
     // when the palette opens scoped (Go to Line, the sidebar's search
     // buttons): the field keeps the keyboard.
-    input.current?.focus()
-    return () => el?.close()
-  }, [])
+    onOpen: () => input.current?.focus(),
+  })
 
   // The modifiers held, for the footer; a window that loses the keyboard
   // forgets them.
@@ -229,7 +226,7 @@ export function CommandPalette(props: {
   const close = (picked?: () => void | Promise<unknown>) => {
     bodyController.current?.reset()
     // Closed first, so the keyboard can go back to the window.
-    dialog.current?.close()
+    dialog.ref.current?.close()
     onClose(picked)
   }
 
@@ -307,18 +304,14 @@ export function CommandPalette(props: {
 
   return (
     <dialog
-      ref={dialog}
+      {...dialog}
       className="palette"
       aria-label={t('command.palette')}
-      onCancel={(e) => {
-        e.preventDefault()
-        stepBack()
-      }}
       // A click on the backdrop lands on the dialog itself, as do clicks on
       // its padding: only one outside its box closes it.
       onClick={(e: MouseEvent) => {
-        const box = dialog.current?.getBoundingClientRect()
-        if (e.target !== dialog.current || !box) return
+        const box = dialog.ref.current?.getBoundingClientRect()
+        if (e.target !== dialog.ref.current || !box) return
         const inside =
           e.clientX >= box.left &&
           e.clientX <= box.right &&

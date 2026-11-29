@@ -2,7 +2,6 @@
 // app's note service uses, as on a Mac running both. The records live in each note's Yjs state and
 // the agent_writes index beside it.
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import {
@@ -23,9 +22,13 @@ import {
   type AiService,
   type StorageAdapter,
 } from '../../src/core'
-import { AGENT_WRITES_SQL, openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
+import {
+  AGENT_WRITES_SQL,
+  openTempSqlite,
+  type SqliteAdapter,
+  tempSqlitePath,
+} from '../support/sqlite-adapter'
 import { restoreLocalStorage, useMemoryLocalStorage } from '../support/local-storage'
-import { tempDir } from '../support/temp-dirs'
 
 const CLAUDE = newWriter('mcp', 'Claude Code', 'mcp00aa11bb22cc')
 const CODEX = newWriter('mcp', 'Codex', 'mcp33dd44ee55ff')
@@ -34,13 +37,18 @@ let lastTime = 0
 // Writes sort by time, then by random ID; a clock that never repeats keeps them in order.
 const strictNow = () => (lastTime = Math.max(lastTime + 1, Date.now()))
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
-
 const adapter = (path: string, migrate = true) => {
-  const storage = openSqliteAdapter(path, { migrate })
-  open.push(storage)
+  const storage = openTempSqlite(path, { migrate })
   return storage
+}
+
+/** Closes every connection a test opened, to start the app again on the same file. */
+const closeAll = (s: {
+  storage: SqliteAdapter
+  claude: { storage: SqliteAdapter }
+  codex: { storage: SqliteAdapter }
+}) => {
+  for (const { storage } of [s, s.claude, s.codex]) storage.close()
 }
 
 function app(path: string) {
@@ -84,7 +92,7 @@ function mcp(
 }
 
 async function setup() {
-  const path = join(tempDir('devot-authorship-'), 'devot.sqlite')
+  const path = tempSqlitePath('devot-authorship-')
   const a = app(path)
   const shared = await a.books.create('Shared', null, { aiAccess: true })
   return { path, ...a, shared, claude: mcp(path), codex: mcp(path, CODEX) }
@@ -309,7 +317,7 @@ describe('interleaved owner and agent edits', () => {
     const s = await interleaved()
     const before = agentText(docOf((await s.notes.open(s.id)).state))
     s.notes.unhold(s.id)
-    for (const a of open.splice(0)) a.close()
+    closeAll(s)
     const again = app(s.path)
     const doc = docOf((await again.notes.open(s.id)).state)
     expect(agentText(doc)).toEqual(before)
@@ -501,7 +509,7 @@ describe('seen on this device', () => {
   })
 
   it('saves a held note’s write first, so a write not saved yet is marked seen too', async () => {
-    const path = join(tempDir('devot-authorship-'), 'devot.sqlite')
+    const path = tempSqlitePath('devot-authorship-')
     const storage = adapter(path)
     const notes = createNoteService({
       storage,
@@ -619,7 +627,7 @@ describe('two devices changing one write before they sync', () => {
     await s.notes.applyUpdate(id, Y.encodeStateAsUpdate(b))
     await s.notes.flush()
     s.notes.unhold(id)
-    for (const storage of open.splice(0)) storage.close()
+    closeAll(s)
     const again = app(s.path)
     const doc = docOf((await again.notes.open(id)).state)
     const codexWrites = readAllWrites(doc).filter((w) => w.session === CODEX.session)
@@ -711,7 +719,7 @@ describe('the UI tests’ memory adapter', () => {
         w.seen,
       ])
     }
-    const expected = await run(adapter(join(tempDir('devot-authorship-'), 'devot.sqlite')))
+    const expected = await run(adapter(tempSqlitePath('devot-authorship-')))
     expect(expected).toHaveLength(3)
     expect(await run(memoryStorage)).toEqual(expected)
   })

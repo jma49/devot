@@ -1,5 +1,4 @@
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   createClock,
   createIdGenerator,
@@ -13,8 +12,7 @@ import {
   type NoteSort,
 } from '../../src/core'
 import { compareNames } from '../../src/core/sort'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 // Han characters read an, bei and zhong in pinyin; their code points run the
 // other way (zhong < bei < an).
@@ -250,12 +248,8 @@ describe('parseNoteSort', () => {
 })
 
 describe('notes listed from SQLite', () => {
-  const open: SqliteAdapter[] = []
-  afterEach(() => open.splice(0).forEach((a) => a.close()))
-
   it('carry their creation time, so every order works on stored notes', async () => {
-    const storage = openSqliteAdapter(join(tempDir('devot-sort-'), 'devot.sqlite'))
-    open.push(storage)
+    const storage = tempSqliteAdapter('devot-sort-')
     let time = 1_000
     const notes = createNoteService({
       storage,

@@ -12,6 +12,7 @@ import { closingRef } from './closing'
 import { dropdownNotchX, placeDropdown } from './dropdownPlacement'
 import { Icon } from './icons/Icon'
 import { isImeKey } from './ime'
+import { useOutsidePress } from './outsidePress'
 
 export interface PickerOption {
   id: string
@@ -47,15 +48,7 @@ export function fieldStep(key: string, from: number, count: number): number | un
 
 export function usePickerOpen(box: RefObject<HTMLElement | null>) {
   const [open, setOpen] = useState(false)
-  useEffect(() => {
-    if (!open) return
-    const away = (e: MouseEvent) => {
-      if (e.target instanceof Node && box.current?.contains(e.target)) return
-      setOpen(false)
-    }
-    document.addEventListener('mousedown', away)
-    return () => document.removeEventListener('mousedown', away)
-  }, [open, box])
+  useOutsidePress(box, () => setOpen(false), { enabled: open })
   return [open, setOpen] as const
 }
 
@@ -121,6 +114,16 @@ export function PickerList(props: {
   const shownActive = found >= 0 ? found : options.length > 0 ? 0 : -1
   const list = useRef<HTMLUListElement>(null)
   const field = useRef<HTMLInputElement>(null)
+  // A row the pointer made active is never scrolled while any of it shows: that would slide the rows under the pointer.
+  const pointed = useRef(false)
+  const scrollToActive = (index: number) => {
+    const row = list.current?.querySelector<HTMLElement>(`[data-index="${index}"]`)
+    if (!row || !list.current) return
+    const shown = list.current.getBoundingClientRect()
+    const box = row.getBoundingClientRect()
+    if (pointed.current && box.bottom > shown.top && box.top < shown.bottom) return
+    row.scrollIntoView?.({ block: 'nearest' })
+  }
   useEffect(() => {
     if (field.current) field.current.focus()
     else list.current?.focus()
@@ -129,12 +132,11 @@ export function PickerList(props: {
     const panel = list.current?.closest<HTMLElement>('.picker-popover')
     if (panel) placePickerPanel(panel)
   }, [])
+  // Runs after every change to the rows too: a live update can move the active row out of view.
   useEffect(() => {
-    if (shownActive < 0) return
-    list.current
-      ?.querySelector(`[data-index="${shownActive}"]`)
-      ?.scrollIntoView?.({ block: 'nearest' })
-  }, [shownActive])
+    if (found < 0) pointed.current = false
+    if (shownActive >= 0) scrollToActive(shownActive)
+  })
   const onKeyDown = (e: KeyboardEvent) => {
     if (isImeKey(e.nativeEvent)) return
     if (e.key === 'Escape') {
@@ -153,7 +155,10 @@ export function PickerList(props: {
     const next = (props.search ? fieldStep : pickerStep)(e.key, shownActive, options.length)
     if (next === undefined) return
     e.preventDefault()
+    pointed.current = false
     setActiveOption(options[next]?.id)
+    // At either end the active row stays the same, so no render follows to bring it back into view.
+    scrollToActive(next)
   }
   const optionId = (i: number) => `${listId}-${i}`
   const activeId = shownActive >= 0 ? optionId(shownActive) : undefined
@@ -182,6 +187,7 @@ export function PickerList(props: {
             onChange={(e) => {
               const next = e.target.value
               props.search?.onQuery(next)
+              pointed.current = false
               setActiveOption(props.search?.pick?.(next))
             }}
           />
@@ -214,6 +220,11 @@ export function PickerList(props: {
             }
             // The field or list keeps the keyboard.
             onMouseDown={(e) => e.preventDefault()}
+            onMouseMove={() => {
+              if (i === shownActive) return
+              pointed.current = true
+              setActiveOption(o.id)
+            }}
             onClick={() => props.onPick(o.id)}
           >
             {o.content}

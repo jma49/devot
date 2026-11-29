@@ -1,5 +1,4 @@
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import {
   BODY,
@@ -19,15 +18,10 @@ import {
   type SemanticHit,
   type SemanticQuery,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 function setup(options: { semantic?: (q: SemanticQuery) => Promise<SemanticHit[]> } = {}) {
-  const storage = openSqliteAdapter(join(tempDir('devot-ask-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-ask-')
   const clock = createClock('mac1')
   const newId = createIdGenerator()
   const books = createBookService({ storage, clock, newId })
@@ -171,8 +165,7 @@ describe('askNotes', () => {
 
 describe('a streamed answer', () => {
   it('shows the answer so far with its sources while it comes', async () => {
-    const storage = openSqliteAdapter(join(tempDir('devot-ask-'), 'devot.sqlite'))
-    open.push(storage)
+    const storage = tempSqliteAdapter('devot-ask-')
     const clock = createClock('mac1')
     const newId = createIdGenerator()
     const books = createBookService({ storage, clock, newId })

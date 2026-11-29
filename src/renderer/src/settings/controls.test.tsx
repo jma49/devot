@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { Select, SettingToggle } from './controls'
+import { Select, Setting, SettingToggle } from './controls'
 
 const toggle = (props: { checked: boolean; disabled?: boolean }) =>
   renderToStaticMarkup(
@@ -37,5 +37,23 @@ describe('Select', () => {
       </Select>,
     )
     expect(html).toContain('select-chevron')
+  })
+})
+
+describe('Setting', () => {
+  it('omits the trailing control column when no control is rendered', () => {
+    const empty = renderToStaticMarkup(
+      <Setting label="licenceSettings.id" description="LIC-123">
+        {null}
+      </Setting>,
+    )
+    expect(empty).not.toContain('setting-control')
+
+    const withControl = renderToStaticMarkup(
+      <Setting label="licenceSettings.id" description="LIC-123">
+        <button type="button">Copy</button>
+      </Setting>,
+    )
+    expect(withControl).toContain('setting-control')
   })
 })

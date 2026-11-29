@@ -1,10 +1,7 @@
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
-  createBookService,
   createClock,
   createIdGenerator,
-  createNoteService,
   createTagService,
   customTagColorProperties,
   isTagColor,
@@ -17,23 +14,13 @@ import {
   TAG_COLORS,
   tagCounts,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
+import { coreServices } from '../support/core-services'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 function setup() {
-  const storage = openSqliteAdapter(join(tempDir('devot-tags-'), 'devot.sqlite'))
-  open.push(storage)
-  const clock = createClock('mac1')
-  const newId = createIdGenerator()
-  return {
-    storage,
-    notes: createNoteService({ storage, clock, newId, saveDelayMs: 5 }),
-    books: createBookService({ storage, clock, newId }),
-    tags: createTagService({ storage, clock, newId }),
-  }
+  const storage = tempSqliteAdapter('devot-tags-')
+  const { notes, books, tags } = coreServices(storage)
+  return { storage, notes, books, tags }
 }
 
 describe('tags on SQLite', () => {

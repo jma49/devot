@@ -1,5 +1,4 @@
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   createClock,
   createIdGenerator,
@@ -9,11 +8,7 @@ import {
   WELCOME_BOOK_ID,
   type WelcomeContent,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 const A = '00000000-0000-7000-8000-0000000000a1'
 const B = '00000000-0000-7000-8000-0000000000a2'
@@ -26,8 +21,7 @@ const content: WelcomeContent = {
 }
 
 function setup() {
-  const storage = openSqliteAdapter(join(tempDir('devot-welcome-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-welcome-')
   const clock = createClock('mac1')
   const newId = createIdGenerator()
   const seed = () => seedWelcome({ storage, clock, content })
@@ -48,8 +42,7 @@ describe('first-launch notes', () => {
   })
 
   it('writes each note once, so its dates say it is as seeded', async () => {
-    const storage = openSqliteAdapter(join(tempDir('devot-welcome-'), 'devot.sqlite'))
-    open.push(storage)
+    const storage = tempSqliteAdapter('devot-welcome-')
     let at = 1_000
     const now = () => (at += 7)
     await seedWelcome({

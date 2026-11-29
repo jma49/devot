@@ -1,5 +1,4 @@
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   buildBookTree,
   createBookService,
@@ -16,13 +15,9 @@ import {
   type ImportScan,
   type ImportSource,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 // Folders other apps export: Notion's Markdown export and Bear's TextBundles.
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 1])
 const ID_A = '1a2b3c4d5e6f708192a3b4c5d6e7f801'
@@ -30,8 +25,7 @@ const ID_B = '0f1e2d3c4b5a69788796a5b4c3d2e1f0'
 const ID_C = 'aaaabbbbccccddddeeeeffff00001111'
 
 async function run(files: Record<string, string>, images: Record<string, Uint8Array> = {}) {
-  const sqlite = openSqliteAdapter(join(tempDir('devot-import-apps-'), 'db.sqlite'))
-  open.push(sqlite)
+  const sqlite = tempSqliteAdapter('devot-import-apps-')
   const clock = createClock('mac1')
   const newId = createIdGenerator()
   const services = {

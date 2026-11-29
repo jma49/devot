@@ -20,7 +20,6 @@ use crate::{export, import, strings};
 pub const LABEL: &str = "cli-export";
 const PAGE: &str = "export.html";
 const TIMEOUT: Duration = Duration::from_secs(120);
-const MAX_CODE_LEN: usize = 64;
 
 /// What exiting early (a timeout, Ctrl-C) must clean up, since it skips every drop, and the status
 /// once the export has ended.
@@ -256,11 +255,7 @@ fn end(app: &AppHandle, result: Result<(), String>) {
 
 /// The page may print an error code and nothing else.
 fn valid_code(code: &str) -> bool {
-    code.len() <= MAX_CODE_LEN
-        && code.starts_with("E_")
-        && code
-            .bytes()
-            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
+    crate::logs::is_error_code(code)
 }
 
 #[cfg(target_os = "macos")]

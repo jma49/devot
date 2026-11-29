@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useInsertionEffect,
   useLayoutEffect,
@@ -11,6 +12,7 @@ import { TAG_COLORS, type TagColorValue } from '../../core/storage'
 import { isCustomTagColor } from '../../core/tags'
 import { closingRef } from './closing'
 import { ColorPicker } from './ColorPicker'
+import { useOutsidePress } from './outsidePress'
 import { CustomSwatch } from './ColorSwatches'
 import { commandKeys } from './commands/registry'
 import { shortcutLabel } from './commands/keys'
@@ -97,20 +99,15 @@ export function TagMenu(props: {
   }, [picking])
 
   useEffect(() => {
-    const away = (e: MouseEvent) => {
-      if (e.target instanceof Node && panel.current?.contains(e.target)) return
-      closeRef.current(false)
-    }
     const gone = () => closeRef.current(false)
-    document.addEventListener('mousedown', away, true)
     window.addEventListener('resize', gone)
     window.addEventListener('blur', gone)
     return () => {
-      document.removeEventListener('mousedown', away, true)
       window.removeEventListener('resize', gone)
       window.removeEventListener('blur', gone)
     }
   }, [])
+  useOutsidePress(panel, () => closeRef.current(false), { capture: true })
 
   const run = (action: TagAction) => {
     close(action !== 'settings' && action !== 'delete')
@@ -191,12 +188,14 @@ export function TagMenu(props: {
     </div>
   ) : null
 
+  const setPanel = useCallback((el: HTMLDivElement | null) => {
+    panel.current = el
+    return menuRef(el)
+  }, [])
+
   return createPortal(
     <div
-      ref={(el) => {
-        panel.current = el
-        menuRef(el)
-      }}
+      ref={setPanel}
       className="picker-popover tag-menu"
       role={picking ? 'dialog' : 'menu'}
       aria-label={t(picking ? ('tagColor.customPick' as MessageKey) : 'tagMenu.label')}

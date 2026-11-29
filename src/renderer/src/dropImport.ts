@@ -1,9 +1,11 @@
 import type { ImportScan, ImportSource } from '../../core'
 import { checkUpload, MAX_FILE_BYTES, type FileMeta } from '../../core/files'
+import { isSvgName } from '../../core/svg'
+import { svgAsPng, svgReadError } from './svgImage'
 
 let nextId = -1
 export const importableName = (name: string) => /\.(md|markdown|html?|htm)$/i.test(name)
-export const imageName = (name: string) => /\.(png|jpe?g|gif|webp|avif|hei[cf])$/i.test(name)
+export const imageName = (name: string) => /\.(png|jpe?g|gif|webp|avif|hei[cf]|svg)$/i.test(name)
 
 export async function readDroppedText(file: File): Promise<string> {
   let bytes: ArrayBuffer
@@ -73,15 +75,18 @@ export function droppedSource(
       read: async (path) => readDroppedText(get(path)),
       attach: async (path, ids) => {
         const file = get(path)
-        const meta = {
-          ...ids,
-          name:
-            [...file.name]
-              .filter((c) => !/\p{Cc}/u.test(c))
-              .slice(0, 200)
-              .join('') || 'image',
-        }
-        const bytes = new Uint8Array(await file.arrayBuffer())
+        const clean = [...file.name].filter((c) => !/\p{Cc}/u.test(c))
+        const name = clean.slice(0, 200).join('') || 'image'
+        const svg = isSvgName(file.name)
+          ? await svgAsPng(
+              clean.join(''),
+              await readDroppedText(file).catch((error: unknown) => {
+                throw svgReadError(error)
+              }),
+            )
+          : null
+        const meta = { ...ids, name: svg?.name ?? name }
+        const bytes = svg?.data ?? new Uint8Array(await file.arrayBuffer())
         checkUpload(meta, bytes)
         await putFile(meta, bytes)
       },

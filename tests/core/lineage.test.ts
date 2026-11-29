@@ -1,18 +1,14 @@
 // Every write to a note body keeps the note's Yjs lineage (ADR 0002, risk 1): two devices holding the same note each write to it through one
 // path, and merging both states shows each change once, where it was made. A write that rebuilt the document from text, or replaced more
 // than it changed, would duplicate the other device's text or move it.
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import {
   applyBatch,
   BODY,
   createAiService,
-  createBookService,
   createClock,
   createIdGenerator,
-  createNoteService,
-  createTagService,
   createTemplateService,
   duplicateNote,
   importMarkdown,
@@ -24,11 +20,8 @@ import {
   type WelcomeContent,
 } from '../../src/core'
 import { windowsOn } from '../support/note-windows'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
+import { coreServices } from '../support/core-services'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 const BASE = 'Groceries\n\nMilk and eggs.\n\nCall the bank.\n\nWater the plants.\n'
 
@@ -48,13 +41,8 @@ const ends = (text: string) => edited(text, ENDS)
 type Device = ReturnType<typeof device>
 
 function device(node: string) {
-  const storage = openSqliteAdapter(join(tempDir('devot-lineage-'), 'devot.sqlite'))
-  open.push(storage)
-  const clock = createClock(node)
-  const newId = createIdGenerator()
-  const notes = createNoteService({ storage, clock, newId, saveDelayMs: 5 })
-  const books = createBookService({ storage, clock, newId })
-  const tags = createTagService({ storage, clock, newId })
+  const storage = tempSqliteAdapter('devot-lineage-')
+  const { clock, newId, notes, books, tags } = coreServices(storage, { node })
   const templates = createTemplateService({
     storage,
     notes,

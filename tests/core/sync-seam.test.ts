@@ -2,7 +2,6 @@
 // Seam changes in the core): cursors and change tags are opaque, backlogs go out in batches, a full
 // iCloud pauses with no end, and the moved marker stops a device the vault left. The relay's own
 // behaviour is checked against the Node relay: stored cursors keep working and the marker passes it.
-import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createClock, createIdGenerator, createNoteService } from '../../src/core'
 import { createSyncEngine, type SyncEngineOptions } from '../../src/core/sync/engine'
@@ -18,7 +17,7 @@ import {
 } from '../../src/core/sync/transport'
 import { startNodeRelay } from '../../relay/src/node/server'
 import { createVault, enrolled, type RelayHost, type TestVault } from '../relay/client'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
+import { openSqliteAdapter, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 import { FakeTransport, FakeVault } from '../support/sync-fake'
 import { RelayTransport, type RelayTransportOptions } from '../support/sync-relay'
 import { tempDir } from '../support/temp-dirs'
@@ -35,9 +34,7 @@ function device<T extends SyncTransport>(
   transport: T & { onEvent: (event: SyncEvent) => void },
   engine: Partial<SyncEngineOptions> = {},
 ) {
-  const storage: SqliteAdapter = openSqliteAdapter(
-    join(tempDir(`devot-seam-${name}-`), 'db.sqlite'),
-  )
+  const storage: SqliteAdapter = openSqliteAdapter(tempSqlitePath(`devot-seam-${name}-`))
   cleanups.push(() => storage.close())
   const clock = createClock(name)
   const newId = createIdGenerator()

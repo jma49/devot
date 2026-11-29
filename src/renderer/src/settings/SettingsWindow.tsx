@@ -8,7 +8,8 @@ import {
 } from 'react'
 import { Icon } from '../icons/Icon'
 import { t } from '../i18n'
-import { listenHere, unlistenLater } from '../windowEvents'
+import { ToolTips } from '../ToolTips'
+import { bridgeEvent, keepListening } from '../windowEvents'
 import { AiSection } from './AiSection'
 import { AppearanceSection } from './AppearanceSection'
 import { EditingSection } from './EditingSection'
@@ -81,6 +82,7 @@ export function SettingsWindow() {
   const [scrolled, setScrolled] = useState(false)
   const [toolbarEnd, setToolbarEnd] = useState<HTMLDivElement | null>(null)
   const body = useRef<HTMLDivElement>(null)
+  const searchInput = useRef<HTMLInputElement>(null)
   const scrolls = useRef(new Map<PaneId, number>())
   const tabs = useRef(new Map<PaneId, HTMLButtonElement>())
 
@@ -135,40 +137,65 @@ export function SettingsWindow() {
   }, [target])
 
   const latestShow = useRef(show)
+  const latestHistory = useRef({ goBack, goForward })
   useInsertionEffect(() => {
     latestShow.current = show
+    latestHistory.current = { goBack, goForward }
   })
 
   useEffect(() => {
-    const asked = (e: Event) => {
-      const next = (e as CustomEvent).detail
-      if (isPane(next)) latestShow.current(next)
+    const onWindowKey = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented || isImeKey(event)) return
+      const active = document.activeElement
+      if (active?.matches('.shortcut-key[aria-pressed="true"]')) return
+      if (event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey) {
+        const key = event.key.toLowerCase()
+        if (key === 'f') {
+          event.preventDefault()
+          searchInput.current?.focus()
+          searchInput.current?.select()
+          return
+        }
+        const editable =
+          active instanceof HTMLInputElement ||
+          active instanceof HTMLTextAreaElement ||
+          (active instanceof HTMLElement && active.isContentEditable)
+        if (!editable && (event.key === '[' || event.key === ']')) {
+          event.preventDefault()
+          if (event.key === '[') latestHistory.current.goBack()
+          else latestHistory.current.goForward()
+        }
+      }
     }
-    window.addEventListener(SHOW_PANE, asked)
-    const unlisten = DEVOT_UI_TEST
-      ? undefined
-      : unlistenLater(
-          listenHere<unknown>(PANE_EVENT, (e) =>
-            window.dispatchEvent(new CustomEvent(SHOW_PANE, { detail: e.payload })),
-          ),
-          () => console.warn('W_SETTINGS_LISTEN_FAILED'),
-        )
-    return () => {
-      window.removeEventListener(SHOW_PANE, asked)
-      unlisten?.()
-    }
+    window.addEventListener('keydown', onWindowKey)
+    return () => window.removeEventListener('keydown', onWindowKey)
+  }, [])
+
+  useEffect(() => {
+    return bridgeEvent(
+      {
+        event: PANE_EVENT,
+        pageEvent: SHOW_PANE,
+        here: true,
+        failed: () => console.warn('W_SETTINGS_LISTEN_FAILED'),
+      },
+      (next) => {
+        if (isPane(next)) latestShow.current(next)
+      },
+    ).stop
   }, [])
 
   // A row keeps its solid accent wash while the window has the keyboard; the
   // grey one says the window is behind another.
   useEffect(() => {
     if (DEVOT_UI_TEST) return
-    return unlistenLater(
+    const focus = keepListening(
       import('@tauri-apps/api/window').then(({ getCurrentWindow }) =>
         getCurrentWindow().onFocusChanged(({ payload }) => setFocused(payload)),
       ),
-      () => console.warn('W_SETTINGS_FOCUS_FAILED'),
     )
+    focus.ready.catch(() => console.warn('W_SETTINGS_FOCUS_FAILED'))
+    return focus.stop
   }, [])
 
   const results = searchSettings(query, t)
@@ -225,6 +252,7 @@ export function SettingsWindow() {
         <div className="settings-search">
           <Icon name="search" size="sm" />
           <input
+            ref={searchInput}
             type="search"
             className="settings-search-field"
             aria-label={t('settings.search')}
@@ -241,83 +269,103 @@ export function SettingsWindow() {
             }}
             onKeyDown={onSearchKey}
           />
+          {query ? (
+            <button
+              type="button"
+              className="search-clear"
+              aria-label={t('search.clear')}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setTarget(null)
+                setQuery('')
+                setResultIndex(0)
+                searchInput.current?.focus()
+              }}
+            >
+              <Icon name="tag.remove" size="sm" />
+            </button>
+          ) : null}
         </div>
-        {searching ? (
-          <div
-            id="settings-results"
-            className="settings-results"
-            role="listbox"
-            aria-label={t('settings.results')}
-            onKeyDown={onSearchKey}
-          >
-            {results.length === 0 ? (
-              <p className="settings-no-results">{t('settings.noResults')}</p>
-            ) : (
-              results.map((result, index) => {
-                const tile = PANE_TILES[result.pane]
-                return (
-                  <button
-                    key={`${result.pane}:${result.label}`}
-                    type="button"
-                    id={`settings-result-${index}`}
-                    role="option"
-                    aria-selected={index === resultIndex}
-                    onFocus={() => setResultIndex(index)}
-                    className="settings-nav-row settings-result"
-                    onClick={() => openResult(result)}
-                  >
-                    <span
-                      className="settings-nav-tile"
-                      style={{
-                        background: tile.color,
-                        color: tile.foreground ?? 'var(--color-icon-tile-foreground)',
-                      }}
+        <div className="settings-nav-list">
+          {searching ? (
+            <div
+              id="settings-results"
+              className="settings-results"
+              role="listbox"
+              aria-label={t('settings.results')}
+              onKeyDown={onSearchKey}
+            >
+              {results.length === 0 ? (
+                <p className="settings-no-results">{t('settings.noResults')}</p>
+              ) : (
+                results.map((result, index) => {
+                  const tile = PANE_TILES[result.pane]
+                  return (
+                    <button
+                      key={`${result.pane}:${result.label}`}
+                      type="button"
+                      id={`settings-result-${index}`}
+                      role="option"
+                      aria-selected={index === resultIndex}
+                      onFocus={() => setResultIndex(index)}
+                      className="settings-nav-row settings-result"
+                      onClick={() => openResult(result)}
                     >
-                      <Icon name={tile.icon} size="sm" weight="semibold" />
-                    </span>
-                    <span className="settings-nav-label">{t(result.label)}</span>
-                    {result.paneLabel ? (
-                      <span className="settings-result-pane">{t(result.paneLabel)}</span>
-                    ) : null}
-                  </button>
-                )
-              })
-            )}
-          </div>
-        ) : (
-          PANES.map((id) => {
-            const selected = id === pane
-            const tile = PANE_TILES[id]
-            return (
-              <button
-                key={id}
-                ref={(button) => {
-                  if (button) tabs.current.set(id, button)
-                  else tabs.current.delete(id)
-                }}
-                id={tabId(id)}
-                type="button"
-                role="tab"
-                className="settings-nav-row"
-                aria-selected={selected}
-                aria-controls={selected ? PANEL_ID : undefined}
-                tabIndex={selected ? 0 : -1}
-                onClick={() => show(id)}
-              >
-                <span
-                  className="settings-nav-tile"
-                  style={{
-                    background: tile.color,
-                    color: tile.foreground ?? 'var(--color-icon-tile-foreground)',
+                      <span
+                        className="settings-nav-tile"
+                        style={{
+                          background: tile.color,
+                          color: tile.foreground ?? 'var(--color-icon-tile-foreground)',
+                        }}
+                      >
+                        <Icon name={tile.icon} size="sm" weight="semibold" />
+                      </span>
+                      <span className="settings-result-text">
+                        <span className="settings-nav-label">{t(result.label)}</span>
+                        {result.paneLabel ? (
+                          <span className="settings-result-pane">{t(result.paneLabel)}</span>
+                        ) : null}
+                      </span>
+                    </button>
+                  )
+                })
+              )}
+            </div>
+          ) : (
+            PANES.map((id) => {
+              const selected = id === pane
+              const tile = PANE_TILES[id]
+              return (
+                <button
+                  key={id}
+                  ref={(button) => {
+                    if (button) tabs.current.set(id, button)
+                    else tabs.current.delete(id)
                   }}
+                  id={tabId(id)}
+                  type="button"
+                  role="tab"
+                  className="settings-nav-row"
+                  aria-selected={selected}
+                  aria-controls={selected ? PANEL_ID : undefined}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => show(id)}
                 >
-                  <Icon name={tile.icon} size="sm" weight="semibold" />
-                </span>
-                <span className="settings-nav-label">{t(PANE_TABS[id].label)}</span>
-              </button>
-            )
-          })
-        )}
+                  <span
+                    className="settings-nav-tile"
+                    style={{
+                      background: tile.color,
+                      color: tile.foreground ?? 'var(--color-icon-tile-foreground)',
+                    }}
+                  >
+                    <Icon name={tile.icon} size="sm" weight="semibold" />
+                  </span>
+                  <span className="settings-nav-label">{t(PANE_TABS[id].label)}</span>
+                </button>
+              )
+            })
+          )}
+        </div>
       </nav>
       <div className="settings-main">
         <header
@@ -370,6 +418,7 @@ export function SettingsWindow() {
           </div>
         </div>
       </div>
+      <ToolTips />
     </main>
   )
 }

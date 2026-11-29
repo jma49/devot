@@ -1,31 +1,26 @@
 // Notes and Yjs states cross between the core worker and the page framed or coded in the worker, so a save or an
 // open costs the UI thread no per-byte work (a long, much-edited note's state is several MiB).
-import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NoteRecord, RevisionRecord } from '../../src/core'
+import { fromBase64, toBase64 } from '../../src/core/base64'
 import { invoke } from '../../src/renderer/src/ipc'
 import { tauriStorage, tauriWire } from '../../src/renderer/src/storage/tauri'
 import {
   framedNote,
-  fromBase64,
   fromWire,
   noteFrame,
-  toBase64,
   toWire,
   type WireNote,
   type WireNoteFrame,
   type WireStorage,
 } from '../../src/renderer/src/storage/wire'
 import { expectWithinBudget } from '../support/budget'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 vi.mock('../../src/renderer/src/ipc', () => ({
   invoke: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => null),
 }))
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
 beforeEach(() => vi.mocked(invoke).mockClear())
 
 const MIB = 1 << 20
@@ -135,8 +130,7 @@ describe('base64 for Yjs states', () => {
 
 describe('the worker’s side', () => {
   function stores() {
-    const sqlite = openSqliteAdapter(join(tempDir('devot-wire-'), 'devot.sqlite'))
-    open.push(sqlite)
+    const sqlite = tempSqliteAdapter('devot-wire-')
     const wire = toWire(sqlite)
     const puts: WireNoteFrame[] = []
     const watched: WireStorage = {

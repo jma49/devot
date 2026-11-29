@@ -70,10 +70,16 @@ jobs:
       # merged pull request's merge commit, and a full CI run passed on that
       # commit (docs/releasing.md).
       - name: Check the merged pull request passed CI
+        if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
+          named="v$(tr -d '[:space:]' < release-version)"
+          if [ "$TAG" != "$named" ]; then
+            echo "::error::E_RELEASE_VERSION_FILE: $TAG is not the version release-version names ($named); tag a release pull request's commit (docs/releasing.md)."
+            exit 1
+          fi
           sha=$(git rev-parse HEAD)
           prs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls")
           pr=$(jq -r --arg sha "$sha" \
@@ -83,15 +89,10 @@ jobs:
             exit 1
           fi
           # A pull request's own run tests only what its files need, so the run that counts is a
-          # full one on this very commit: main's, the merge queue's or a manual one. A failed run
-          # that passed when its failed jobs were run again counts, as its latest attempt.
-          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$sha&per_page=100")
-          green=$(jq -r --arg sha "$sha" \
-            'any(.workflow_runs[]; .head_sha == $sha and .conclusion == "success" and
-              ((.event == "push" and .head_branch == "main") or .event == "merge_group" or .event == "workflow_dispatch"))' \
-            <<< "$runs")
+          # full one on this very commit (scripts/ci/full-run.ts).
+          green=$(node scripts/ci/full-run.ts "$sha")
           node scripts/release/release.ts ci-gate "$pr" "$green" || {
-            echo "::error::No full CI run has passed on $sha (pull request #$pr). Wait for main's run on it, or run its failed jobs again, then run this job again."
+            echo "::error::No full CI run has passed on $sha (pull request #$pr). Run the CI workflow by hand on it (or wait for the nightly run), then run this job again."
             exit 1
           }
 
@@ -120,12 +121,7 @@ jobs:
             exit 1
           fi
       - run: brew install xcodegen
-      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup-node-pnpm
       - name: Set the version and the build number
         id: version
         env:

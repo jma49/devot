@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { moveTargets, type BookNode } from '../../core/books'
 import { format, t } from './i18n'
 import { Icon } from './icons/Icon'
 import { BookIcon } from './BookIcon'
 import { fieldStep } from './Picker'
+import { useModalDialog } from './modalDialog'
 
 const optionId = (i: number) => `move-book-option-${i}`
 
@@ -21,15 +22,12 @@ export function MoveBookDialog(props: {
   onCancel: () => void
 }) {
   const { book } = props
-  const dialog = useRef<HTMLDialogElement>(null)
   const list = useRef<HTMLUListElement>(null)
-  useLayoutEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
+  const dialog = useModalDialog({
+    onCancel: props.onCancel,
     // The list takes the keyboard once, so the arrow keys work at once.
-    list.current?.focus({ preventScroll: true })
-    return () => el?.close()
-  }, [])
+    onOpen: () => list.current?.focus({ preventScroll: true }),
+  })
 
   const options = [
     {
@@ -71,14 +69,10 @@ export function MoveBookDialog(props: {
 
   return (
     <dialog
-      ref={dialog}
+      {...dialog}
       className="sheet move-note"
       aria-labelledby="move-book-title"
       aria-describedby="move-book-detail"
-      onCancel={(e) => {
-        e.preventDefault()
-        props.onCancel()
-      }}
     >
       <h2 id="move-book-title" className="sheet-title">
         {t('moveBook.title')}

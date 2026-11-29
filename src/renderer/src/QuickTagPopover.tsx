@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useId,
   useInsertionEffect,
@@ -16,6 +17,7 @@ import { ColorSwatches } from './ColorSwatches'
 import { currentLocale, format, t } from './i18n'
 import { isImeKey } from './ime'
 import { useNameLimit } from './nameLimit'
+import { useOutsidePress } from './outsidePress'
 import { fieldStep, placePickerPanel } from './Picker'
 import { quickTagRows, readRecentTags, rememberTag } from './quickTag'
 import { localStore } from './localStore'
@@ -93,14 +95,7 @@ export function QuickTag(props: {
   useEffect(() => {
     if (!picking) field.current?.focus()
   }, [picking])
-  useEffect(() => {
-    const away = (e: MouseEvent) => {
-      if (e.target instanceof Node && panel.current?.contains(e.target)) return
-      onCloseRef.current()
-    }
-    document.addEventListener('mousedown', away, true)
-    return () => document.removeEventListener('mousedown', away, true)
-  }, [])
+  useOutsidePress(panel, () => onCloseRef.current(), { capture: true })
 
   const remember = (id: string) => {
     rememberTag(localStore(), id)
@@ -152,12 +147,14 @@ export function QuickTag(props: {
   }
   const optionId = (i: number) => `${listId}-${i}`
 
+  const setPanel = useCallback((el: HTMLDivElement | null) => {
+    panel.current = el
+    return panelRef(el)
+  }, [])
+
   return (
     <div
-      ref={(el) => {
-        panel.current = el
-        panelRef(el)
-      }}
+      ref={setPanel}
       className="picker-popover quick-tag"
       role="dialog"
       aria-label={t('quickTag.title')}

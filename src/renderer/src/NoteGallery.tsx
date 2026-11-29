@@ -48,7 +48,7 @@ import {
   type ListSelection,
 } from './listSelection'
 import { jumpIndex } from './listWindow'
-import { useNow } from './NoteList'
+import { useNow } from './useNow'
 import { noteShortcut, type NoteAction } from './noteMenu'
 import { usePaneResize } from './paneResize'
 import { BOARD_PANE } from './paneWidth'

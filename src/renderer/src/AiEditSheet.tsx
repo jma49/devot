@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   MAX_AI_PROMPT_CHARS,
   proposalText,
@@ -8,7 +8,7 @@ import {
 } from '../../core/aiEdit'
 import type { AiGenerator } from '../../core/aiProvider'
 import { aiEditFailure, proposalRows } from './aiEditView'
-import { errorCode } from './backups'
+import { errorCode } from '../../core/errors'
 import type { Core } from './core-client'
 import { aiChoiceLabel, type AiEditStart } from './editor/aiMenu'
 import { countOf } from './format'
@@ -17,6 +17,7 @@ import { isImeKey } from './ime'
 import { LICENCE_REQUIRED } from './licence'
 import { LicenceButton } from './LicenceLocked'
 import { logFailure } from './failure'
+import { useModalDialog } from './modalDialog'
 
 /** The instruction field grows with its lines up to its CSS cap, then scrolls. */
 function fitToText(field: HTMLTextAreaElement) {
@@ -28,7 +29,8 @@ type Phase =
   | { kind: 'prompt' }
   | { kind: 'asking'; streamed: string }
   | { kind: 'review'; proposal: AiProposal }
-  | { kind: 'failed'; code: string }
+  /** `bookId`: the notebook the refused request read the note in, if it was read. */
+  | { kind: 'failed'; code: string; bookId?: string | null | undefined }
 
 /**
  * Edit with AI: asks the active provider for a rewrite of the selection (a preset at once, a custom instruction once
@@ -43,9 +45,10 @@ export function AiEditSheet(props: {
   onClose: () => void
   /** AI is not in the licence: the sheet says so and asks nothing. */
   locked?: boolean
+  /** Turns on AI access for a notebook; resolves with whether it was turned on. */
+  onAllowAccess?: (bookId: string) => Promise<boolean>
 }) {
   const { core, generator, noteId, start, locked = false } = props
-  const dialog = useRef<HTMLDialogElement>(null)
   const [phase, setPhase] = useState<Phase>(
     locked
       ? { kind: 'failed', code: LICENCE_REQUIRED }
@@ -68,11 +71,7 @@ export function AiEditSheet(props: {
     activeAbort.current = null
   }, [])
 
-  useLayoutEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    return () => el?.close()
-  }, [])
+  const dialog = useModalDialog({ onCancel: () => close(), busy, followClose: true })
 
   useEffect(() => {
     mounted.current = true
@@ -93,10 +92,12 @@ export function AiEditSheet(props: {
       activeAbort.current = controller
       setPhase({ kind: 'asking', streamed: '' })
       setRejected(new Set())
+      let book: string | null | undefined
       // The notebook as the core has it now: the note may have moved since the list was loaded.
       core
         .read(noteId)
         .then(({ bookId }) => {
+          book = bookId
           if (mine !== attempt.current || controller.signal.aborted) {
             throw new Error('E_AI_CANCELLED')
           }
@@ -122,7 +123,7 @@ export function AiEditSheet(props: {
             const code = errorCode(e)
             // Only this sheet's own abort is quiet; Rust ending the stream is a failure to show.
             if (code === 'E_AI_CANCELLED' && controller.signal.aborted) return
-            setPhase({ kind: 'failed', code: logFailure(code, 'W_AI_EDIT_FAILED') })
+            setPhase({ kind: 'failed', code: logFailure(code, 'W_AI_EDIT_FAILED'), bookId: book })
           },
         )
     },
@@ -163,6 +164,20 @@ export function AiEditSheet(props: {
     if (prompt.trim() !== '') ask({ prompt })
   }
 
+  const refusedBook =
+    phase.kind === 'failed' && phase.code === 'E_AI_ACCESS_DENIED' ? phase.bookId : undefined
+  const allowAccess =
+    props.onAllowAccess && typeof refusedBook === 'string' ? props.onAllowAccess : undefined
+  const allow = async (bookId: string) => {
+    if (!allowAccess) return
+    const mine = attempt.current
+    setBusy(true)
+    const allowed = await allowAccess(bookId)
+    if (!mounted.current || mine !== attempt.current) return
+    setBusy(false)
+    if (allowed) again()
+  }
+
   const title =
     start.choice === 'prompt'
       ? t('aiEdit.title')
@@ -171,6 +186,7 @@ export function AiEditSheet(props: {
   const proposal = phase.kind === 'review' ? phase.proposal : undefined
   const changes = proposal?.parts.flatMap((p, i) => (p.kind === 'change' ? [i] : [])) ?? []
   const taken = changes.filter((i) => !rejected.has(i)).length
+  const unchanged = proposal !== undefined && changes.length === 0
   const failure = phase.kind === 'failed' ? aiEditFailure(phase.code) : undefined
   const rows = proposal ? proposalRows(proposal.parts) : []
   // The lines of each change, for a check box to describe the change it takes.
@@ -189,21 +205,10 @@ export function AiEditSheet(props: {
 
   return (
     <dialog
-      ref={dialog}
+      {...dialog}
       className="sheet ai-edit"
       aria-labelledby="ai-edit-title"
       aria-busy={phase.kind === 'asking' || busy}
-      onCancel={(e) => {
-        e.preventDefault()
-        if (!busy) close()
-      }}
-      // WebKit stops honouring preventDefault after a few Escapes in a row and closes the dialog itself: reopen it while
-      // busy, else tell App.
-      onClose={(e) => {
-        if (e.target !== e.currentTarget || dialog.current?.open) return
-        if (busy) dialog.current?.showModal()
-        else close()
-      }}
     >
       <h2 id="ai-edit-title" className="sheet-title">
         {title}
@@ -245,17 +250,17 @@ export function AiEditSheet(props: {
           ) : null}
         </>
       ) : failure ? (
-        <p role="alert" className="sheet-error">
-          {failure.message}
+        <p role="alert" className={allowAccess ? 'sheet-detail' : 'sheet-error'}>
+          {allowAccess ? t('aiEdit.reason.accessOff') : failure.message}
         </p>
       ) : proposal ? (
         <>
           <p className="sheet-detail" role="status">
-            {format(t('aiEdit.review'), { model: proposal.model })}
+            {format(t(changes.length === 0 ? 'aiEdit.noChanges' : 'aiEdit.review'), {
+              model: proposal.model,
+            })}
           </p>
-          {changes.length === 0 ? (
-            <p className="sheet-detail">{t('aiEdit.noChanges')}</p>
-          ) : (
+          {changes.length === 0 ? null : (
             <section
               ref={diff}
               className="ai-edit-diff diff"
@@ -338,10 +343,25 @@ export function AiEditSheet(props: {
                 {t('aiEdit.retry')}
               </button>
             ) : null}
-            <button type="button" className="button" disabled={busy} onClick={close}>
-              {proposal ? t('aiEdit.discard') : t('aiEdit.close')}
+            <button
+              type="button"
+              className={unchanged ? 'button button-default' : 'button'}
+              disabled={busy}
+              onClick={close}
+            >
+              {proposal && !unchanged ? t('aiEdit.discard') : t('aiEdit.close')}
             </button>
-            {proposal ? (
+            {allowAccess && typeof refusedBook === 'string' ? (
+              <button
+                type="button"
+                className="button button-default"
+                disabled={busy}
+                onClick={() => void allow(refusedBook)}
+              >
+                {t('aiEdit.allowAccess')}
+              </button>
+            ) : null}
+            {proposal && !unchanged ? (
               <button
                 type="button"
                 className="button button-default"

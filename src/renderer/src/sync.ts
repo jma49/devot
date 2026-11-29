@@ -5,6 +5,7 @@
 import { RESTORE_CHOICE } from '../../core/sync/restore'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import * as Comlink from 'comlink'
+import { isErrorCode } from '../../core/errors'
 import { MAX_WALL } from '../../core/hlc'
 import type { SyncStatus } from '../../core/sync/engine'
 import type { SyncPending } from '../../core/sync/store'
@@ -23,7 +24,7 @@ import { invoke } from './ipc'
 import { licenceEntitlements, startLicence, subscribeLicence } from './licence'
 import { saveEdits } from './saveGuards'
 import type { WirePulled, WireSync, WireSyncLocal, WireTransport } from './storage/syncWire'
-import { unlistenLater } from './windowEvents'
+import { listen } from './windowEvents'
 import { followRustState } from './rustState'
 
 export const SYNC_CHANGED = 'devot:sync-changed'
@@ -113,8 +114,6 @@ export const SYNC_OFF: SyncSnapshot = {
   rotated: false,
 }
 
-const CODE = /^[EWI]_[A-Z0-9_]+$/
-
 export { STORAGE_FULL }
 
 /** What a person does about a sync that stopped for these codes. */
@@ -158,7 +157,7 @@ function readICloudJoin(value: unknown): ICloudJoin | null {
     state,
     notes: readCount(v['notes']),
     reason: ICLOUD_FALLBACK_REASONS.find((reason) => reason === v['reason']) ?? null,
-    code: typeof v['code'] === 'string' && CODE.test(v['code']) ? v['code'] : null,
+    code: isErrorCode(v['code']) ? v['code'] : null,
   }
 }
 
@@ -181,7 +180,7 @@ export function readSnapshot(value: unknown): SyncSnapshot | undefined {
     status: {
       state,
       lastSync: readTime(s['lastSync']),
-      code: typeof s['code'] === 'string' && CODE.test(s['code']) ? s['code'] : null,
+      code: isErrorCode(s['code']) ? s['code'] : null,
       tooLarge,
       pausedUntil: state === 'paused' ? readTime(s['pausedUntil']) : null,
       upload: readUpload(s['upload']),
@@ -603,14 +602,10 @@ export function runSync(core: Core): () => void {
     else gone()
   }
   document.addEventListener('visibilitychange', shown)
-  const unlisten = unlistenLater(
-    import('@tauri-apps/api/event').then(({ listen }) =>
-      listen<SyncEvent>(SOCKET_EVENT, (e) => {
-        void core.syncReceived(e.payload).catch(() => undefined)
-      }),
-    ),
-    () => console.warn('W_SYNC_LISTEN_FAILED'),
-  )
+  const socket = listen<SyncEvent>(SOCKET_EVENT, (e) => {
+    void core.syncReceived(e.payload).catch(() => undefined)
+  })
+  socket.ready.catch(() => console.warn('W_SYNC_LISTEN_FAILED'))
   return () => {
     stopped = true
     listeners.delete(listener)
@@ -619,7 +614,7 @@ export function runSync(core: Core): () => void {
     window.removeEventListener('focus', focused)
     document.removeEventListener('visibilitychange', shown)
     window.removeEventListener('pagehide', gone)
-    unlisten()
+    socket.stop()
     follow(snapshot)
   }
 }

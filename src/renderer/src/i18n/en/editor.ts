@@ -146,6 +146,7 @@ export const messages = {
   'images.reason.size': 'An image can be at most {size} MB, and not empty.',
   'images.reason.type': 'Images can be PNG, JPEG, GIF, WebP, AVIF or HEIC.',
   'images.reason.name': 'An image\u2019s file name cannot be used.',
+  'images.reason.svg': 'An SVG image could not be read or drawn.',
   'images.reason.other': 'Storing failed.',
   'images.copyFailed': 'The image could not be copied.',
   'images.saveFailed': 'The image could not be saved.',

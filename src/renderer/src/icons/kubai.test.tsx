@@ -36,9 +36,17 @@ describe('the Kubai icon set', () => {
     )
   })
 
-  it('leaves the bare marks, the unset status and the tag dot to Lucide', () => {
-    for (const name of ['check', 'nav.back', 'tag', 'status.none', 'stepper.more'])
+  it('leaves only the glyphs Kubai lacks to Lucide, and uses fill/outline variants where needed', () => {
+    for (const name of [
+      'phone.keyboard.hide',
+      'table.insertRowBelow',
+      'table.insertColumnRight',
+      'table.deleteRow',
+      'table.deleteColumn',
+    ])
       expect(catalog.symbols).not.toHaveProperty(name)
+    expect(catalog.symbols['note.pinned']).toBe('pin:fill')
+    expect(catalog.symbols['status.none']).toBe('circle-dashed:outline')
   })
 
   it('paints through classes, since the window refuses style attributes', () => {
@@ -56,12 +64,12 @@ describe('a Kubai icon', () => {
     act(() =>
       root.render(
         <>
-          <Icon name="import.folder" size="md" />
-          <Icon name="import.folder" size="md" />
+          <Icon name="status.active" size="md" />
+          <Icon name="status.active" size="md" />
         </>,
       ),
     )
-    expect(host.querySelector('[data-pending][data-kubai="folder"]')).not.toBeNull()
+    expect(host.querySelector('[data-pending][data-kubai="play-circle"]')).not.toBeNull()
     await vi.waitFor(() => expect(host.querySelectorAll('svg.icon-kubai')).toHaveLength(2))
     const [first, second] = [...host.querySelectorAll('svg.icon-kubai')]
     expect(first?.classList).toContain('icon-md')
@@ -77,7 +85,7 @@ describe('a Kubai icon', () => {
     const { Icon } = await launch()
     const host = document.createElement('div')
     const root = createRoot(host)
-    act(() => root.render(<Icon name="check" size="sm" />))
+    act(() => root.render(<Icon name="table.insertRowBelow" size="sm" />))
     expect(host.querySelector('svg.lucide')).not.toBeNull()
     expect(host.querySelector('[data-kubai]')).toBeNull()
     act(() => root.unmount())

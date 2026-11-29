@@ -673,7 +673,7 @@ fn hash(label: &[u8], text: &str) -> String {
         .chain_update(label)
         .chain_update(text.as_bytes())
         .finalize();
-    digest[..16].iter().map(|b| format!("{b:02x}")).collect()
+    crate::hash::hex(&digest[..16])
 }
 
 fn account_hash(user_record_name: &str) -> String {

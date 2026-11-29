@@ -1,13 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   clipChars,
-  createBookService,
-  createClock,
-  createIdGenerator,
-  createNoteService,
-  createTagService,
   fillPlaceholders,
   isWhitespace,
   MAX_BOOK_NAME_CHARS,
@@ -15,8 +10,8 @@ import {
   readFrontMatter,
   trimWhitespace,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { coreServices } from '../support/core-services'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 /** Names and their cleaned form (null: no name); the Rust commands check the same cases (src-tauri/src/commands/tags.rs, books.rs). */
 const CASES = JSON.parse(
@@ -25,19 +20,10 @@ const CASES = JSON.parse(
 const NAMES = CASES.filter((c) => c.clean !== null)
 const NO_NAMES = CASES.filter((c) => c.clean === null)
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
-
 function setup() {
-  const storage = openSqliteAdapter(join(tempDir('devot-names-'), 'devot.sqlite'))
-  open.push(storage)
-  const clock = createClock('mac1')
-  const newId = createIdGenerator()
-  return {
-    notes: createNoteService({ storage, clock, newId, saveDelayMs: 5 }),
-    books: createBookService({ storage, clock, newId }),
-    tags: createTagService({ storage, clock, newId }),
-  }
+  const storage = tempSqliteAdapter('devot-names-')
+  const { notes, books, tags } = coreServices(storage)
+  return { notes, books, tags }
 }
 
 describe('one whitespace rule for names (as Rust trims)', () => {

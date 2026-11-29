@@ -38,6 +38,7 @@ mod external;
 mod fonts;
 #[cfg(desktop)]
 mod format_menu;
+mod hash;
 #[cfg(desktop)]
 mod http_api;
 mod image_text;
@@ -252,6 +253,7 @@ pub fn run() {
             backups::backup_restore_ready,
             import::import_read,
             import::import_attach,
+            import::import_read_svg,
             import::import_finish,
             import::import_pick,
             export::export_begin,
@@ -289,7 +291,9 @@ pub fn run() {
             #[cfg(desktop)]
             background::background_idle_answer,
             settings::settings_ai_access_summary,
-            settings::main_window_show,
+            settings::ai_access_picker_open,
+            settings::ai_access_picker_take,
+            settings::ai_access_picker_closed,
             #[cfg(desktop)]
             cli_tool::cli_tool_status,
             #[cfg(desktop)]
@@ -411,6 +415,7 @@ pub fn run() {
         .manage(deep_link::DeepLinks::default())
         .manage(cli_append::Appends::default())
         .manage(main_windows::MainWindows::default())
+        .manage(settings::AiAccessPicker::default())
         .on_page_load(|webview, payload| {
             deep_link::on_page_load(webview, payload);
             cli_append::on_page_load(webview, payload);

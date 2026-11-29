@@ -9,7 +9,7 @@ import {
   type PluginPermission,
 } from '../../../core/plugins'
 import { invoke } from '../ipc'
-import { unlistenLater } from '../windowEvents'
+import { bridgeEvent } from '../windowEvents'
 
 const PLUGINS_CHANGED = 'devot:plugins-changed'
 /** A pick in the menu bar: `{ kind, plugin, id }` (src-tauri/src/plugins/menu.rs). */
@@ -73,19 +73,14 @@ const OFFER_TAURI = 'devot://plugin-offer'
 
 /** Calls `onOffer` when a `devot://plugin/<id>` link asks Settings to show a plugin's review. */
 export function watchPluginOffers(onOffer: () => void): () => void {
-  window.addEventListener(OFFER, onOffer)
-  const unlisten = DEVOT_UI_TEST
-    ? undefined
-    : unlistenLater(
-        import('@tauri-apps/api/event').then(({ listen }) =>
-          listen(OFFER_TAURI, () => window.dispatchEvent(new CustomEvent(OFFER))),
-        ),
-        () => console.warn('W_PLUGIN_OFFER_LISTEN_FAILED'),
-      )
-  return () => {
-    window.removeEventListener(OFFER, onOffer)
-    unlisten?.()
-  }
+  return bridgeEvent(
+    {
+      event: OFFER_TAURI,
+      pageEvent: OFFER,
+      failed: () => console.warn('W_PLUGIN_OFFER_LISTEN_FAILED'),
+    },
+    () => onOffer(),
+  ).stop
 }
 
 export const installPlugin = (token: number) =>
@@ -124,42 +119,26 @@ export const setPluginSetting = (plugin: string, setting: string, value: Setting
 
 /** Calls `onChange` with the plugin whose settings changed in Settings. */
 export function watchPluginSettings(onChange: (plugin: string) => void): () => void {
-  const listener = (event: Event) => {
-    const plugin = (event as CustomEvent<unknown>).detail
-    if (typeof plugin === 'string') onChange(plugin)
-  }
-  window.addEventListener(SETTINGS_CHANGED, listener)
-  const unlisten = DEVOT_UI_TEST
-    ? undefined
-    : unlistenLater(
-        import('@tauri-apps/api/event').then(({ listen }) =>
-          listen<string>(SETTINGS_CHANGED_TAURI, (event) =>
-            window.dispatchEvent(new CustomEvent(SETTINGS_CHANGED, { detail: event.payload })),
-          ),
-        ),
-        () => console.warn('W_PLUGIN_SETTINGS_LISTEN_FAILED'),
-      )
-  return () => {
-    window.removeEventListener(SETTINGS_CHANGED, listener)
-    unlisten?.()
-  }
+  return bridgeEvent(
+    {
+      event: SETTINGS_CHANGED_TAURI,
+      pageEvent: SETTINGS_CHANGED,
+      failed: () => console.warn('W_PLUGIN_SETTINGS_LISTEN_FAILED'),
+    },
+    (plugin) => {
+      if (typeof plugin === 'string') onChange(plugin)
+    },
+  ).stop
 }
 
 /** Calls `onChange` whenever plugins are installed, removed or turned on or off, in any window. */
 export function watchPlugins(onChange: () => void): () => void {
-  window.addEventListener(PLUGINS_CHANGED, onChange)
-  const unlisten = DEVOT_UI_TEST
-    ? undefined
-    : unlistenLater(
-        import('@tauri-apps/api/event').then(({ listen }) =>
-          listen(PLUGINS_CHANGED_TAURI, () =>
-            window.dispatchEvent(new CustomEvent(PLUGINS_CHANGED)),
-          ),
-        ),
-        () => console.warn('W_PLUGINS_LISTEN_FAILED'),
-      )
-  return () => {
-    window.removeEventListener(PLUGINS_CHANGED, onChange)
-    unlisten?.()
-  }
+  return bridgeEvent(
+    {
+      event: PLUGINS_CHANGED_TAURI,
+      pageEvent: PLUGINS_CHANGED,
+      failed: () => console.warn('W_PLUGINS_LISTEN_FAILED'),
+    },
+    () => onChange(),
+  ).stop
 }

@@ -724,11 +724,21 @@ export function openFailureCode(error: unknown, path: string, migrate: boolean):
   return migrate || existsSync(path) ? 'E_STORAGE_OPEN_FAILED' : 'E_STORAGE_NOT_FOUND'
 }
 
-/** An adapter on a new database in a temporary folder, closed when the test ends. */
-export function tempSqliteAdapter(prefix: string): SqliteAdapter {
-  const adapter = openSqliteAdapter(join(tempDir(prefix), 'devot.sqlite'))
+/** A path for a new database in a temporary folder, for a test that opens it itself (beforeAll, or more than once). */
+export function tempSqlitePath(prefix: string): string {
+  return join(tempDir(prefix), 'devot.sqlite')
+}
+
+/** An adapter on the database at `path`, closed when the test ends; closing it earlier is fine. */
+export function openTempSqlite(path: string, open: OpenOptions = {}): SqliteAdapter {
+  const adapter = openSqliteAdapter(path, open)
   onTestFinished(() => adapter.close())
   return adapter
+}
+
+/** An adapter on a new database in a temporary folder, closed when the test ends. */
+export function tempSqliteAdapter(prefix: string, open: OpenOptions = {}): SqliteAdapter {
+  return openTempSqlite(tempSqlitePath(prefix), open)
 }
 
 export function openSqliteAdapter(path: string, open: OpenOptions = {}): SqliteAdapter {

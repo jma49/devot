@@ -610,8 +610,8 @@ public enum L10n {
     fill(text("aiEdit.takeChangeOf", "Apply change {index} of {count}"), ["index": p0, "count": p1])
   }
 
-  public static func aiEditNoChanges() -> String {
-    text("aiEdit.noChanges", "The proposal leaves the selection as it is.")
+  public static func aiEditNoChanges(model p0: String) -> String {
+    fill(text("aiEdit.noChanges", "{model} proposes no changes: the selection stays as it is."), ["model": p0])
   }
 
   public static func aiEditAccept() -> String {
@@ -636,6 +636,14 @@ public enum L10n {
 
   public static func aiEditClose() -> String {
     text("aiEdit.close", "Close")
+  }
+
+  public static func aiEditAllowAccess() -> String {
+    text("aiEdit.allowAccess", "Allow AI Access")
+  }
+
+  public static func aiEditReasonAccessOff() -> String {
+    text("aiEdit.reason.accessOff", "This note’s notebook does not allow AI access yet. Allow it to edit the selection with AI; you can turn it off again from the notebook’s menu.")
   }
 
   public static func aiEditReasonAccess() -> String {
@@ -794,12 +802,16 @@ public enum L10n {
     text("askNotes.close", "Close")
   }
 
+  public static func askNotesChooseNotebooks() -> String {
+    text("askNotes.chooseNotebooks", "Choose Notebooks…")
+  }
+
   public static func askNotesUntitled() -> String {
     text("askNotes.untitled", "Untitled")
   }
 
   public static func askNotesReasonAccess() -> String {
-    text("askNotes.reason.access", "No notebook allows AI access yet. Turn on Allow AI Access for the notebooks Ask Your Notes may read, from a notebook’s context menu.")
+    text("askNotes.reason.access", "No notebook allows AI access yet. Choose the notebooks Ask Your Notes may read.")
   }
 
   public static func askNotesReasonNoSources() -> String {
@@ -2570,6 +2582,10 @@ public enum L10n {
     text("images.reason.name", "An image’s file name cannot be used.")
   }
 
+  public static func imagesReasonSvg() -> String {
+    text("images.reason.svg", "An SVG image could not be read or drawn.")
+  }
+
   public static func imagesReasonOther() -> String {
     text("images.reason.other", "Storing failed.")
   }
@@ -3299,7 +3315,7 @@ public enum L10n {
   }
 
   public static func mirrorIncludeAttachmentsHint() -> String {
-    text("mirror.includeAttachmentsHint", "Off, images still link to the attachments folder, but no copies are written there.")
+    text("mirror.includeAttachmentsHint", "Copies images and other attachments into the mirror folder. When off, images still link to the attachments folder, but no copies are written there.")
   }
 
   public static func mirrorSize(size p0: String) -> String {
@@ -3716,6 +3732,10 @@ public enum L10n {
 
   public static func importReasonType() -> String {
     text("import.reason.type", "Not a supported image format")
+  }
+
+  public static func importReasonSvg() -> String {
+    text("import.reason.svg", "The SVG could not be read or drawn")
   }
 
   public static func importReasonAttachmentType() -> String {
@@ -4652,6 +4672,10 @@ public enum L10n {
 
   public static func integrationsConfirmAccessOn() -> String {
     text("integrations.confirmAccessOn", "This turns on Allow AI Tools. Notebooks stay closed to AI until you allow them yourself.")
+  }
+
+  public static func integrationsConfirmProcess(client p0: String) -> String {
+    fill(text("integrations.confirmProcess", "While {client} is open, it keeps a small Devot process (devot --cli mcp) running to reach your notes. It ends when {client} quits or you disconnect it here."), ["client": p0])
   }
 
   public static func integrationsConfirmBackground(client p0: String) -> String {

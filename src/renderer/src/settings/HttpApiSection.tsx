@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { errorCode } from '../backups'
+import { errorCode } from '../../../core/errors'
 import { writeClipboardText } from '../clipboard'
 import { format, registerMessages, t, type MessageKey } from '../i18n'
 import { messages as browserExtensions } from '../i18n/en/browserExtensions'
@@ -212,25 +212,26 @@ export function HttpApiSection() {
             description={t('browserExtensions.hint')}
             stacked
           >
-            <ul className="http-api-origins" aria-label={t('browserExtensions.title')}>
-              {origins.map((origin) => (
-                <li key={origin}>
-                  <code>{origin}</code>
-                  <button
-                    type="button"
-                    className="button"
-                    disabled={originPending !== null}
-                    aria-label={format(t('browserExtensions.removeOrigin'), { origin })}
-                    onClick={() => changeOrigins(origins.filter((item) => item !== origin))}
-                  >
-                    {t('browserExtensions.remove')}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {origins.length === 0 ? (
+            {origins.length > 0 ? (
+              <ul className="http-api-origins" aria-label={t('browserExtensions.title')}>
+                {origins.map((origin) => (
+                  <li key={origin}>
+                    <code>{origin}</code>
+                    <button
+                      type="button"
+                      className="button"
+                      disabled={originPending !== null}
+                      aria-label={format(t('browserExtensions.removeOrigin'), { origin })}
+                      onClick={() => changeOrigins(origins.filter((item) => item !== origin))}
+                    >
+                      {t('browserExtensions.remove')}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
               <p className="settings-note">{t('browserExtensions.empty')}</p>
-            ) : null}
+            )}
             <form
               className="http-api-origin-form"
               onSubmit={(event) => {
@@ -291,7 +292,7 @@ export function HttpApiSection() {
               ))}
             </Select>
           </Setting>
-          <Setting label="httpApi.token" description={t('httpApi.tokenHint')}>
+          <Setting label="httpApi.token" description={t('httpApi.tokenHint')} stacked>
             {shown !== undefined ? (
               <pre className="integration-config" aria-label={t('httpApi.token')}>
                 <code>{shown}</code>

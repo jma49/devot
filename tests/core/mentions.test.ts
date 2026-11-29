@@ -1,20 +1,8 @@
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
-import {
-  BODY,
-  createBookService,
-  createClock,
-  createIdGenerator,
-  createNoteService,
-  createTagService,
-  createTemplateService,
-  findMention,
-  mentionExcerpt,
-  noteLink,
-} from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { BODY, createTemplateService, findMention, mentionExcerpt, noteLink } from '../../src/core'
+import { coreServices } from '../support/core-services'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 // Built from code points so the file holds no CJK characters.
 const HAN = String.fromCodePoint(0x5b66, 0x4e60, 0x6cd5)
@@ -67,17 +55,9 @@ describe('findMention', () => {
   })
 })
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
-
 function setup() {
-  const storage = openSqliteAdapter(join(tempDir('devot-mentions-'), 'devot.sqlite'))
-  open.push(storage)
-  const clock = createClock('mac1')
-  const newId = createIdGenerator()
-  const notes = createNoteService({ storage, clock, newId, saveDelayMs: 5 })
-  const books = createBookService({ storage, clock, newId })
-  const tags = createTagService({ storage, clock, newId })
+  const storage = tempSqliteAdapter('devot-mentions-')
+  const { clock, newId, notes, books, tags } = coreServices(storage)
   const templates = createTemplateService({ storage, notes, books, tags, clock, newId })
   return { notes, templates }
 }

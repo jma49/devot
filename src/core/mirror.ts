@@ -36,6 +36,14 @@ import {
   type MirrorTakeBack,
   type MirrorTakenBack,
 } from './mirrorReadBack'
+import {
+  nextMirrorLifecycle,
+  takesWrites,
+  timerArmed,
+  type MirrorEvent,
+  type MirrorLifecycle,
+  type MirrorPassKind,
+} from './mirrorLifecycle'
 import { sha256Hex } from './sha256'
 import { sleep } from './sleep'
 import type { NoteStatus, NoteSummary, StorageAdapter, TagRecord, BookRecord } from './storage'
@@ -974,31 +982,34 @@ const entryKey = (op: MirrorOp) =>
 
 export function createMirrorRunner(options: MirrorRunnerOptions): MirrorRunner {
   const { storage } = options
-  const delayMs = options.delayMs ?? 1000
-  const maxWaitMs = options.maxWaitMs ?? 5000
-  const retryMs = options.retryMs ?? 30_000
   const slice = options.slice ?? 1000
   const yieldNow = options.yieldNow ?? (() => sleep(0))
-  let enabled = false
-  let paused = false
-  let wantFull = false
-  let wantPass = false
-  let wantScan = false
-  let firstWait: number | undefined
+  const timing = {
+    delayMs: options.delayMs ?? 1000,
+    maxWaitMs: options.maxWaitMs ?? 5000,
+    retryMs: options.retryMs ?? 30_000,
+  }
+  let lifecycle: MirrorLifecycle = { phase: 'off' }
+  /** Set by `move` alone, while the lifecycle waits for it. */
   let timer: ReturnType<typeof setTimeout> | undefined
+  /** The pass the lifecycle runs. */
   let running: Promise<void> | undefined
-  let epoch = 0
   let manifest: MirrorManifest | null = null
   let generation: number | null = null
   let reconciled: number | null = null
-  let askedFor: number | null = null
   let settled: Settled | null = null
   /** The notes written since the last pass began; null once a write named none. */
   let written: Set<string> | null = new Set()
 
-  const schedule = (ms: number) => {
-    clearTimeout(timer)
-    timer = setTimeout(() => void run(), ms)
+  const move = (event: MirrorEvent) => {
+    const step = nextMirrorLifecycle(lifecycle, event, timing)
+    lifecycle = step.lifecycle
+    if (step.arm !== undefined || !timerArmed(lifecycle)) {
+      clearTimeout(timer)
+      timer = undefined
+    }
+    if (step.arm !== undefined) timer = setTimeout(() => move({ kind: 'fire' }), step.arm)
+    if (step.start) begin(step.start)
   }
 
   const fail = (error: unknown) => {
@@ -1013,46 +1024,30 @@ export function createMirrorRunner(options: MirrorRunnerOptions): MirrorRunner {
     options.onError?.(code)
     // A stale generation means the setting changed: the window asks for the
     // reconcile that follows. Nothing here runs again on its own but a pause.
-    if (code === 'E_MIRROR_OFF') enabled = false
-    else if (PAUSED.test(code)) {
-      paused = true
-      wantFull = true
-      schedule(retryMs)
-    }
+    if (code === 'E_MIRROR_OFF') move({ kind: 'folderOff' })
+    else if (PAUSED.test(code)) move({ kind: 'folderPaused' })
   }
 
-  const run = async (): Promise<void> => {
-    timer = undefined
-    if (running || !enabled || (!wantPass && !wantFull && !wantScan)) return
-    const full = wantFull
-    const only = !wantPass && !full
-    wantFull = false
-    wantPass = false
-    wantScan = false
-    firstWait = undefined
+  const begin = (kind: MirrorPassKind) => {
     const writes = written
     written = new Set()
-    running = pass(full ? 'full' : only ? 'scan' : 'writes', writes)
-      .then(() => {
-        paused = false
-      })
+    running = pass(kind, writes)
+      .then(() => move({ kind: 'passed' }))
       .catch(fail)
       .finally(() => {
         running = undefined
-        if (enabled && !paused && (wantPass || wantFull || wantScan)) schedule(0)
+        move({ kind: 'ended' })
       })
-    await running
   }
 
   /**
    * `scan`: only a look for files changed outside Devot (Bring Back Outside Edits), which goes on as a full pass when it
    * finds any; `writes`: what the notes named since the last pass need.
    */
-  const pass = async (kind: 'full' | 'writes' | 'scan', writes: ReadonlySet<string> | null) => {
-    const mine = epoch
+  const pass = async (kind: MirrorPassKind, writes: ReadonlySet<string> | null) => {
     const step = async <T>(work: Promise<T>): Promise<T> => {
       const value = await work
-      if (epoch !== mine) throw new Error(STOPPED)
+      if (lifecycle.phase !== 'running' || lifecycle.cancelled) throw new Error(STOPPED)
       return value
     }
     const host = stepping(options.host, step)
@@ -1068,7 +1063,7 @@ export function createMirrorRunner(options: MirrorRunnerOptions): MirrorRunner {
     if (kind === 'scan') {
       // A manifest read anew may differ from the one the notes were left as: the next pass plans every note.
       if (opened.manifest) settled = null
-      paused = false
+      move({ kind: 'opened' })
       generation = opened.generation
       if (!readBack) return
       found = await host.check(opened.generation, null)
@@ -1079,12 +1074,12 @@ export function createMirrorRunner(options: MirrorRunnerOptions): MirrorRunner {
     settled = null
     // The folder opened: the mirror is not paused (a resume's own full pass
     // runs now, and a reconcile asked for its generation is this one).
-    paused = false
+    move({ kind: 'opened' })
     generation = opened.generation
     if (full) {
       reconciled = opened.generation
       // A reconcile asked for this generation meanwhile: this pass is it.
-      if (wantFull && askedFor === opened.generation) wantFull = false
+      move({ kind: 'reconciling', generation: opened.generation })
     }
     const current = manifest
     const gen = opened.generation
@@ -1366,46 +1361,28 @@ export function createMirrorRunner(options: MirrorRunnerOptions): MirrorRunner {
 
   return {
     touch(noteIds) {
-      if (!enabled || paused) return
+      if (!takesWrites(lifecycle)) return
       if (!noteIds) written = null
       else for (const id of noteIds) written?.add(id)
-      wantPass = true
-      const now = Date.now()
-      firstWait ??= now
-      if (!running) schedule(Math.max(0, Math.min(delayMs, firstWait + maxWaitMs - now)))
+      move({ kind: 'touch', at: Date.now() })
     },
     reconcile(known) {
-      const again = known !== undefined && known === reconciled && enabled && !paused
-      enabled = true
-      if (again) return
-      paused = false
-      wantFull = true
-      askedFor = known ?? null
-      if (!running) schedule(0)
+      move({ kind: 'reconcile', known, reconciled })
     },
     wake() {
-      if (enabled && paused && !running) schedule(0)
+      move({ kind: 'wake' })
     },
     rescan() {
-      if (!enabled || paused) return
-      wantScan = true
-      if (!running && timer === undefined) schedule(0)
+      move({ kind: 'rescan' })
     },
     async stop() {
-      enabled = false
-      paused = false
-      wantFull = false
-      wantPass = false
-      wantScan = false
       reconciled = null
       settled = null
-      epoch += 1
-      clearTimeout(timer)
-      timer = undefined
+      move({ kind: 'stop' })
       await running
     },
     async idle() {
-      const busy = () => running ?? (timer === undefined ? undefined : sleep(5))
+      const busy = () => running ?? (timerArmed(lifecycle) ? sleep(5) : undefined)
       for (let next = busy(); next; next = busy()) await next
     },
   }

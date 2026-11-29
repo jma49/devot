@@ -34,6 +34,33 @@ describe('settings search navigation', () => {
     body.remove()
   })
 
+  it('marks the focused setting briefly unless motion is reduced', () => {
+    const body = document.createElement('div')
+    body.innerHTML =
+      '<div class="setting"><label>First</label><input></div><div class="setting"><label>Second</label><input></div>'
+    document.body.append(body)
+    const first = body.children[0] as HTMLElement
+    const second = body.children[1] as HTMLElement
+    first.scrollIntoView = vi.fn<HTMLElement['scrollIntoView']>()
+    second.scrollIntoView = vi.fn<HTMLElement['scrollIntoView']>()
+
+    expect(focusSetting(body, 'First')).toBe(true)
+    expect(first.hasAttribute('data-search-target')).toBe(true)
+
+    expect(focusSetting(body, 'Second')).toBe(true)
+    expect(first.hasAttribute('data-search-target')).toBe(false)
+    expect(second.hasAttribute('data-search-target')).toBe(true)
+
+    second.dispatchEvent(new Event('animationend'))
+    expect(second.hasAttribute('data-search-target')).toBe(false)
+
+    document.documentElement.dataset['motion'] = 'reduced'
+    expect(focusSetting(body, 'First')).toBe(true)
+    expect(first.hasAttribute('data-search-target')).toBe(false)
+    delete document.documentElement.dataset['motion']
+    body.remove()
+  })
+
   it('focuses a noninteractive or disabled setting without changing its value', () => {
     const body = document.createElement('div')
     body.innerHTML =

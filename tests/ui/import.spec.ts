@@ -255,12 +255,25 @@ async function open(page: Page, options: { hold?: boolean } = {}) {
           if (args.path !== 'Projects/img/board.png') throw new Error('E_IMPORT_FILE_NOT_FOUND')
           return null
         },
+        import_read_svg: (args: { path: string }) => {
+          if (args.path === 'fig/latin1.svg') throw new Error('E_IMPORT_NOT_UTF8')
+          if (args.path !== 'fig/a.svg') throw new Error('E_IMPORT_FILE_NOT_FOUND')
+          return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 10"><script>window.svgRan = true</script></svg>'
+        },
         import_finish: null,
         import_pick: null,
         backups_list: { backups: [], lastError: null },
       }
     },
-    { files: { ...FILES, ...HTML_FILES }, hold: options.hold ?? false },
+    {
+      files: {
+        ...FILES,
+        ...HTML_FILES,
+        'Book.md': '# Book\n\n![A](fig/a.svg)\n',
+        'Latin.md': '# Latin\n\n![L](fig/latin1.svg)\n',
+      } as Record<string, string>,
+      hold: options.hold ?? false,
+    },
   )
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'New Note', exact: true })).toBeEnabled()
@@ -800,4 +813,86 @@ test('a finished import closes the trashed note that was open', async ({ page })
   await expect(header(page)).toHaveText('Projects')
   await expect(title).toHaveCount(0)
   await expect(body(page)).toHaveCount(0)
+})
+
+const SVG_SOURCE =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 10"><script>window.svgRan = true</script></svg>'
+
+const storedFiles = (page: Page) =>
+  page.evaluate(
+    () =>
+      JSON.parse(localStorage.getItem('devot.test.files') ?? '[]') as {
+        mime: string
+        base64: string
+      }[],
+  )
+
+const pngWidth = (base64: string) =>
+  new DataView(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer).getUint32(16)
+
+test('a dropped Markdown file and the SVG it links import as a PNG attachment', async ({
+  page,
+}) => {
+  await open(page)
+  await page.locator('.window[data-ready]').waitFor()
+  await page.locator('.window').evaluate((element, svg) => {
+    const data = new DataTransfer()
+    data.items.add(new File(['# Figures\n\n![Fig](fig.svg)'], 'Figures.md'))
+    data.items.add(new File([svg], 'fig.svg', { type: 'image/svg+xml' }))
+    element.dispatchEvent(
+      new DragEvent('drop', {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        dataTransfer: data,
+      }),
+    )
+  }, SVG_SOURCE)
+  await expect(body(page)).toContainText('![Fig](devot://file/')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  const files = await storedFiles(page)
+  expect(files.map((f) => f.mime)).toEqual(['image/png'])
+  expect(pngWidth(files[0]?.base64 ?? '')).toBe(60)
+  expect(await page.evaluate(() => 'svgRan' in window)).toBe(false)
+})
+
+test('an imported folder reads a linked SVG through Rust and stores its PNG', async ({ page }) => {
+  await open(page)
+  await send(page, 'devot:import-ready', {
+    id: 7,
+    name: 'Vault',
+    kind: 'folder',
+    files: [{ path: 'Book.md', bytes: 30 }],
+    images: [{ path: 'fig/a.svg', bytes: 90 }],
+    skipped: [],
+  })
+  await confirm(page)
+  await expect(dialog(page)).toContainText('Imported 1 note')
+  await expect(dialog(page)).not.toContainText('not imported')
+  await button(page, 'Done').click()
+  await noteRows(page).filter({ hasText: 'Book' }).click()
+  await expect(body(page)).toContainText('![A](devot://file/')
+  expect((await calls(page, 'import_read_svg'))[0]?.args).toMatchObject({
+    id: 7,
+    path: 'fig/a.svg',
+  })
+  expect(await calls(page, 'import_attach')).toEqual([])
+  expect(pngWidth((await storedFiles(page))[0]?.base64 ?? '')).toBe(60)
+})
+
+test('an imported SVG that is not UTF-8 is listed as an unreadable SVG and its note still imports', async ({
+  page,
+}) => {
+  await open(page)
+  await send(page, 'devot:import-ready', {
+    id: 7,
+    name: 'Vault',
+    kind: 'folder',
+    files: [{ path: 'Latin.md', bytes: 30 }],
+    images: [{ path: 'fig/latin1.svg', bytes: 90 }],
+    skipped: [],
+  })
+  await confirm(page)
+  await expect(dialog(page)).toContainText('Imported 1 note')
+  await expect(dialog(page)).toContainText('The SVG could not be read or drawn')
 })

@@ -1,7 +1,6 @@
 // Two devices sync through the Node relay, started in-process: each runs the core's note, notebook
 // and tag services and the sync engine on its own better-sqlite3 database, as the app does with
 // Rust's storage and transport. Every test ends with both devices holding the same notes.
-import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import {
@@ -36,7 +35,7 @@ import {
 } from '../../src/core/sync/engine'
 import { startNodeRelay, type NodeRelay, type NodeRelayOptions } from '../../relay/src/node/server'
 import { createVault, enrolled, type RelayHost, retireVault, type TestVault } from '../relay/client'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
+import { openSqliteAdapter, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 import { windowsOn } from '../support/note-windows'
 import { RelayTransport, type RelayTransportOptions } from '../support/sync-relay'
 import { tempDir } from '../support/temp-dirs'
@@ -68,6 +67,8 @@ type Device = Awaited<ReturnType<typeof device>>
 
 interface DeviceOptions {
   now?: () => number
+  /** The wall time the device's HLC stamps writes with, in place of Date.now. */
+  clockNow?: () => number
   transport?: Partial<RelayTransportOptions>
   /** The storage the engine writes through, in place of the device's own. */
   engineStorage?: (storage: SqliteAdapter) => StorageAdapter
@@ -85,11 +86,9 @@ async function device(
   token: string,
   options: DeviceOptions = {},
 ) {
-  const storage: SqliteAdapter = openSqliteAdapter(
-    join(tempDir(`devot-sync-${name}-`), 'db.sqlite'),
-  )
+  const storage: SqliteAdapter = openSqliteAdapter(tempSqlitePath(`devot-sync-${name}-`))
   cleanups.push(() => storage.close())
-  const clock = createClock(name)
+  const clock = createClock(name, options.clockNow)
   const newId = createIdGenerator()
   const app = options.windows ? windowsOn(storage, ['main', 'note'], { saveDelayMs: 5 }) : undefined
   const notes =
@@ -580,15 +579,21 @@ describe('sync between two devices', () => {
   })
 
   it('renames a tag in saved searches another device wrote before it heard of the rename', async () => {
-    const { a, b } = await pair()
+    // B's edit comes a millisecond after A's rename: in the same millisecond the two are concurrent and either may win.
+    const time = { now: Date.now() }
+    const clockNow = () => time.now
+    const { a, b } = await pair({ a: { clockNow }, b: { clockNow } })
     const tag = await a.tags.ensure('Work')
     const edited = await a.savedSearches.create('Open work', 'tag:Work')
     await settle(a, b)
+    // B is offline, or A's push would reach it as a change: it edits the search and saves a new one by the name it still has.
+    await b.engine.stop()
     await a.tags.rename(tag, 'Office')
     await a.sync()
-    // B is offline: it edits the search and saves a new one by the name it still has.
+    time.now += 1
     await b.savedSearches.setQuery(edited, 'tag:Work -is:done')
     const added = await b.savedSearches.create('Work', '#Work')
+    await b.restart()
     await settle(b, a)
     const queries = async (side: typeof a) =>
       Object.fromEntries((await side.savedSearches.list()).map((s) => [s.id, s.query]))

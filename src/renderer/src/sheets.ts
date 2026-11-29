@@ -7,7 +7,8 @@ import {
   type RefObject,
 } from 'react'
 import type { ImportScan } from '../../core'
-import { BACKUP_FAILED, SHOW_BACKUPS, errorCode, listBackups, restoreBackup } from './backups'
+import { errorCode } from '../../core/errors'
+import { BACKUP_FAILED, SHOW_BACKUPS, listBackups, restoreBackup } from './backups'
 import type { Core } from './core-client'
 import type { ImportJob } from './ImportDialog'
 import type { ImportChoices } from './importChoices'
@@ -23,7 +24,7 @@ import {
 import { saveEdits } from './saveGuards'
 import type { Selection } from './Sidebar'
 import { track } from './usage'
-import { listenHere, unlistenLater } from './windowEvents'
+import { bridgeEvent } from './windowEvents'
 
 type BackupsState =
   | { phase: 'closed' }
@@ -240,29 +241,19 @@ export function useSheets({
     const show = () => {
       if (document.hasFocus()) showBackups()
     }
-    const failed = (e: Event) => setBackupNotice(errorCode((e as CustomEvent).detail))
-    window.addEventListener(SHOW_BACKUPS, show)
-    window.addEventListener(BACKUP_FAILED, failed)
+    const bridges = [
+      bridgeEvent({ event: 'devot://show-backups', pageEvent: SHOW_BACKUPS, here: true }, show),
+      bridgeEvent(
+        { event: 'devot://backup-failed', pageEvent: BACKUP_FAILED, here: true },
+        (code) => setBackupNotice(errorCode(code)),
+      ),
+    ]
     listBackups().then(
       (status) => status.lastError && setBackupNotice(status.lastError),
       () => {},
     )
-    const unlisten = DEVOT_UI_TEST
-      ? undefined
-      : unlistenLater(
-          Promise.all([
-            listenHere('devot://show-backups', () =>
-              window.dispatchEvent(new CustomEvent(SHOW_BACKUPS)),
-            ),
-            listenHere<string>('devot://backup-failed', (e) =>
-              window.dispatchEvent(new CustomEvent(BACKUP_FAILED, { detail: e.payload })),
-            ),
-          ]),
-        )
     return () => {
-      window.removeEventListener(SHOW_BACKUPS, show)
-      window.removeEventListener(BACKUP_FAILED, failed)
-      unlisten?.()
+      for (const bridge of bridges) bridge.stop()
     }
   }, [showBackups])
 
@@ -282,28 +273,21 @@ export function useSheets({
       importJobs.current.push(job)
       nextSheet()
     }
-    const scanning = (e: Event) => {
-      const { id, name, kind } = (
-        e as CustomEvent<Pick<ImportJob, 'name' | 'kind'> & { id: number }>
-      ).detail
+    const scanning = (detail: unknown) => {
+      const { id, name, kind } = detail as Pick<ImportJob, 'name' | 'kind'> & { id: number }
       if (seenImports.current.has(id) || update(id, (job) => job)) return
       add({ id, name, kind, scan: null, failed: null })
     }
-    const progress = (e: Event) => {
-      const { id, files, images } = (
-        e as CustomEvent<{ id: number; files: number; images: number }>
-      ).detail
+    const progress = (detail: unknown) => {
+      const { id, files, images } = detail as { id: number; files: number; images: number }
       if (seenImports.current.has(id)) return
       // Kept out of App state: only the sheet showing it renders again.
       const known = shownImport.current === id || importJobs.current.some((job) => job.id === id)
       if (known) setScanFound(id, { files, images })
     }
-    const ready = (e: Event) => {
-      const scan = (e as CustomEvent<ImportScan>).detail
-      enqueueImport(scan)
-    }
-    const failed = (e: Event) => {
-      const detail = (e as CustomEvent<{ id: number | null; code: unknown } | string>).detail
+    const ready = (scan: unknown) => enqueueImport(scan as ImportScan)
+    const failed = (sent: unknown) => {
+      const detail = sent as { id: number | null; code: unknown } | string
       const id = typeof detail === 'object' && detail !== null ? detail.id : null
       const code = errorCode(typeof detail === 'object' && detail !== null ? detail.code : detail)
       if (id !== null) {
@@ -319,30 +303,16 @@ export function useSheets({
         failed: code,
       })
     }
-    window.addEventListener(IMPORT_SCANNING, scanning)
-    window.addEventListener(IMPORT_PROGRESS, progress)
-    window.addEventListener(IMPORT_READY, ready)
-    window.addEventListener(IMPORT_FAILED, failed)
-    const resend = (from: string, to: string) =>
-      listenHere<unknown>(from, (e) =>
-        window.dispatchEvent(new CustomEvent(to, { detail: e.payload })),
-      )
-    const unlisten = DEVOT_UI_TEST
-      ? undefined
-      : unlistenLater(
-          Promise.all([
-            resend('devot://import-scanning', IMPORT_SCANNING),
-            resend('devot://import-progress', IMPORT_PROGRESS),
-            resend('devot://import-ready', IMPORT_READY),
-            resend('devot://import-failed', IMPORT_FAILED),
-          ]),
-        )
+    const bridges = (
+      [
+        ['devot://import-scanning', IMPORT_SCANNING, scanning],
+        ['devot://import-progress', IMPORT_PROGRESS, progress],
+        ['devot://import-ready', IMPORT_READY, ready],
+        ['devot://import-failed', IMPORT_FAILED, failed],
+      ] as const
+    ).map(([event, pageEvent, take]) => bridgeEvent({ event, pageEvent, here: true }, take))
     return () => {
-      window.removeEventListener(IMPORT_SCANNING, scanning)
-      window.removeEventListener(IMPORT_PROGRESS, progress)
-      window.removeEventListener(IMPORT_READY, ready)
-      window.removeEventListener(IMPORT_FAILED, failed)
-      unlisten?.()
+      for (const bridge of bridges) bridge.stop()
     }
   }, [nextSheet, enqueueImport])
 

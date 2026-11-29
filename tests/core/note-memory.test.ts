@@ -1,6 +1,5 @@
 // Only the most recently used notes stay in memory once unused. A note leaves only when nothing can be lost
 // (unsaved or failed change, write under way, open editor); unversioned typing becomes a version first.
-import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import {
@@ -14,20 +13,16 @@ import {
 } from '../../src/core'
 import type { HeldRecord } from '../../src/core/notes/context'
 import { heldOf } from '../../src/core/notes/records'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { openTempSqlite, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 
-const open: SqliteAdapter[] = []
 const services: NoteService[] = []
 afterEach(async () => {
   for (const notes of services.splice(0)) await notes.flush().catch(() => {})
-  open.splice(0).forEach((a) => a.close())
 })
 
 /** Note service on a fresh SQLite file: counts storage reads, can hold the next read, refuses writes while `refuse` says so; time is `now`. */
-function setup(path = join(tempDir('devot-memory-'), 'devot.sqlite')) {
-  const sqlite = openSqliteAdapter(path)
-  open.push(sqlite)
+function setup(path = tempSqlitePath('devot-memory-')) {
+  const sqlite = openTempSqlite(path)
   const reads: string[] = []
   let gate: Promise<void> | undefined
   let refuse = (_record: NoteRecord) => false
@@ -118,7 +113,7 @@ async function edit(notes: NoteService, id: string, typed: string) {
 
 describe('notes in memory', () => {
   it('keeps only the most recently used notes once nothing uses them', async () => {
-    const path = join(tempDir('devot-memory-'), 'devot.sqlite')
+    const path = tempSqlitePath('devot-memory-')
     const ids = await library(path, 50)
     const s = setup(path)
     for (const id of ids) await browse(s.notes, id)
@@ -134,7 +129,7 @@ describe('notes in memory', () => {
   })
 
   it('never lets go of a note an editor holds', async () => {
-    const path = join(tempDir('devot-memory-'), 'devot.sqlite')
+    const path = tempSqlitePath('devot-memory-')
     const [shown, ...others] = await library(path, 30)
     const s = setup(path)
     s.notes.hold(shown!)
@@ -147,7 +142,7 @@ describe('notes in memory', () => {
   })
 
   it('keeps a note with unsaved, failed or pending changes until they are saved', async () => {
-    const path = join(tempDir('devot-memory-'), 'devot.sqlite')
+    const path = tempSqlitePath('devot-memory-')
     const [failing, typed, ...others] = await library(path, 30)
     const s = setup(path)
     s.refuseWrites((record) => record.id === failing)
@@ -168,7 +163,7 @@ describe('notes in memory', () => {
   })
 
   it('keeps typing not kept as a version yet as one when the note leaves memory', async () => {
-    const path = join(tempDir('devot-memory-'), 'devot.sqlite')
+    const path = tempSqlitePath('devot-memory-')
     const [typed, ...others] = await library(path, 30)
     const s = setup(path)
     await s.notes.applyUpdate(typed!, await edit(s.notes, typed!, ' typed today'))
@@ -181,7 +176,7 @@ describe('notes in memory', () => {
   })
 
   it('keeps a note whose title is still being typed, so its rename stays one event', async () => {
-    const path = join(tempDir('devot-memory-'), 'devot.sqlite')
+    const path = tempSqlitePath('devot-memory-')
     const [renamed, ...others] = await library(path, 30)
     const s = setup(path)
     await s.notes.setTitle(renamed!, 'Pla')
@@ -195,7 +190,7 @@ describe('notes in memory', () => {
   })
 
   it('reads a note again after it left, with what was saved and written meanwhile', async () => {
-    const path = join(tempDir('devot-memory-'), 'devot.sqlite')
+    const path = tempSqlitePath('devot-memory-')
     const [note, ...others] = await library(path, 30)
     const s = setup(path)
     // An editor keeps its replica from before the note left memory.
@@ -216,7 +211,7 @@ describe('notes in memory', () => {
   })
 
   it('loads a note once when two changes ask for it at the same time', async () => {
-    const path = join(tempDir('devot-memory-'), 'devot.sqlite')
+    const path = tempSqlitePath('devot-memory-')
     const [note] = await library(path, 1)
     const s = setup(path)
     const update = await edit(setup(path).notes, note!, ' typed')

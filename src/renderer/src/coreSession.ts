@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { ListedLibrary, TakenIn } from '../../core'
-import { errorCode, onRestoreElsewhere } from './backups'
+import { errorCode } from '../../core/errors'
+import { onRestoreElsewhere } from './backups'
 import { startCore, stopCore, type Core } from './core-client'
 import { listenExitCancelled } from './exitCancelled'
 import { invoke } from './ipc'
@@ -18,6 +19,7 @@ import {
 import { listSeeded } from './welcome/seed'
 import { libraryWrote } from './plugins/libraryTurn'
 import { loadWelcome } from './welcome/load'
+import { listen } from './windowEvents'
 
 export function useCoreSession() {
   const [core, setCore] = useState<Core>()
@@ -212,46 +214,31 @@ export function useQuitAndClose({
       resumeMirrorAfterCancelledQuit(ready)
       void ready.resumeImport()
     }
-    let unlisten: (() => void) | undefined
-    let unlistenCancel: (() => void) | undefined
-    let unlistenIdle: (() => void) | undefined
-    let stopped = false
-    if (!DEVOT_UI_TEST) {
-      void import('@tauri-apps/api/event').then(async ({ listen }) => {
-        const stop = await listen<unknown>('devot://flush-before-exit', ({ payload }) => {
-          const round = quitRound(payload)
-          if (round === undefined) console.warn('W_EXIT_ROUND_MISSING')
-          else void answers.asked(round, quit)
-        })
-        if (stopped) stop()
-        else unlisten = stop
-        // A Devot an AI tool started asks before it quits by itself (background.rs): a save that
-        // fails here keeps it running, without the notice a quit's own failure would bring up.
-        const stopIdle = await listen('devot://background-idle-check', async () => {
-          const ready = coreRef.current
-          // A window whose core is still starting or failed to start holds nothing unsaved.
-          if (ready) saveNow()
-          const saved = ready
-            ? await ready.flush({ versions: true }).then(
-                () => true,
-                () => false,
-              )
-            : true
-          await invoke('background_idle_answer', { saved })
-        })
-        if (stopped) stopIdle()
-        else unlistenIdle = stopIdle
-      })
-      void listenExitCancelled((round) => void answers.calledOff(round, restart)).then((stop) => {
-        if (stopped) stop()
-        else unlistenCancel = stop
-      })
-    }
+    if (DEVOT_UI_TEST) return
+    const listenings = [
+      listen<unknown>('devot://flush-before-exit', ({ payload }) => {
+        const round = quitRound(payload)
+        if (round === undefined) console.warn('W_EXIT_ROUND_MISSING')
+        else void answers.asked(round, quit)
+      }),
+      // A Devot an AI tool started asks before it quits by itself (background.rs): a save that
+      // fails here keeps it running, without the notice a quit's own failure would bring up.
+      listen('devot://background-idle-check', async () => {
+        const ready = coreRef.current
+        // A window whose core is still starting or failed to start holds nothing unsaved.
+        if (ready) saveNow()
+        const saved = ready
+          ? await ready.flush({ versions: true }).then(
+              () => true,
+              () => false,
+            )
+          : true
+        await invoke('background_idle_answer', { saved })
+      }),
+      listenExitCancelled((round) => void answers.calledOff(round, restart)),
+    ]
     return () => {
-      stopped = true
-      unlisten?.()
-      unlistenCancel?.()
-      unlistenIdle?.()
+      for (const listening of listenings) listening.stop()
     }
   }, [coreRef, quitGuard, saveNow, markShownSeen, setSaveNoticeDismissed, setQuitHeld])
 

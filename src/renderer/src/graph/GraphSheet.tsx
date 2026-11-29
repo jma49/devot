@@ -23,6 +23,7 @@ import {
   zoomAt,
   type Camera,
 } from './view'
+import { useModalDialog } from '../modalDialog'
 
 const SHOW_GRAPH = 'devot:show-graph'
 
@@ -170,7 +171,6 @@ export function GraphSheet(props: {
   onClose: () => void
 }) {
   const { core, focus, onOpenNote, onClose } = props
-  const dialog = useRef<HTMLDialogElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const scopes = useRef<HTMLDivElement>(null)
   const [scope, setScope] = useState<Scope>(focus ? 'note' : 'all')
@@ -183,11 +183,7 @@ export function GraphSheet(props: {
   const locale = currentLocale()
   useSegmentSlide(scopes, scope === 'note' ? 0 : 1)
 
-  useLayoutEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    return () => el?.close()
-  }, [])
+  const dialog = useModalDialog({ onCancel: onClose, followClose: true })
 
   useEffect(() => {
     const ask = ++asks.current
@@ -301,18 +297,7 @@ export function GraphSheet(props: {
   const lonely = view && view.links.length === 0
 
   return (
-    <dialog
-      ref={dialog}
-      className="sheet graph"
-      aria-labelledby="graph-title"
-      onCancel={(e) => {
-        e.preventDefault()
-        onClose()
-      }}
-      onClose={(e) => {
-        if (e.target === e.currentTarget && !dialog.current?.open) onClose()
-      }}
-    >
+    <dialog {...dialog} className="sheet graph" aria-labelledby="graph-title">
       <div className="graph-head">
         <div>
           <h2 id="graph-title" className="sheet-title">
@@ -421,7 +406,7 @@ export function GraphSheet(props: {
             </span>
           ) : null}
         </p>
-        <button type="button" className="button" onClick={onClose}>
+        <button type="button" className="button button-default" onClick={onClose}>
           {t('graph.done')}
         </button>
       </div>

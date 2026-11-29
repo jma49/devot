@@ -22,7 +22,7 @@ import {
   type NoteStatus,
 } from '../../src/core'
 import { folderHost } from '../support/mirror-host'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 import { tempDir } from '../support/temp-dirs'
 
 // A file Devot wrote reads back as the note it was written from; an edited one gives the edit.
@@ -176,18 +176,15 @@ describe('readBackCandidates', () => {
   })
 })
 
-const open: SqliteAdapter[] = []
 const runners: MirrorRunner[] = []
 afterEach(async () => {
   await Promise.all(runners.splice(0).map((r) => r.stop()))
-  open.splice(0).forEach((a) => a.close())
 })
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 1])
 
 function library(readBack = true) {
-  const sqlite = openSqliteAdapter(join(tempDir('devot-read-back-db-'), 'db.sqlite'))
-  open.push(sqlite)
+  const sqlite = tempSqliteAdapter('devot-read-back-db-')
   const clock = createClock('mac1')
   const newId = createIdGenerator()
   let runner: MirrorRunner | undefined

@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { errorCode } from '../backups'
+import { errorCode } from '../../../core/errors'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { currentLocale, format, t } from '../i18n'
 import {
@@ -20,18 +20,7 @@ import {
 } from '../licenceView'
 import { Setting, SettingsNote, SettingsSection } from './controls'
 import { failureText, logFailure } from '../failure'
-
-const MINUTE_MS = 60_000
-
-/** The time now, again every minute, for the trial's time left. */
-function useMinutes(): number {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), MINUTE_MS)
-    return () => clearInterval(timer)
-  }, [])
-  return now
-}
+import { useNow } from '../useNow'
 
 /**
  * Settings > Licence: the licence on this device (who it is for and its ID), the trial's time left
@@ -48,7 +37,7 @@ export function LicenceSection() {
   const [error, setError] = useState<string>()
   const [announcement, setAnnouncement] = useState('')
   const [confirming, setConfirming] = useState(false)
-  const now = useMinutes()
+  const now = useNow()
   const trial = trialSentence(licence, now, currentLocale())
 
   useEffect(() => startLicence(), [])

@@ -177,6 +177,14 @@ it('sweeps a vault on its alarm: drops one left empty and unused, keeps one in u
   }
 })
 
+// Miniflare counts the shared limits in fixed windows of the Unix clock, so a loop that crossed a
+// window's end started counting again and its last request was let through.
+async function inOneWindow(periodSeconds: number, needMs = 5_000) {
+  const periodMs = periodSeconds * 1000
+  const left = periodMs - (Date.now() % periodMs)
+  if (left < needMs) await new Promise((done) => setTimeout(done, left + 50))
+}
+
 const take = (url: string, from: string) =>
   postJson(
     `${url}/v1/pairings/${randomId()}/take`,
@@ -212,46 +220,56 @@ it('refuses a burst of the routes anyone may call before they reach a Durable Ob
   }
 })
 
-it('shares the limit on those routes across instances, per address', async () => {
-  const host = await startWorker()
-  try {
-    const { limit } = ratelimits['ANONYMOUS_PER_ADDRESS']!.simple
-    for (let n = 0; n < limit; n += 1) {
-      expect((await take(host.url, '198.51.100.1')).status).toBe(404)
+it(
+  'shares the limit on those routes across instances, per address',
+  { timeout: 20_000 },
+  async () => {
+    const host = await startWorker()
+    try {
+      const { limit, period } = ratelimits['ANONYMOUS_PER_ADDRESS']!.simple
+      await inOneWindow(period)
+      for (let n = 0; n < limit; n += 1) {
+        expect((await take(host.url, '198.51.100.1')).status).toBe(404)
+      }
+      const refused = await take(host.url, '198.51.100.1')
+      expect(refused).toMatchObject({
+        status: 429,
+        body: { code: 'E_SYNC_RATE', retryAfter: SHARED_PERIOD_MS },
+      })
+      const enroll = await postJson(
+        `${host.url}/v1/vaults/${randomId()}/devices`,
+        { v: 1, type: 'enroll', secret: randomId(32), label: 'x' },
+        { 'cf-connecting-ip': '198.51.100.1' },
+      )
+      expect(enroll.status).toBe(429)
+      expect((await take(host.url, '198.51.100.2')).status).toBe(404)
+    } finally {
+      await host.close()
     }
-    const refused = await take(host.url, '198.51.100.1')
-    expect(refused).toMatchObject({
-      status: 429,
-      body: { code: 'E_SYNC_RATE', retryAfter: SHARED_PERIOD_MS },
-    })
-    const enroll = await postJson(
-      `${host.url}/v1/vaults/${randomId()}/devices`,
-      { v: 1, type: 'enroll', secret: randomId(32), label: 'x' },
-      { 'cf-connecting-ip': '198.51.100.1' },
-    )
-    expect(enroll.status).toBe(429)
-    expect((await take(host.url, '198.51.100.2')).status).toBe(404)
-  } finally {
-    await host.close()
-  }
-})
+  },
+)
 
-it('caps those routes from every address together, so spreading a loop over addresses fails too', async () => {
-  const host = await startWorker()
-  try {
-    const { limit } = ratelimits['ANONYMOUS_ALL']!.simple
-    for (let n = 0; n < limit; n += 1) {
-      expect((await take(host.url, `203.0.113.${n + 1}`)).status).toBe(404)
+it(
+  'caps those routes from every address together, so spreading a loop over addresses fails too',
+  { timeout: 20_000 },
+  async () => {
+    const host = await startWorker()
+    try {
+      const { limit, period } = ratelimits['ANONYMOUS_ALL']!.simple
+      await inOneWindow(period)
+      for (let n = 0; n < limit; n += 1) {
+        expect((await take(host.url, `203.0.113.${n + 1}`)).status).toBe(404)
+      }
+      const refused = await take(host.url, '203.0.113.250')
+      expect(refused).toMatchObject({ status: 429, body: { code: 'E_SYNC_RATE' } })
+      const enroll = await postJson(
+        `${host.url}/v1/vaults/${randomId()}/devices`,
+        { v: 1, type: 'enroll', secret: randomId(32), label: 'x' },
+        { 'cf-connecting-ip': '203.0.113.251' },
+      )
+      expect(enroll.status).toBe(429)
+    } finally {
+      await host.close()
     }
-    const refused = await take(host.url, '203.0.113.250')
-    expect(refused).toMatchObject({ status: 429, body: { code: 'E_SYNC_RATE' } })
-    const enroll = await postJson(
-      `${host.url}/v1/vaults/${randomId()}/devices`,
-      { v: 1, type: 'enroll', secret: randomId(32), label: 'x' },
-      { 'cf-connecting-ip': '203.0.113.251' },
-    )
-    expect(enroll.status).toBe(429)
-  } finally {
-    await host.close()
-  }
-})
+  },
+)

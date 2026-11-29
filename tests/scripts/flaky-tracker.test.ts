@@ -93,6 +93,10 @@ it('runs the failed jobs of a run on main again once, then reports the run as re
   expect(verdict('push', 'failure', 2)).toBe('red')
   expect(verdict('push', 'success', 1)).toBe('none')
   expect(verdict('push', 'cancelled', 1)).toBe('none')
+  // The nightly run is main's too, and covers the tests the merge queue leaves out.
+  expect(verdict('schedule', 'failure', 1)).toBe('rerun')
+  expect(verdict('schedule', 'failure', 2)).toBe('red')
+  expect(verdict('merge_group', 'failure', 1)).toBe('none')
   expect(verdict('merge_group', 'failure', 1)).toBe('none')
 })
 

@@ -1,18 +1,12 @@
 // A plugin's edit of the open note (ADR 0005), on real SQLite: a diff applied through the note service as one update the editor
 // applies as one undo step, with the text before kept as a version, and refused when the note changed since the plugin read it.
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { BODY, createClock, createIdGenerator, createNoteService } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 function service() {
-  const storage = openSqliteAdapter(join(tempDir('devot-plugin-edit-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-plugin-edit-')
   const notes = createNoteService({
     storage,
     clock: createClock('mac1'),

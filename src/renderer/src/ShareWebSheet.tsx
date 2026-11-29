@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useReducer, useRef } from 'react'
+import { useEffect, useReducer, useRef } from 'react'
 import { errorCode } from '../../core/errors'
 import { writeClipboardText } from './clipboard'
 import type { Core } from './core-client'
@@ -16,6 +16,7 @@ import {
   type SharePhase,
   type ShareTask,
 } from './shareWeb'
+import { useModalDialog } from './modalDialog'
 
 const LIFETIME_LABELS: Readonly<Record<Lifetime, MessageKey>> = {
   1: 'shareWeb.lifetime.day',
@@ -47,7 +48,7 @@ export function ShareWebBody(props: {
       <h2 id="share-web-title" className="sheet-title">
         {t('shareWeb.title')}
       </h2>
-      {shared ? (
+      {phase.kind === 'loading' ? null : shared ? (
         <>
           <p className="sheet-detail">
             {format(t('shareWeb.sharedDetail'), {
@@ -69,6 +70,7 @@ export function ShareWebBody(props: {
           <label className="share-web-choice">
             <span className="sheet-detail">{t('shareWeb.lifetimeLabel')}</span>
             <select
+              className="select"
               value={
                 phase.kind === 'unshared' || phase.kind === 'working'
                   ? phase.lifetime
@@ -103,7 +105,7 @@ export function ShareWebBody(props: {
           <>
             <button
               type="button"
-              className="button share-web-stop"
+              className="button button-destructive share-web-stop"
               disabled={working}
               onClick={() => props.onRun('stop')}
             >
@@ -152,15 +154,10 @@ export function ShareWebBody(props: {
 /** Share on Web… for one note: share it, copy its link, update or stop sharing it. */
 export function ShareWebSheet(props: { core: Core; noteId: string; onClose: () => void }) {
   const { core, noteId, onClose } = props
-  const dialog = useRef<HTMLDialogElement>(null)
   const requests = useRef(0)
   const [phase, dispatch] = useReducer(shareStep, 0, initialSharePhase)
 
-  useLayoutEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    return () => el?.close()
-  }, [])
+  const dialog = useModalDialog({ onCancel: onClose })
 
   useEffect(() => {
     const request = ++requests.current
@@ -201,14 +198,10 @@ export function ShareWebSheet(props: { core: Core; noteId: string; onClose: () =
 
   return (
     <dialog
-      ref={dialog}
+      {...dialog}
       className="sheet share-web"
       aria-labelledby="share-web-title"
       aria-busy={phase.kind === 'loading' || phase.kind === 'working'}
-      onCancel={(e) => {
-        e.preventDefault()
-        onClose()
-      }}
     >
       <ShareWebBody
         phase={phase}

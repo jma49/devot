@@ -1,31 +1,26 @@
 // Batch change cost per note: one notebook check per batch; a note not in memory is written back
 // as stored (no Yjs document); the search index is untouched unless title or Markdown change.
 // Its history stays what writing the note in memory would give.
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   applyBatch,
   BASELINE,
-  createBookService,
-  createClock,
-  createIdGenerator,
-  createNoteService,
-  createTagService,
   formatHlc,
   parseSearch,
   resolveSearch,
   type NoteRecord,
   type StorageAdapter,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
+import { coreServices } from '../support/core-services'
+import {
+  openTempSqlite,
+  type SqliteAdapter,
+  tempSqliteAdapter,
+  tempSqlitePath,
+} from '../support/sqlite-adapter'
 
 function servicesOn(path: string) {
-  const sqlite = openSqliteAdapter(path)
-  open.push(sqlite)
+  const sqlite = openTempSqlite(path)
   const calls = new Map<string, number>()
   let gate: Promise<void> | undefined
   const storage = new Proxy(sqlite, {
@@ -43,11 +38,7 @@ function servicesOn(path: string) {
       }
     },
   }) as StorageAdapter
-  const clock = createClock('mac1')
-  const newId = createIdGenerator()
-  const notes = createNoteService({ storage, clock, newId, saveDelayMs: 5 })
-  const tags = createTagService({ storage, clock, newId })
-  const books = createBookService({ storage, clock, newId })
+  const { notes, books, tags } = coreServices(storage)
   return {
     sqlite,
     notes,
@@ -87,7 +78,7 @@ async function library(path: string, count: number) {
 
 describe('a batch change', () => {
   it('moves 100 notes with the notebook checked once and five storage calls a note', async () => {
-    const path = join(tempDir('devot-batch-cost-'), 'devot.sqlite')
+    const path = tempSqlitePath('devot-batch-cost-')
     const ids = await library(path, 100)
     const s = servicesOn(path)
     const book = await s.books.create('Work', null)
@@ -119,7 +110,7 @@ describe('a batch change', () => {
   })
 
   it('keeps the history writing the note in memory would keep', async () => {
-    const path = join(tempDir('devot-batch-cost-'), 'devot.sqlite')
+    const path = tempSqlitePath('devot-batch-cost-')
     const [cold, warm] = await library(path, 2)
     const s = servicesOn(path)
     const book = await s.books.create('Work', null)
@@ -142,7 +133,7 @@ describe('a batch change', () => {
   })
 
   it('refuses a notebook that is not live before any note changes', async () => {
-    const path = join(tempDir('devot-batch-cost-'), 'devot.sqlite')
+    const path = tempSqlitePath('devot-batch-cost-')
     const ids = await library(path, 3)
     const s = servicesOn(path)
     await expect(applyBatch(s.services, ids, { kind: 'book', bookId: 'missing' })).rejects.toThrow(
@@ -152,7 +143,7 @@ describe('a batch change', () => {
   })
 
   it('lets a note opened during its write show the change', async () => {
-    const path = join(tempDir('devot-batch-cost-'), 'devot.sqlite')
+    const path = tempSqlitePath('devot-batch-cost-')
     const [id] = await library(path, 1)
     const s = servicesOn(path)
     const book = await s.books.create('Work', null)
@@ -196,8 +187,7 @@ describe('the search index', () => {
   const hlc = (wall: number) => formatHlc({ wall, counter: 0, node: 'test' })
 
   it('is rewritten only when a write changes the title or the Markdown, and stays exact', async () => {
-    const sqlite = openSqliteAdapter(join(tempDir('devot-fts-'), 'devot.sqlite'))
-    open.push(sqlite)
+    const sqlite = tempSqliteAdapter('devot-fts-')
     const found = async (query: string) =>
       (
         await sqlite.searchNotes(resolveSearch(parseSearch(query), { books: [], tags: [] })!, 10)

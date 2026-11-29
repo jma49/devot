@@ -1,10 +1,13 @@
 // A note saves a short while after typing pauses, longer for a large one (each save encodes its
 // whole state), and a flush (quitting, opening another note) saves it at once whatever its size.
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createClock, createIdGenerator, createNoteService, saveDelay } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import {
+  openTempSqlite,
+  type SqliteAdapter,
+  tempSqliteAdapter,
+  tempSqlitePath,
+} from '../support/sqlite-adapter'
 
 const KB = 1024
 const MB = 1024 * KB
@@ -23,9 +26,6 @@ describe('saveDelay', () => {
   })
 })
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
-
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const service = (storage: SqliteAdapter, saveDelayMs = 30) =>
@@ -38,8 +38,7 @@ const service = (storage: SqliteAdapter, saveDelayMs = 30) =>
 
 describe('saving a large note', () => {
   it('waits longer after a pause, and a flush still saves it at once', async () => {
-    const storage = openSqliteAdapter(join(tempDir('devot-save-delay-'), 'devot.sqlite'))
-    open.push(storage)
+    const storage = tempSqliteAdapter('devot-save-delay-')
     const notes = service(storage)
     const id = await notes.create('Big')
     await notes.setBody(id, 'x'.repeat(MB + KB))
@@ -54,16 +53,14 @@ describe('saving a large note', () => {
   })
 
   it('waits as long for a large note read from storage', async () => {
-    const path = join(tempDir('devot-save-delay-'), 'devot.sqlite')
-    const writer = openSqliteAdapter(path)
-    open.push(writer)
+    const path = tempSqlitePath('devot-save-delay-')
+    const writer = openTempSqlite(path)
     const before = service(writer)
     const id = await before.create('Big')
     await before.setBody(id, 'x'.repeat(MB + KB))
     await before.flush()
 
-    const storage = openSqliteAdapter(path)
-    open.push(storage)
+    const storage = openTempSqlite(path)
     const notes = service(storage, 300)
     await notes.setBody(id, 'edited')
     // A small note would be saved by now; this one waits about 2 s.

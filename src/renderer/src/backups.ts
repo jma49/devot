@@ -2,6 +2,7 @@
 // thread reach the page as Tauri events; App re-sends them as these window
 // events, which the UI tests can send too.
 import { invoke } from './ipc'
+import { bridgeEvent } from './windowEvents'
 
 export interface BackupInfo {
   id: string
@@ -58,30 +59,16 @@ export function onRestoreElsewhere(prepare: () => Promise<void>): () => void {
       .then(() => invoke('backup_restore_ready'))
       .catch(() => console.warn('W_RESTORE_READY_FAILED'))
   const done = () => window.location.reload()
-  window.addEventListener(RESTORE_PREPARE, prepared)
-  window.addEventListener(RESTORE_DONE, done)
-  let stopped = false
-  const stops: (() => void)[] = []
-  if (!DEVOT_UI_TEST) {
-    void import('./windowEvents')
-      .then(({ listenHere }) =>
-        Promise.all([
-          listenHere('devot://restore-prepare', prepared),
-          listenHere('devot://restore-done', done),
-        ]),
-      )
-      .then((own) => {
-        if (stopped) own.forEach((stop) => stop())
-        else stops.push(...own)
-      })
-      .catch(() => console.warn('W_RESTORE_LISTEN_FAILED'))
-  }
+  const bridges = [
+    bridgeEvent({ event: 'devot://restore-prepare', pageEvent: RESTORE_PREPARE, here: true }, () =>
+      prepared(),
+    ),
+    bridgeEvent({ event: 'devot://restore-done', pageEvent: RESTORE_DONE, here: true }, done),
+  ]
+  Promise.all(bridges.map((bridge) => bridge.ready)).catch(() =>
+    console.warn('W_RESTORE_LISTEN_FAILED'),
+  )
   return () => {
-    stopped = true
-    window.removeEventListener(RESTORE_PREPARE, prepared)
-    window.removeEventListener(RESTORE_DONE, done)
-    stops.forEach((stop) => stop())
+    for (const bridge of bridges) bridge.stop()
   }
 }
-
-export { errorCode } from '../../core/errors'

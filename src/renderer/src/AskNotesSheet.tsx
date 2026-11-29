@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { AiGenerator } from '../../core/aiProvider'
 import {
   MAX_ASK_CHARS,
@@ -11,12 +11,13 @@ import {
   type AskStorage,
 } from '../../core/askNotes'
 import { askFailure } from './aiEditView'
-import { errorCode } from './backups'
+import { errorCode } from '../../core/errors'
 import { logFailure } from './failure'
 import { format, t } from './i18n'
 import { isImeKey } from './ime'
 import { LICENCE_REQUIRED } from './licence'
 import { LicenceButton } from './LicenceLocked'
+import { useModalDialog } from './modalDialog'
 
 type Phase =
   | { kind: 'question' }
@@ -38,9 +39,10 @@ export function AskNotesSheet(props: {
   onClose: () => void
   /** AI is not in the licence: the sheet says so and asks nothing. */
   locked?: boolean
+  /** Opens the picker of notebooks AI may read, in place of this sheet. */
+  onChooseNotebooks?: () => void
 }) {
   const { storage, generator, locked = false } = props
-  const dialog = useRef<HTMLDialogElement>(null)
   const field = useRef<HTMLTextAreaElement>(null)
   const [phase, setPhase] = useState<Phase>(
     locked ? { kind: 'failed', code: LICENCE_REQUIRED } : { kind: 'question' },
@@ -48,11 +50,7 @@ export function AskNotesSheet(props: {
   const [question, setQuestion] = useState('')
   const attempt = useRef(0)
 
-  useLayoutEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    return () => el?.close()
-  }, [])
+  const dialog = useModalDialog({ onCancel: () => close(), followClose: true })
 
   const close = () => {
     attempt.current += 1
@@ -92,6 +90,9 @@ export function AskNotesSheet(props: {
   const cited = citedSources(parts)
   const uncited = answer?.sources.filter((s) => !cited.includes(s)) ?? []
   const failure = phase.kind === 'failed' ? askFailure(phase.code) : undefined
+  const choose = props.onChooseNotebooks
+  const choosable =
+    choose !== undefined && phase.kind === 'failed' && phase.code === 'E_AI_ACCESS_DENIED'
 
   const answerSection = (
     <section
@@ -147,18 +148,10 @@ export function AskNotesSheet(props: {
 
   return (
     <dialog
-      ref={dialog}
+      {...dialog}
       className="sheet ask-notes"
       aria-labelledby="ask-notes-title"
       aria-busy={phase.kind === 'asking'}
-      onCancel={(e) => {
-        e.preventDefault()
-        close()
-      }}
-      onClose={(e) => {
-        if (e.target !== e.currentTarget || dialog.current?.open) return
-        close()
-      }}
     >
       <h2 id="ask-notes-title" className="sheet-title">
         {t('askNotes.title')}
@@ -235,14 +228,30 @@ export function AskNotesSheet(props: {
                 {t('askNotes.retry')}
               </button>
             ) : null}
-            {!locked ? (
+            {!locked && !choosable ? (
               <button type="button" className="button" onClick={askAnother}>
                 {t('askNotes.again')}
               </button>
             ) : null}
-            <button type="button" className="button button-default" onClick={close}>
+            <button
+              type="button"
+              className={choosable ? 'button' : 'button button-default'}
+              onClick={close}
+            >
               {t('askNotes.close')}
             </button>
+            {choosable ? (
+              <button
+                type="button"
+                className="button button-default"
+                onClick={() => {
+                  close()
+                  choose()
+                }}
+              >
+                {t('askNotes.chooseNotebooks')}
+              </button>
+            ) : null}
           </>
         )}
       </div>

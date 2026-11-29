@@ -98,9 +98,12 @@ Every PR must test the logic it changes, which review checks.
 - A pull request's run is meant to end within ten minutes.
   The account runs at most five macOS jobs at once, and a job waiting for one of them, or waiting behind another job's steps, was the slowest part of a run.
   So a pull request runs at most four macOS jobs at a time: `iphone-build`, one `iphone-ui` shard, `mac-tests` and, only when its own inputs change, `ios-app` start together, and `ios-check` takes `iphone-build`'s runner once that has ended.
-  A full run (the merge queue, main, a manual run) tests everything and has more jobs than runners, so it takes about twice as long.
+  A full run tests everything and has more jobs than runners, so it takes about twice as long; it runs nightly, on main when a push was not tested by the merge queue, on a release pull request's merge queue entry and by hand, and its `Full run` job marks it for the release gate (`scripts/ci/full-run.ts`).
+  Any other merge queue entry runs the plan of every change queued since main on the commit main will become (a group of pull requests is planned together), and `mac-compat` (macOS 15 Intel) runs in full runs only, so the five macOS runners stay free for pull requests.
   A push to main is compared with main's last run that passed, not with its parent, since a newer push cancels main's run and the parent may never have been tested (`scripts/ci/last-green.ts`, `scripts/ci/main-plan.sh`).
   When nothing but documentation changed since then, it runs only the always-on gates; otherwise it runs in full, less the tests of a Swift package nothing touched.
+  A push of a commit the merge queue already passed (the queue moves `main` to the very commit it tested) runs only the always-on gates too, and records test durations from the queue run's reports (`scripts/ci/queue-tested.ts`).
+  It still runs in full when the change touches a cache key's inputs (the Cargo manifest and its config, the lockfiles, the Rust toolchain, `ci.yml`, `scripts/ci/xcode.sh`), because only main saves the caches every run restores; the nightly run on main refreshes them after a runner image changes.
   The five macOS runners are shared by every run of the account, so a documentation commit on main that ran in full held up the pull requests behind it for half an hour.
 - The iPhone jobs (`ios-check`, `ios-app`, `iphone-build`, `iphone-ui`) and the App Store build run on the `xcode-27` runner image with Xcode 27.2, and the simulator jobs test on an iPhone 17 with iOS 27.2, the toolchain of local development.
   The StoreKit tests are the exception: they run in `mac-tests` on `macos-26`, on iOS 26.2, because StoreKit Test hangs under xcodebuild on the iOS 27 simulators (iOS 27.2 never returns from a purchase given a simulated error and sends no transaction update for a refund) and is broken on iOS 26.4 and 26.5 (`scripts/ci/iphone-simulator.ts --storekit` lists the broken versions).
@@ -125,6 +128,10 @@ Every PR must test the logic it changes, which review checks.
 - `ios-check`, a macOS job in the `rust` gate, runs the Mac's and the phone's compile checks: clippy for the macOS host and for `aarch64-apple-ios-sim`, the input bar's tests, and the generated Swift's typecheck.
   It starts once `iphone-build` has ended, failed or not: as a sixth macOS job from the start it kept another waiting for a runner, once the smoke shard for four minutes.
 - `iphone-build`'s Rust cache (`shared-key: iphone-sim`, keyed by the Xcode build that `scripts/ci/xcode.sh` reports) is saved from main only, so a pull request never writes a cache a later run builds on; the release and App Store builds use caches of their own and save none.
+- Caches stay inside a 7 GiB budget of the repository's free 10 GB, with no paid or external cache storage.
+  GitHub evicts a cache only after 7 days unused or at the limit, so every new version of a cache kept its superseded one and the total sat at the limit, evicting entries jobs still restored.
+  After main's full run, `cache-prune` (`scripts/ci/cache-prune.ts`) deletes main's older versions of a cache that no run restored since the newest version was saved, and other refs' caches unused for two days; a key it does not recognise is left alone on every ref.
+  It warns with `E_CACHE_BUDGET` when what is left, counting any deletion that failed, is over the budget.
   pnpm checks the lockfile against its supply-chain policies with registry metadata, which the `xcode-27` image fetched in 4 to 5 minutes; the job caches pnpm's metadata folder (`pnpm cache path`), keyed by the lockfile, so an unchanged lockfile's verdict is reused.
   XcodeGen makes each test project from the package's `TestHost/project.yml`; nothing generated is committed.
   The screens package's tests read the same message fixtures as Vitest and `cargo test` (`tests/fixtures/screens/`).
@@ -147,8 +154,10 @@ Every PR must test the logic it changes, which review checks.
   So does a shard whose test passed only on its retry: the failed attempt's screens and trees are the only evidence of the flake, and a green job dropped them.
   A pull request runs it only when it changes `src-tauri/apple/`, `src-tauri/gen/apple/`, `src-tauri/src/native/ios/`, a `screens/` folder, `src/renderer/src/phone/` or the scripts that run it (`scripts/ci/changed-code.sh`); every other run includes it.
 - CI runs on every pull request, every push to main, or when started by hand.
-  A pull request runs only the jobs its changed files need: `scripts/ci/changed-code.sh` says which paths need the web and the Rust jobs, and `scripts/ci/ui-plan.ts` picks the UI specs (docs/development.md, Targeted UI CI).
-  Documentation-only changes run only the format check and the policy and token tests (`pnpm test:policy`), which read the docs; a pull request without web changes runs `policy-check` instead of the web jobs: the format check, lint, the type check and all of Vitest, whose tests also read the Rust sources, migrations and capabilities.
+  A pull request runs only the jobs its changed files need: `scripts/ci/changed-code.sh` says which paths need the web and the Rust jobs, `scripts/ci/ui-plan.ts` picks the UI specs (docs/development.md, Targeted UI CI) and `scripts/ci/vitest-plan.ts` the Vitest files (docs/development.md, Targeted unit tests).
+  Lint, the type check, the generated-file checks, the builds and the test shards run in parallel jobs.
+  Documentation-only changes run the format check and the Vitest tests that read files, the policy and token tests among them; a pull request without web changes still runs lint, the type check and the Vitest its files need, which for a Rust change is all of it, since Vitest also reads the Rust sources, migrations and capabilities.
+  Main and manual runs run every Vitest file, and the shards are balanced by each file's time from main's last full run.
   Every job runs unless the change detection said it is not needed, so missing outputs run everything, and the three required gates always report.
   Pull-request runs cancel an older run for the same PR; main runs never cancel each other.
   Each UI shard uploads its Playwright results (traces of failed tests, and the JSON report the shard durations are refreshed from) as `playwright-results-<project>-<shard>` unless the run was cancelled.
@@ -167,7 +176,7 @@ A flaky test is fixed, not retried: a retry hid flakes, which then stayed unfixe
   A test made to fail on its first run showed it on CI: after the failure xcodebuild logged `Restarting after unexpected exit, crash, or test timeout` and went on to the next test.
   So `scripts/ci/iphone-ui-tests.sh` runs the tests that failed once and were not run again in a second xcodebuild run (`scripts/ci/xctest-retry.ts` reads them from the log), and the job passes when they pass there.
 - An XCUITest that passed only on its retry is listed as a "Flaky" warning annotation and in the job summary (the test scripts).
-- After each CI run on main and in the merge queue, `.github/workflows/flaky-tracker.yml` opens an issue labelled `flaky` for each such test, or comments on the one it has (`scripts/ci/flaky-tracker.ts`); the number of comments ranks which to fix first.
+- After each CI run on main, in the merge queue and nightly, `.github/workflows/flaky-tracker.yml` opens an issue labelled `flaky` for each such test, or comments on the one it has (`scripts/ci/flaky-tracker.ts`); the number of comments ranks which to fix first.
   Pull request runs are left out, since a flake there may be the pull request's own change.
 - A run on main that failed has its failed jobs run again, once, by the same workflow: what a test's retry cannot cover (a download, a runner, a simulator that did not start) must not leave main red.
   A job that passed only then gets a `Flaky job: …` issue the same way.

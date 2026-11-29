@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import { BackupNotice } from '../BackupNotice'
-import { ChangeNotice } from '../ChangeNotice'
-import { CoreNotice } from '../CoreNotice'
+import { changeMessage } from '../changeMessage'
+import { failureText } from '../failure'
 import { ImageActionNotice, ImageNotice } from '../ImageNotice'
-import { Notices } from '../Notices'
+import { Notice, Notices } from '../Notices'
 import type { SyncSnapshot } from '../sync'
 import { SyncNotice } from '../SyncNotice'
 import { ActivationBar, TrialEndedBar, TrialReminder } from '../TrialNotices'
@@ -27,6 +27,7 @@ export function WindowNotices(props: {
   undoDropped: ReactNode
   batch: ReactNode
   aiAccess: ReactNode
+  /** The core worker failed after it started; the window keeps running with it. */
   coreFailure: HeldNotice
   ai: ReactNode
   images: HeldNotice<string[]>
@@ -56,12 +57,15 @@ export function WindowNotices(props: {
       {props.searchIndex}
       {props.mirror}
       {props.updates}
-      {change.code ? <ChangeNotice code={change.code} onDismiss={change.dismiss} /> : null}
+      {change.code ? <Notice text={changeMessage(change.code)} onDismiss={change.dismiss} /> : null}
       {props.undoDropped}
       {props.batch}
       {props.aiAccess}
       {coreFailure.code ? (
-        <CoreNotice code={coreFailure.code} onDismiss={coreFailure.dismiss} />
+        <Notice
+          text={failureText('core.failed', coreFailure.code)}
+          onDismiss={coreFailure.dismiss}
+        />
       ) : null}
       {props.ai}
       {images.code ? <ImageNotice codes={images.code} onDismiss={images.dismiss} /> : null}

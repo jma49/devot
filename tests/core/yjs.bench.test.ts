@@ -1,15 +1,13 @@
 // Yjs work on a large note: what a remote edit, a sync diff, a merge of two diverged copies and a
 // body write cost, and how a note's state grows with its edits. The docs set no budget for these;
 // each budget is a baseline measured on a Linux runner with room for a busy machine.
-import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { BODY, createClock, createIdGenerator, createNoteService, textEdits } from '../../src/core'
 import { mergeNote, type NoteState } from '../../src/core/sync/records'
 import { expectWithinBudget } from '../support/budget'
 import { expectLinearGrowth, fourfoldGrowth } from '../support/growth'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { type SqliteAdapter, tempSqliteAdapter } from '../support/sqlite-adapter'
 
 /** About 250 KB of Markdown: the size of a long note, a few times the benchmark's 100 KB sample. */
 const PARAGRAPHS = 1250
@@ -263,7 +261,7 @@ describe('a body write to a long note on SQLite', { timeout: TIMEOUT_MS }, () =>
 
   // An outside writer or a restore replaces the body; the service diffs it into the note's Yjs text and saves.
   it('writes a body with 20 changed lines and saves it in under 100 ms', async (context) => {
-    storage = openSqliteAdapter(join(tempDir('devot-yjs-bench-'), 'devot.sqlite'))
+    storage = tempSqliteAdapter('devot-yjs-bench-')
     const notes = createNoteService({
       storage,
       clock: createClock('mac1'),
