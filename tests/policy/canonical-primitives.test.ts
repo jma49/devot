@@ -217,7 +217,7 @@ const NESTED_CLAMP_ALLOWED = new Map([
   // The low bound wins here: the high bound can fall below it, which `clamp` resolves the other way.
   ['src/core/mentions.ts', 1],
   ['src/core/mirrorLifecycle.ts', 1],
-  ['src/core/sync/engine.ts', 1],
+  ['src/core/sync/schedule.ts', 1],
   ['src/renderer/src/AuthorshipNotice.tsx', 2],
   ['src/renderer/src/NoteTable.tsx', 3],
   ['src/renderer/src/TagMenuPanel.tsx', 2],
