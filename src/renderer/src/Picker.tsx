@@ -132,11 +132,13 @@ export function PickerList(props: {
     if (panel) placePickerPanel(panel)
   }, [])
   useEffect(() => {
+    // The pointed row has left the list (a live update), so the row standing in for it may be out of view.
+    if (found < 0) pointed.current = false
     if (shownActive < 0 || pointed.current) return
     list.current
       ?.querySelector(`[data-index="${shownActive}"]`)
       ?.scrollIntoView?.({ block: 'nearest' })
-  }, [shownActive])
+  }, [shownActive, found])
   const onKeyDown = (e: KeyboardEvent) => {
     if (isImeKey(e.nativeEvent)) return
     if (e.key === 'Escape') {
