@@ -14,10 +14,11 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
+use subtle::ConstantTimeEq;
 
 use super::Refusal;
 use super::routes::{self, Call, Op};
-use super::token::{self, Scope, Token};
+use super::token::{Scope, Token};
 
 /// Runs a checked call in the core and answers its JSON, or a code.
 pub trait Dispatch: Send + Sync {
@@ -180,7 +181,7 @@ impl Gate {
                 .map(|access| {
                     access
                         .as_ref()
-                        .filter(|a| token::same(a.token.as_bytes(), sent.as_bytes()))
+                        .filter(|a| bool::from(a.token.as_bytes().ct_eq(sent.as_bytes())))
                         .map(|a| a.scope)
                 })
         };

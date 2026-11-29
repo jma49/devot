@@ -176,19 +176,8 @@ pub(crate) fn instant_ms(text: &str) -> Option<i64> {
     if hour > 23 || minute > 59 || second > 59 {
         return None;
     }
-    let days = days_from_civil(year, month, day);
+    let days = crate::time::days_from_civil(year, month, day);
     Some((days * 86_400 + hour * 3_600 + minute * 60 + second) * 1_000)
-}
-
-/// Days since 1970-01-01, by Howard Hinnant's civil-from-days algorithm.
-fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
-    let y = if month <= 2 { year - 1 } else { year };
-    let era = if y >= 0 { y } else { y - 399 } / 400;
-    let yoe = y - era * 400;
-    let mp = (month + 9) % 12;
-    let doy = (153 * mp + 2) / 5 + day - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
 }
 
 #[cfg(test)]
@@ -199,6 +188,13 @@ mod tests {
     fn reads_instants_and_refuses_anything_else() {
         assert_eq!(instant_ms("1970-01-01T00:00:00Z"), Some(0));
         assert_eq!(instant_ms("2026-10-31T09:00:00Z"), Some(1_793_437_200_000));
+        assert_eq!(instant_ms("2000-02-29T00:00:00Z"), Some(951_782_400_000));
+        assert_eq!(instant_ms("2100-03-01T00:00:00Z"), Some(4_107_542_400_000));
+        assert_eq!(instant_ms("1969-12-31T23:59:59Z"), Some(-1_000));
+        assert_eq!(
+            instant_ms("1600-03-01T00:00:00Z"),
+            Some(-11_670_912_000_000)
+        );
         for bad in [
             "2026-10-31 09:00:00Z",
             "2026-13-01T00:00:00Z",

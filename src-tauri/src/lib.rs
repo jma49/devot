@@ -83,6 +83,7 @@ mod sync;
 mod task;
 #[cfg(test)]
 mod test_log;
+mod time;
 #[cfg(desktop)]
 mod updates;
 mod usage;

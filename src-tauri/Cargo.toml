@@ -77,6 +77,9 @@ hkdf = "0.12"
 hmac = "0.12"
 getrandom = "0.3"
 zeroize = "1"
+# Constant-time equality for secrets (`http_api` tokens, `sync` vault keys); already in the tree
+# through the RustCrypto crates.
+subtle = "2.6"
 # Licence keys and the revocation list (`licence`): Ed25519 verification only, against the
 # public keys the build holds (docs/licensing.md, Formats).
 ed25519-dalek = { version = "3", default-features = false, features = ["fast"] }

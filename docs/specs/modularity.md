@@ -34,6 +34,8 @@ Historical helpers, duplicate validators and one-off wrappers are migrated to th
 - Rust locks whose value survives a panicking holder: `crate::locks::lock`.
 - Log and error codes a window hands back to Rust: `logs::is_error_code` and `logs::is_error_or_warn_code`, never a local length and character check.
 - Shortcut key names in Rust: `keyboard_shortcuts::known_key`; the Format menu adds Escape on top.
+- Civil dates in Rust: `src-tauri/src/time.rs` (`days_from_civil`, `civil_from_days`).
+- Constant-time equality in Rust: the `subtle` crate's `ConstantTimeEq`.
 - Rust guards for these: `tests/policy/rust-primitives.test.ts`.
 
 Keep a separate implementation only when an explicit runtime or deployment boundary requires it, and enforce that boundary with a test.
@@ -63,7 +65,7 @@ Each module owns a clear responsibility and depends only inward toward lower-lev
 
 - `src/core` is plain TypeScript and imports neither `@tauri-apps/*`, `better-sqlite3` nor `node:*`.
 - `src/renderer` imports no Node modules, calls Tauri commands only through `src/renderer/src/ipc.ts` and hears Tauri events only through `src/renderer/src/windowEvents.ts`, and imports runtime values from concrete `src/core/<module>` paths rather than the `src/core` barrel so window startup bundles load only what they run (`tests/policy/startup-imports.test.ts`), never re-exporting core values from UI modules.
-- In `src-tauri`, `commands/` adapts Tauri IPC to domain and storage modules; non-command modules never depend upward on `crate::commands`, and foundational modules (`locks.rs`, `data_folder.rs`, `crash_scrub.rs`, `keychain.rs`, `logs.rs`, `storage/`) depend on no shell, window or UI modules (`tests/policy/rust-boundaries.test.ts`).
+- In `src-tauri`, `commands/` adapts Tauri IPC to domain and storage modules; non-command modules never depend upward on `crate::commands`, and foundational modules (`locks.rs`, `data_folder.rs`, `crash_scrub.rs`, `keychain.rs`, `logs.rs`, `time.rs`, `storage/`) depend on no shell, window or UI modules (`tests/policy/rust-boundaries.test.ts`).
 - Standalone deployables (`relay/`, `licence/`, `share/`, `clipper/`) never pull in app UI or Rust shell code, and the app never imports Worker internals (`tests/policy/relay-boundary.test.ts`, `tests/policy/licence-boundary.test.ts`, `tests/policy/architecture-gates.test.ts`).
 - Runtime circular dependencies across TypeScript modules are forbidden (`tests/policy/architecture-gates.test.ts`).
 

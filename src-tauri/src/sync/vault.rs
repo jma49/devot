@@ -3,6 +3,7 @@ use std::fmt;
 use aes_gcm::{Aes256Gcm, KeyInit};
 use hkdf::Hkdf;
 use sha2::{Digest, Sha256};
+use subtle::ConstantTimeEq;
 use zeroize::Zeroizing;
 
 use super::{SecretStore, SyncError, recovery};
@@ -151,12 +152,8 @@ impl Vault {
 
     /// The key is compared in constant time.
     pub(crate) fn same(&self, other: &Self) -> bool {
-        let differ = self
-            .key
-            .iter()
-            .zip(other.key.iter())
-            .fold(0u8, |acc, (a, b)| acc | (a ^ b));
-        self.id == other.id && std::hint::black_box(differ) == 0
+        let key = bool::from(self.key[..].ct_eq(&other.key[..]));
+        self.id == other.id && key
     }
 
     pub(crate) fn load(store: &dyn SecretStore) -> Result<Option<Self>, SyncError> {
@@ -246,4 +243,20 @@ fn derive(id: &VaultId, key: &[u8; KEY_BYTES], info: &[u8]) -> Zeroizing<[u8; KE
         .expand(info, out.as_mut())
         .expect("32 bytes is within HKDF-SHA256's output limit");
     out
+}
+
+#[cfg(test)]
+mod same_tests {
+    use super::*;
+
+    fn vault(id: u8, key: u8) -> Vault {
+        Vault::from_parts(VaultId([id; ID_BYTES]), Zeroizing::new([key; KEY_BYTES]))
+    }
+
+    #[test]
+    fn is_the_same_vault_only_when_both_id_and_key_match() {
+        assert!(vault(1, 7).same(&vault(1, 7)));
+        assert!(!vault(1, 7).same(&vault(1, 8)));
+        assert!(!vault(1, 7).same(&vault(2, 7)));
+    }
 }
