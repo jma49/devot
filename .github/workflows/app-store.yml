@@ -194,7 +194,8 @@ jobs:
         run: |
           env | grep -E '^CARGO' || true
           cat ~/.cargo/config.toml ~/.cargo/config 2>/dev/null || true
-          find "$HOME" "$GITHUB_WORKSPACE" -maxdepth 9 -type d -name deps -path '*aarch64-apple-ios/*' 2>/dev/null | head -20
+          find / -xdev \( -name 'libapp.a' -o -name 'devot-*.d' -o -name 'libdevot*.d' \) -newer "$GITHUB_WORKSPACE/package.json" 2>/dev/null | head -20
+          ls -la src-tauri/target/aarch64-apple-ios/release | head -20
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: archive
