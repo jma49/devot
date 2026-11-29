@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from 'vitest'
 import { licenceSnapshot, startLicence } from './licence'
-import { settle } from '../../../tests/support/render-hook'
 import { mockTauri } from '../../../tests/support/tauri-events'
 
 vi.hoisted(() => vi.stubGlobal('DEVOT_UI_TEST', false))
@@ -24,10 +23,10 @@ it('keeps a change Rust announced while the window was still starting to listen'
   tauri = mockTauri((cmd) => (cmd === 'licence_get' ? stored : null))
   tauri.hold()
   startLicence()
-  await settle()
+  // The event module loads on demand, which can take more than one turn on a loaded machine.
+  await vi.waitFor(() => expect(tauri.asked(CHANGED)).toBe(1))
   stored = state('second@example.com')
   tauri.emit(CHANGED, stored)
   tauri.release()
-  await settle()
-  expect(licenceSnapshot().licensee).toBe('second@example.com')
+  await vi.waitFor(() => expect(licenceSnapshot().licensee).toBe('second@example.com'))
 })
