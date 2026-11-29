@@ -192,7 +192,9 @@ fn has_extension(name: &str, extensions: &[&str]) -> bool {
 
 const MARKDOWN: &[&str] = &["md", "markdown"];
 const HTML: &[&str] = &["html", "htm"];
-const IMAGES: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "avif", "heic", "heif", "svg"];
+const IMAGES: &[&str] = &[
+    "png", "jpg", "jpeg", "gif", "webp", "avif", "heic", "heif", "svg",
+];
 
 pub(crate) fn is_markdown(name: &str) -> bool {
     has_extension(name, MARKDOWN)
@@ -902,7 +904,10 @@ pub async fn import_read_svg(
         return Err("E_IMPORT_PATH_INVALID".into());
     }
     let (root, rel, shallow) = imports.place(id, &path, false)?;
-    crate::task::blocking("E_IMPORT_FAILED", move || read_session_svg(&root, &rel, shallow)).await
+    crate::task::blocking("E_IMPORT_FAILED", move || {
+        read_session_svg(&root, &rel, shallow)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -1861,14 +1866,21 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let root = &fs::canonicalize(dir.path()).unwrap();
         write(root, "notes.md", b"# Notes\n![](fig/a.SVG)\n");
-        write(root, "fig/a.SVG", b"<svg xmlns='http://www.w3.org/2000/svg'/>");
+        write(
+            root,
+            "fig/a.SVG",
+            b"<svg xmlns='http://www.w3.org/2000/svg'/>",
+        );
         write(root, "fig/b.png", PNG);
         write(root, "fig/bad.svg", &[0xff, 0xfe, 0x00]);
         write(root, "deep/er/c.svg", b"<svg/>");
         let found = super::scan(root).unwrap();
         let mut images = paths(&found.images);
         images.sort_unstable();
-        assert_eq!(images, ["deep/er/c.svg", "fig/a.SVG", "fig/b.png", "fig/bad.svg"]);
+        assert_eq!(
+            images,
+            ["deep/er/c.svg", "fig/a.SVG", "fig/b.png", "fig/bad.svg"]
+        );
         let svg = |rel: &str, shallow| read_session_svg(root, rel, shallow);
         assert_eq!(
             svg("fig/a.SVG", false).as_deref(),
