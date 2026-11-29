@@ -196,13 +196,17 @@ it('orders plain strings through compareKeys in src/core/order.ts', () => {
   ).toEqual([])
 })
 
+const LIST_EQUALITY =
+  /\.length\s*===\s*\w+\.length\s*&&\s*\w+\.every\(\s*\(\w+,\s*\w+\)\s*=>\s*\w+\s*===\s*\w+\[\w+\]\s*,?\s*\)/
+
 it('compares lists item by item through sameItems in src/core/arrays.ts', () => {
+  expect(sourcesMatching(LIST_EQUALITY, ['src/core/arrays.ts'], 'src', 'clipper')).toEqual([])
+})
+
+it('recognises a list comparison on one line or split across lines', () => {
+  expect(LIST_EQUALITY.test('a.length === b.length && a.every((x, i) => x === b[i])')).toBe(true)
   expect(
-    sourcesMatching(
-      /\.length\s*===\s*\w+\.length\s*&&\s*\w+\.every\(\s*\(\w+,\s*\w+\)\s*=>\s*\w+\s*===\s*\w+\[\w+\]\s*,?\s*\)/,
-      ['src/core/arrays.ts'],
-      'src',
-      'clipper',
-    ),
-  ).toEqual([])
+    LIST_EQUALITY.test('a.length === b.length &&\n  a.every((x, i) =>\n    x === b[i],\n  )'),
+  ).toBe(true)
+  expect(LIST_EQUALITY.test('a.length === b.length && a.every((x) => x > 0)')).toBe(false)
 })
