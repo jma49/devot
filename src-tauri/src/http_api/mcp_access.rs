@@ -92,6 +92,8 @@ impl McpAccessStore {
 
     pub fn set(&self, access: McpAccess) -> Result<McpAccess, &'static str> {
         let _writing = self.write.lock().map_err(|_| CODES.write_failed)?;
+        // Reading first keeps a damaged file's bytes aside before the write replaces them.
+        McpAccess::read_from(&self.file);
         self.file.write(&serde_json::json!({
             "enabled": access.enabled,
             "scope": access.scope,
@@ -271,11 +273,15 @@ mod tests {
     }
 
     #[test]
-    fn a_change_replaces_a_damaged_file() {
+    fn a_change_replaces_a_damaged_file_nothing_read_after_keeping_it() {
         let (dir, store) = store();
         std::fs::write(dir.path().join(FILE), b"{ nope").unwrap();
         assert_eq!(store.set(OWNERS_CHOICE), Ok(OWNERS_CHOICE));
         assert_eq!(store.get(), OWNERS_CHOICE);
+        let damaged = dir
+            .path()
+            .join(format!("{FILE}{}", crate::atomic_file::DAMAGED_SUFFIX));
+        assert_eq!(std::fs::read(damaged).unwrap(), b"{ nope");
     }
 
     #[test]
