@@ -1,28 +1,20 @@
 // When this window last saved a note: the sidebar's footer shows it. A
 // module-level store, so a save re-renders only the footer, not the sidebar
 // or the window around it.
-import { useSyncExternalStore } from 'react'
+import { createStore } from './store'
 
-let at: number | null = null
-const listeners = new Set<() => void>()
+const written = createStore<number | null>(null)
 
 export function markWrite(time: number): void {
+  const at = written.get()
   if (at !== null && time <= at) return
-  at = time
-  listeners.forEach((listener) => listener())
+  written.set(time)
 }
 
-export const lastWrite = (): number | null => at
+export const lastWrite = written.get
 
 export function useLastWrite(): number | null {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
-    () => at,
-    () => at,
-  )
+  return written.use()
 }
 
 export function clockTime(time: number): string {

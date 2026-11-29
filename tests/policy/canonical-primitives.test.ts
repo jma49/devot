@@ -112,3 +112,27 @@ it('opens modal dialogs in the UI only through useModalDialog in modalDialog.ts'
     .filter((file) => /\.showModal\s*\(/.test(readFileSync(file, 'utf8')))
   expect(offenders).toEqual([])
 })
+
+// Each keeps its own listener set for a reason `createStore` does not cover: it is an event rather
+// than a value, has a subscription lifecycle of its own, batches its notices, or shares one set
+// across several values.
+const LISTENER_SET_ALLOWED = new Set([
+  'src/renderer/src/store.ts',
+  'src/renderer/src/syncedStore.ts',
+  'src/renderer/src/textStore.ts',
+  'src/renderer/src/preview/scrollSync.ts',
+  'src/renderer/src/fonts.ts',
+  'src/renderer/src/icons/Icon.tsx',
+  'src/renderer/src/importProgress.ts',
+  'src/renderer/src/phone/requireEditing.ts',
+  'src/renderer/src/plugins/libraryTurn.ts',
+  'src/renderer/src/plugins/rendererRevision.ts',
+  'src/renderer/src/TrialNotices.tsx',
+])
+
+it('keeps a value with subscribers in createStore, not in a hand-made listener set', () => {
+  const offenders = nonTestSources('src/renderer/src')
+    .filter((file) => !LISTENER_SET_ALLOWED.has(file))
+    .filter((file) => /new Set<\(\) => void>\(\)/.test(readFileSync(file, 'utf8')))
+  expect(offenders).toEqual([])
+})

@@ -5,7 +5,7 @@
 // Rust sends `devot://update-status` with the status and a revision to every
 // window after each change, which the page re-sends as `devot:update-status`
 // (the UI tests send that one). An older revision never replaces a newer one.
-import { useSyncExternalStore } from 'react'
+import { createStore } from './store'
 import { hasDesktopShell } from './platform'
 import { format, t, type MessageKey } from './i18n'
 import { invoke } from './ipc'
@@ -166,19 +166,12 @@ export function updateStatusText(status: UpdateStatus): string {
   }
 }
 
-let current: UpdateStatus = UNKNOWN
-const listeners = new Set<() => void>()
+const current = createStore<UpdateStatus>(UNKNOWN)
 
 /** Takes a status in unless it is the one shown or older. */
 function take(next: UpdateStatus | undefined): void {
-  if (!next || next.revision <= current.revision) return
-  current = next
-  for (const listener of listeners) listener()
-}
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
+  if (!next || next.revision <= current.get().revision) return
+  current.set(next)
 }
 
 let started = false
@@ -197,9 +190,7 @@ export function startUpdateStatus(): void {
   })
 }
 
-export function useUpdateStatus(): UpdateStatus {
-  return useSyncExternalStore(subscribe, () => current)
-}
+export const useUpdateStatus = current.use
 
 /** Checks for an update now; the outcome comes as a status (a failure to ask is only logged). */
 export const checkForUpdates = async (): Promise<void> => {

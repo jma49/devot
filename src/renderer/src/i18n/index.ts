@@ -1,6 +1,7 @@
 import { fillPlaceholders } from '../../../core/text'
 import { startup, type MessageKey, type Messages } from './en'
 import { enPhone } from './phone'
+import { createStore } from '../store'
 
 export type { MessageKey } from './en'
 
@@ -54,9 +55,8 @@ export function shownLanguages(): readonly string[] {
 }
 
 let active: Partial<Messages> = english
-let activeLocale = SOURCE_LOCALE
+const activeLocale = createStore(SOURCE_LOCALE)
 let requested = 0
-const listeners = new Set<() => void>()
 
 /** Loads `locale`'s catalog the first time, then makes it the active one; a later call wins. */
 export async function setLocale(locale: string): Promise<void> {
@@ -68,29 +68,23 @@ export async function setLocale(locale: string): Promise<void> {
     phoneWordings[locale] = phone
   }
   if (request !== requested) return
-  const before = activeLocale
+  const shown = catalogs[locale] ? locale : SOURCE_LOCALE
   active = catalogs[locale] ?? english
-  activeLocale = catalogs[locale] ? locale : SOURCE_LOCALE
   // WebKit picks Han glyphs, line breaks and VoiceOver's voice by the page's language.
   const page = (globalThis as { document?: { documentElement: { lang: string } } }).document
-  if (page) page.documentElement.lang = LANGUAGE_TAGS[activeLocale] ?? SOURCE_LOCALE
-  if (activeLocale !== before) for (const listener of [...listeners]) listener()
+  if (page) page.documentElement.lang = LANGUAGE_TAGS[shown] ?? SOURCE_LOCALE
+  activeLocale.set(shown)
 }
 
 /** Calls `listener` after each change of the active locale; returns what stops it. */
-export function subscribeLocale(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
-}
+export const subscribeLocale = activeLocale.subscribe
 
 /** Sentences shown one after another: a space apart, but none after Chinese full-width punctuation. */
 export function sentences(parts: readonly string[]): string {
-  return parts.filter((part) => part !== '').join(SENTENCE_GAPS[activeLocale] ?? ' ')
+  return parts.filter((part) => part !== '').join(SENTENCE_GAPS[activeLocale.get()] ?? ' ')
 }
 
-export function currentLocale(): string {
-  return activeLocale
-}
+export const currentLocale = activeLocale.get
 
 let phoneWording = false
 let onIPad = false
@@ -118,7 +112,7 @@ export function englishText(key: MessageKey): string {
 
 export function t(key: MessageKey): string {
   const text =
-    (phoneWording ? phoneWordings[activeLocale]?.[key] : undefined) ??
+    (phoneWording ? phoneWordings[activeLocale.get()]?.[key] : undefined) ??
     active[key] ??
     englishText(key)
   return phoneWording && onIPad ? text.replaceAll('iPhone', 'iPad') : text

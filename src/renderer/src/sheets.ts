@@ -25,6 +25,7 @@ import { saveEdits } from './saveGuards'
 import type { Selection } from './Sidebar'
 import { track } from './usage'
 import { bridgeEvent } from './windowEvents'
+import { createStore } from './store'
 
 type BackupsState =
   | { phase: 'closed' }
@@ -49,22 +50,11 @@ export function backupsTransition(state: BackupsState, event: BackupsEvent): Bac
 }
 
 function backupsStore() {
-  let state: BackupsState = { phase: 'closed' }
-  const listeners = new Set<() => void>()
+  const state = createStore<BackupsState>({ phase: 'closed' })
   return {
-    get: () => state,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener)
-      return () => {
-        listeners.delete(listener)
-      }
-    },
-    transition: (event: BackupsEvent) => {
-      const next = backupsTransition(state, event)
-      if (next === state) return
-      state = next
-      for (const listener of listeners) listener()
-    },
+    get: state.get,
+    subscribe: state.subscribe,
+    transition: (event: BackupsEvent) => state.set(backupsTransition(state.get(), event)),
   }
 }
 

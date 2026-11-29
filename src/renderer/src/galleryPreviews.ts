@@ -2,7 +2,7 @@
 // and kept by note ID and body version (`bodyVersion`) for the window's life, so
 // scrolling back or switching the layout again draws them at once.
 import type { RootContent } from 'hast'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import type { NoteSummary } from '../../core'
 import type { CardLabels } from '../../core/preview/card'
 import { errorCode } from '../../core/errors'
@@ -14,15 +14,15 @@ import {
   type HeadlineLoader,
 } from './headlines'
 import { t } from './i18n'
+import { createStore } from './store'
 
 export type CardPreview = RootContent[]
 export type CardPreviewLoader = HeadlineLoader<CardPreview>
 
 const KEPT = 500
 
-let cache: ReadonlyMap<string, CachedHeadline<CardPreview>> = new Map()
+const cache = createStore<ReadonlyMap<string, CachedHeadline<CardPreview>>>(new Map())
 const pending = new PendingReads<CardPreviewLoader>()
-const listeners = new Set<() => void>()
 
 export function cardLabels(): CardLabels {
   return {
@@ -45,14 +45,7 @@ export function useCardPreviews(
   load: CardPreviewLoader | undefined,
   notes: readonly NoteSummary[],
 ): ReadonlyMap<string, CardPreview> {
-  const [seen, setSeen] = useState(cache)
-  useEffect(() => {
-    const changed = () => setSeen(cache)
-    listeners.add(changed)
-    return () => {
-      listeners.delete(changed)
-    }
-  }, [])
+  const seen = cache.use()
   useEffect(() => {
     if (!load) return
     const keyOf = (n: NoteSummary) => `${n.id}@${n.bodyVersion}`
@@ -65,10 +58,9 @@ export function useCardPreviews(
       .then((found) => {
         // A note gone meanwhile is known as empty, so it is not asked for again and again.
         const all = Object.fromEntries([...at.keys()].map((id) => [id, found[id] ?? []]))
-        const next = mergeHeadlines(cache, all, at)
+        const next = mergeHeadlines(cache.get(), all, at)
         keepRecent(next, KEPT)
-        cache = next
-        for (const listener of listeners) listener()
+        cache.set(next)
       })
       .catch((e: unknown) => console.warn('W_CARD_PREVIEWS_FAILED', errorCode(e)))
       .finally(() => pending.done(load, keys))

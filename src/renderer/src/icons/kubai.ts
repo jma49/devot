@@ -1,5 +1,6 @@
 import { escapeHtml } from '../../../core/escapeHtml'
 import catalog from '../../../../design/icons/kubai.json'
+import { createStore } from '../store'
 import type { IconName } from './symbols'
 
 /** Kubai's line grid. */
@@ -13,19 +14,14 @@ export const KUBAI_VIEWBOX = '0 0 24 24'
 export const KUBAI_ICONS: Readonly<Partial<Record<IconName, string>>> = catalog.symbols
 
 let loading: Promise<void> | undefined
-const listeners = new Set<() => void>()
 
 export type KubaiGlyphs =
   | { phase: 'loading' }
   | { phase: 'ready'; glyphs: Readonly<Record<string, string>> }
   | { phase: 'failed' }
 
-let state: KubaiGlyphs = { phase: 'loading' }
-
-function settle(next: KubaiGlyphs) {
-  state = next
-  for (const notify of listeners) notify()
-}
+const state = createStore<KubaiGlyphs>({ phase: 'loading' })
+const settle = state.set
 
 /** Loads the Kubai glyphs, one chunk taken only when the setting asks for them; a failure is tried again on the next call. */
 export function loadKubaiGlyphs(): Promise<void> {
@@ -40,12 +36,8 @@ export function loadKubaiGlyphs(): Promise<void> {
   return loading
 }
 
-export const kubaiGlyphs = (): KubaiGlyphs => state
-
-export function subscribeKubaiGlyphs(notify: () => void) {
-  listeners.add(notify)
-  return () => listeners.delete(notify)
-}
+export const kubaiGlyphs = state.get
+export const subscribeKubaiGlyphs = state.subscribe
 
 let instances = 0
 /** An id for one drawn glyph, so its gradients and filters never resolve to another's. */
