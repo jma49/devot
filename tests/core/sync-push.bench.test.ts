@@ -5,7 +5,6 @@
 // Each pass is counted at the fastest time of its kind (one that pushed or one that did not): a single
 // pass slowed by a collection pause or a busy runner carried the whole figure on CI (#1037), while
 // work added to every push or every pass still raises the fastest one.
-import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import {
@@ -21,8 +20,7 @@ import type { SyncTransport } from '../../src/core/sync/transport'
 import { fromWireSync, type WireSync } from '../../src/renderer/src/storage/syncWire'
 import { fromBase64, toBase64 } from '../../src/core/base64'
 import { expectWithinBudget } from '../support/budget'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { type SqliteAdapter, tempSqliteAdapter } from '../support/sqlite-adapter'
 
 const NOTE_BYTES = 2_000_000
 const TYPED_MS = 60_000
@@ -32,7 +30,7 @@ type Pass = { ms: number; pushed: boolean }
 let storage: SqliteAdapter
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-  storage = openSqliteAdapter(join(tempDir('devot-sync-push-'), 'db.sqlite'))
+  storage = tempSqliteAdapter('devot-sync-push-')
 })
 afterEach(() => {
   vi.useRealTimers()

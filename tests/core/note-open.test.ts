@@ -1,16 +1,10 @@
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { BODY, createClock, createIdGenerator, createNoteService } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
+import { type SqliteAdapter, tempSqliteAdapter } from '../support/sqlite-adapter'
 
 async function setup(...bodies: string[]) {
-  const storage = openSqliteAdapter(join(tempDir('devot-note-open-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-note-open-')
   const options = { storage, clock: createClock('mac1'), newId: createIdGenerator() }
   const maker = createNoteService({ ...options, saveDelayMs: 5 })
   const ids: string[] = []

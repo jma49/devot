@@ -3,13 +3,11 @@
 // Both are timed in CPU: the store syncs every commit to disk, and a hosted runner's disk, shared
 // with the other benchmarks' stores, put the wall-clock median of six saves at up to 420 ms against
 // its 30 ms budget.
-import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import type { NoteRecord } from '../../src/core'
 import { expectWithinBudget } from '../support/budget'
 import { cpuMs } from '../support/growth'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { openSqliteAdapter, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 
 const NOTE_BYTES = 1_000_000
 const SAVES = 6
@@ -62,7 +60,7 @@ async function save(title: string, bodyMd: string) {
 }
 
 beforeAll(async () => {
-  storage = openSqliteAdapter(join(tempDir('devot-bench-'), 'devot.sqlite'))
+  storage = openSqliteAdapter(tempSqlitePath('devot-bench-'))
   await save('Big', body(0))
   await storage.searchNotes(query('relay'), 1)
 })

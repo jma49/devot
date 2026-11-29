@@ -1,7 +1,6 @@
 // The system clock ran fast (a day or more), then was set right: later writes must still win, since the core's clock takes in
 // every stamp it reads (receiveStored, hlc.ts), on real SQLite and memory storage alike; compaction must not thin latest work meanwhile (revisionsToDrop).
-import { join } from 'node:path'
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   createBookService,
   createClock,
@@ -12,17 +11,13 @@ import {
   type StorageAdapter,
 } from '../../src/core'
 import { restoreLocalStorage, useMemoryLocalStorage } from '../support/local-storage'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
+import { openTempSqlite, tempSqlitePath } from '../support/sqlite-adapter'
 import { watchSweeps } from '../support/sweeps'
-import { tempDir } from '../support/temp-dirs'
 
 const MINUTE = 60_000
 const DAY = 86_400_000
 const NOW = Date.UTC(2026, 9, 12, 12)
 const FAST = NOW + 8 * DAY
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
 
 let memoryStorage: StorageAdapter
 beforeAll(async () => {
@@ -34,10 +29,9 @@ afterAll(restoreLocalStorage)
 type Database = () => StorageAdapter
 
 const sqlite = (): Database => {
-  const path = join(tempDir('devot-clock-'), 'devot.sqlite')
+  const path = tempSqlitePath('devot-clock-')
   return () => {
-    const storage = openSqliteAdapter(path)
-    open.push(storage)
+    const storage = openTempSqlite(path)
     return storage
   }
 }

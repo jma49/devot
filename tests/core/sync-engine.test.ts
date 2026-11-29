@@ -1,7 +1,6 @@
 // Two devices sync through the Node relay, started in-process: each runs the core's note, notebook
 // and tag services and the sync engine on its own better-sqlite3 database, as the app does with
 // Rust's storage and transport. Every test ends with both devices holding the same notes.
-import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import {
@@ -36,7 +35,7 @@ import {
 } from '../../src/core/sync/engine'
 import { startNodeRelay, type NodeRelay, type NodeRelayOptions } from '../../relay/src/node/server'
 import { createVault, enrolled, type RelayHost, retireVault, type TestVault } from '../relay/client'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
+import { openSqliteAdapter, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 import { windowsOn } from '../support/note-windows'
 import { RelayTransport, type RelayTransportOptions } from '../support/sync-relay'
 import { tempDir } from '../support/temp-dirs'
@@ -85,9 +84,7 @@ async function device(
   token: string,
   options: DeviceOptions = {},
 ) {
-  const storage: SqliteAdapter = openSqliteAdapter(
-    join(tempDir(`devot-sync-${name}-`), 'db.sqlite'),
-  )
+  const storage: SqliteAdapter = openSqliteAdapter(tempSqlitePath(`devot-sync-${name}-`))
   cleanups.push(() => storage.close())
   const clock = createClock(name)
   const newId = createIdGenerator()

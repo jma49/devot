@@ -1,11 +1,9 @@
 // A page of the note list, list rows by ID and bodies by ID: each one read, the same in the
 // SQLite adapter (the Rust store's statements) and the UI tests' memory storage.
-import { join } from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { NoteRecord, StorageAdapter, TagRecord } from '../../src/core'
 import { restoreLocalStorage, useMemoryLocalStorage } from '../support/local-storage'
-import { openSqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 afterAll(restoreLocalStorage)
 
@@ -50,7 +48,7 @@ const tag: TagRecord = {
 }
 
 const adapters: [string, () => Promise<StorageAdapter>][] = [
-  ['SQLite', async () => openSqliteAdapter(join(tempDir('devot-list-reads-'), 'devot.sqlite'))],
+  ['SQLite', async () => tempSqliteAdapter('devot-list-reads-')],
   [
     'memory',
     async () => {

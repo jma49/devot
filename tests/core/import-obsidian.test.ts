@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   createBookService,
   createClock,
@@ -14,13 +14,10 @@ import {
   prepareImportFile,
   type ImportScan,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 import { filesUnder } from '../support/files-under'
 
 const fixture = join(__dirname, 'fixtures', 'obsidian-vault')
-const opened: SqliteAdapter[] = []
-afterEach(() => opened.splice(0).forEach((db) => db.close()))
 
 async function run(
   files?: Record<string, string>,
@@ -29,8 +26,7 @@ async function run(
   conventions?: boolean,
   scanOverrides: Partial<ImportScan> = {},
 ) {
-  const db = openSqliteAdapter(join(tempDir('devot-obsidian-'), 'db.sqlite'))
-  opened.push(db)
+  const db = tempSqliteAdapter('devot-obsidian-')
   const paths = files ? Object.keys(files) : filesUnder(fixture).filter((p) => !p.startsWith('.'))
   const newId = createIdGenerator()
   const clock = createClock('test')

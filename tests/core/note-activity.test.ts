@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import {
@@ -21,15 +20,13 @@ import {
   type StorageAdapter,
 } from '../../src/core'
 import { restoreLocalStorage, useMemoryLocalStorage } from '../support/local-storage'
-import { ACTIVITY_SQL, openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
+import { ACTIVITY_SQL, type SqliteAdapter, tempSqliteAdapter } from '../support/sqlite-adapter'
 import { watchSweeps } from '../support/sweeps'
-import { tempDir } from '../support/temp-dirs'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const UTC: OffsetAt = () => 0
 
-const open: SqliteAdapter[] = []
 // A Wednesday noon UTC; the injected clock, with timers faked to follow it.
 const NOW = Date.UTC(2026, 9, 7, 12)
 let time = NOW
@@ -42,7 +39,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   restoreLocalStorage()
-  open.splice(0).forEach((a) => a.close())
 })
 
 async function advance(ms: number) {
@@ -54,8 +50,7 @@ async function advance(ms: number) {
 }
 
 function sqlite() {
-  const storage = openSqliteAdapter(join(tempDir('devot-strip-'), 'db'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-strip-')
   return storage
 }
 

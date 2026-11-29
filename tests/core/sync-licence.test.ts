@@ -1,17 +1,15 @@
 // Without a licence Rust refuses to connect (E_LICENCE_REQUIRED, or E_LICENCE_UNREADABLE when the keychain kept it back): the engine stops and says so
 // instead of trying again, until it is started again.
-import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createClock, createIdGenerator } from '../../src/core'
 import { createSyncEngine } from '../../src/core/sync/engine'
 import { pushOneByOne, type SyncTransport } from '../../src/core/sync/transport'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { type SqliteAdapter, tempSqliteAdapter } from '../support/sqlite-adapter'
 
 let storage: SqliteAdapter
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-  storage = openSqliteAdapter(join(tempDir('devot-sync-licence-'), 'db.sqlite'))
+  storage = tempSqliteAdapter('devot-sync-licence-')
 })
 afterEach(() => {
   vi.useRealTimers()

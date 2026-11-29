@@ -1,9 +1,7 @@
-import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { DAY_MS, formatHlc, loadActivity, type NoteRecord, type OffsetAt } from '../../src/core'
 import { expectWithinBudget } from '../support/budget'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { openSqliteAdapter, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 
 const NOTES = 10_000
 const VERSIONS = 4
@@ -25,7 +23,7 @@ let storage: SqliteAdapter
 const SETUP_TIMEOUT_MS = 120_000
 
 beforeAll(() => {
-  storage = openSqliteAdapter(join(tempDir('devot-bench-'), 'devot.sqlite'))
+  storage = openSqliteAdapter(tempSqlitePath('devot-bench-'))
   const rand = random(7)
   const state = new Uint8Array(STATE_BYTES).map(() => Math.floor(rand() * 256))
   const insert = storage.db.transaction(() => {

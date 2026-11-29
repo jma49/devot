@@ -1,7 +1,6 @@
 // AiStorage made of the plain adapter's calls (aiStorageOver, for the app's
 // storage) answers as an outside writer's SQL does, on the same database.
-import { join } from 'node:path'
-import { afterEach, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import {
   aiStorageOver,
   createBookService,
@@ -12,15 +11,10 @@ import {
   parseSearch,
   resolveSearch,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 it('answers every AI query as the SQL does', async () => {
-  const storage = openSqliteAdapter(join(tempDir('devot-ai-storage-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-ai-storage-')
   const clock = createClock('mac1')
   const newId = createIdGenerator()
   const books = createBookService({ storage, clock, newId })
@@ -69,8 +63,7 @@ it('answers every AI query as the SQL does', async () => {
 })
 
 it('cuts results to the limit even when the adapter ignores it', async () => {
-  const storage = openSqliteAdapter(join(tempDir('devot-ai-storage-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-ai-storage-')
   const clock = createClock('mac1')
   const newId = createIdGenerator()
   const books = createBookService({ storage, clock, newId })

@@ -1,5 +1,4 @@
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import {
   BODY,
@@ -10,20 +9,15 @@ import {
   noteUri,
   UUID_V7,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { openTempSqlite, tempSqlitePath } from '../support/sqlite-adapter'
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13])
 const FILE_A = '0192a6f0-0000-7000-8000-00000000f001'
 const FILE_B = '0192a6f0-0000-7000-8000-00000000f002'
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
-
 function services() {
-  const path = join(tempDir('devot-extract-'), 'devot.sqlite')
-  const storage = openSqliteAdapter(path)
-  open.push(storage)
+  const path = tempSqlitePath('devot-extract-')
+  const storage = openTempSqlite(path)
   const clock = createClock('mac1')
   const newId = createIdGenerator()
   return {

@@ -1,7 +1,6 @@
 // Attachments sync as records (docs/adr/0003-sync-attachments-as-records.md): two devices on the
 // Node relay, each running the core's services and the sync engine on its own better-sqlite3
 // database, as the app does with Rust's storage and transport.
-import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createClock, createIdGenerator, createNoteService, type NoteService } from '../../src/core'
 import { createSyncEngine, type SyncEngineOptions } from '../../src/core/sync/engine'
@@ -9,7 +8,7 @@ import type { QuotaCaps } from '../../src/core/sync/protocol'
 import { decodeRecord, encodeRecord, tombstoneFile } from '../../src/core/sync/records'
 import { startNodeRelay, type NodeRelay } from '../../relay/src/node/server'
 import { createVault, enrolled, type RelayHost } from '../relay/client'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
+import { openSqliteAdapter, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 import { RelayTransport, type RelayTransportOptions } from '../support/sync-relay'
 import { tempDir } from '../support/temp-dirs'
 
@@ -69,9 +68,7 @@ async function device(
   token: string,
   options: DeviceOptions = {},
 ) {
-  const storage: SqliteAdapter = openSqliteAdapter(
-    join(tempDir(`devot-sync-files-${name}-`), 'db.sqlite'),
-  )
+  const storage: SqliteAdapter = openSqliteAdapter(tempSqlitePath(`devot-sync-files-${name}-`))
   cleanups.push(() => storage.close())
   // These cases check what a full share refuses in turn, so pending records go out in ID order
   // here instead of the random order a device uses (#639).

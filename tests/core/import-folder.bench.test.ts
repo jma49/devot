@@ -1,7 +1,6 @@
 // Markdown folder import on SQLite: a vault of nested folders with wiki-style links and images,
 // imported whole. The docs set no budget for import; the budgets are baselines measured on a
 // Linux runner with room for a busy machine, and the growth checks need no machine speed.
-import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import {
   createBookService,
@@ -16,8 +15,7 @@ import {
 } from '../../src/core'
 import { expectWithinBudget } from '../support/budget'
 import { cpuMs, expectLinearGrowth, fourfoldGrowth, fourfoldGrowthAsync } from '../support/growth'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { openSqliteAdapter, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 
 const TIMEOUT_MS = 180_000
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 1])
@@ -27,7 +25,7 @@ const open: SqliteAdapter[] = []
 afterAll(() => open.splice(0).forEach((a) => a.close()))
 
 function services() {
-  const storage = openSqliteAdapter(join(tempDir('devot-import-bench-'), 'devot.sqlite'))
+  const storage = openSqliteAdapter(tempSqlitePath('devot-import-bench-'))
   open.push(storage)
   const clock = createClock('mac1')
   const newId = createIdGenerator()

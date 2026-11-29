@@ -1,5 +1,4 @@
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   attachmentMarkdown,
   checkUpload,
@@ -13,19 +12,14 @@ import {
   newFileCopies,
   replaceFileLinks,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13])
 const bytes = (text: string) => new TextEncoder().encode(text)
 const FILE_ID = '0192a6f0-0000-7000-8000-00000000f001'
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
-
 function setup() {
-  const storage = openSqliteAdapter(join(tempDir('devot-files-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-files-')
   const notes = createNoteService({
     storage,
     clock: createClock('mac1'),

@@ -15,7 +15,7 @@ import {
 } from '../../src/core'
 import { filesUnder } from '../support/files-under'
 import { folderHost, MANIFEST, type FolderHost } from '../support/mirror-host'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 import { tempDir } from '../support/temp-dirs'
 
 // How much one pass of the mirror does: an edit plans only what changed and hashes the note once,
@@ -35,11 +35,9 @@ vi.mock('../../src/core/sha256', async (original) => {
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 1])
 
-const open: SqliteAdapter[] = []
 const runners: MirrorRunner[] = []
 afterEach(() => {
   runners.splice(0).forEach((r) => r.stop())
-  open.splice(0).forEach((a) => a.close())
 })
 
 interface Calls {
@@ -81,8 +79,7 @@ function counted(host: FolderHost): { host: MirrorHost; calls: Calls } {
  * notes), `reference` told of every write without its notes, so each of its passes plans every note.
  */
 function twins() {
-  const sqlite = openSqliteAdapter(join(tempDir('devot-mirror-pass-db-'), 'db.sqlite'))
-  open.push(sqlite)
+  const sqlite = tempSqliteAdapter('devot-mirror-pass-db-')
   const clock = createClock('mac1')
   const newId = createIdGenerator()
   const made: MirrorRunner[] = []

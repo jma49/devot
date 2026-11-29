@@ -1,19 +1,21 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import Database from 'better-sqlite3'
 import { join } from 'node:path'
-import { afterEach, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import { createClock, createIdGenerator, createNoteService, MERGE } from '../../src/core'
-import { openSqliteAdapter, SYNC_SQL, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import {
+  openTempSqlite,
+  type SqliteAdapter,
+  SYNC_SQL,
+  tempSqliteAdapter,
+  tempSqlitePath,
+} from '../support/sqlite-adapter'
 
-const open: SqliteAdapter[] = []
 const pendingIds = async (storage: SqliteAdapter) =>
   (await storage.syncPending('', 10)).map((row) => row.id)
-afterEach(() => open.splice(0).forEach((a) => a.close()))
 
 function sqlite() {
-  const storage = openSqliteAdapter(join(tempDir('devot-sync-store-'), 'db.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-sync-store-')
   return storage
 }
 
@@ -106,7 +108,7 @@ it('keys the records of a library from before schema v28 for upload, each at ran
     .filter((f) => /^\d{4}_.+\.sql$/.test(f))
     .sort()
     .map((f) => readFileSync(join(dir, f), 'utf8'))
-  const path = join(tempDir('devot-sync-store-v27-'), 'db.sqlite')
+  const path = tempSqlitePath('devot-sync-store-v27-')
   const db = new Database(path)
   db.function('devot_fold', { deterministic: true }, (text) => text)
   migrations.slice(0, 27).forEach((sql, i) => {
@@ -120,8 +122,7 @@ it('keys the records of a library from before schema v28 for upload, each at ran
   const insert = db.prepare(`INSERT INTO sync_records (id, kind) VALUES (?, 'book')`)
   for (const id of ids) insert.run(id)
   db.close()
-  const storage = openSqliteAdapter(path)
-  open.push(storage)
+  const storage = openTempSqlite(path)
   const pending = await storage.syncPending('', 100)
   expect(pending.map((p) => p.id).sort()).toEqual(ids)
   for (const p of pending) expect(p.uploadKey).toMatch(new RegExp(`^[0-9a-f]{16}${p.id}$`))

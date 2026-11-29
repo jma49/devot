@@ -1,4 +1,3 @@
-import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   countMatches,
@@ -13,15 +12,12 @@ import {
   type SavedSearchRecord,
 } from '../../src/core'
 import { createSyncEngine } from '../../src/core/sync/engine'
-import { openSqliteAdapter, SCHEMA_VERSION, type SqliteAdapter } from '../support/sqlite-adapter'
+import { openTempSqlite, SCHEMA_VERSION, tempSqlitePath } from '../support/sqlite-adapter'
 import { FakeTransport, FakeVault } from '../support/sync-fake'
-import { tempDir } from '../support/temp-dirs'
 
-const open: SqliteAdapter[] = []
 const engines: { stop(): Promise<void> }[] = []
 afterEach(async () => {
   for (const engine of engines.splice(0)) await engine.stop()
-  open.splice(0).forEach((a) => a.close())
 })
 
 /** `setup` with a sync engine on the same storage, through a vault shared with other devices. */
@@ -44,9 +40,8 @@ function syncing(vault: FakeVault, node: string) {
   return { ...device, engine }
 }
 
-function setup(node = 'mac1', path = join(tempDir('devot-saved-searches-'), 'devot.sqlite')) {
-  const storage = openSqliteAdapter(path)
-  open.push(storage)
+function setup(node = 'mac1', path = tempSqlitePath('devot-saved-searches-')) {
+  const storage = openTempSqlite(path)
   const clock = createClock(node)
   const newId = createIdGenerator()
   return {
@@ -100,7 +95,6 @@ describe('saved searches on SQLite', () => {
     const first = setup()
     await first.searches.create('Pinned', 'pinned:true')
     first.storage.close()
-    open.splice(open.indexOf(first.storage), 1)
     const again = setup('mac1', first.path)
     expect(names(await again.searches.list())).toEqual(['Pinned'])
     expect(again.storage.schemaVersion()).toBe(SCHEMA_VERSION)

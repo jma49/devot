@@ -1,17 +1,11 @@
 // Opening a note gives the replica the whole state once; later outside changes reach it as only what it lacks (open with its state vector).
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { BODY, createClock, createIdGenerator, createNoteService } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
+import { openTempSqlite, tempSqlitePath } from '../support/sqlite-adapter'
 
 function processOn(path: string, node: string) {
-  const storage = openSqliteAdapter(path)
-  open.push(storage)
+  const storage = openTempSqlite(path)
   return createNoteService({
     storage,
     clock: createClock(node),
@@ -22,7 +16,7 @@ function processOn(path: string, node: string) {
 
 describe('an editor replica', () => {
   it('takes in another process’s change as only what it lacks', async () => {
-    const path = join(tempDir('devot-replica-'), 'devot.sqlite')
+    const path = tempSqlitePath('devot-replica-')
     const app = processOn(path, 'a1')
     const other = processOn(path, 'b1')
     const line = 'A long note, typed over many sessions, with more words than most.\n'

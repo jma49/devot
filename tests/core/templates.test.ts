@@ -1,6 +1,5 @@
 // Templates are ordinary notes in a reserved notebook with the same ID on every device; they
 // stay out of the library and AI tools.
-import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import {
@@ -20,22 +19,18 @@ import {
   type OffsetAt,
 } from '../../src/core'
 import { starterTemplates } from '../../src/renderer/src/starterTemplates'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { openTempSqlite, tempSqlitePath } from '../support/sqlite-adapter'
 
-const open: SqliteAdapter[] = []
 const services: NoteService[] = []
 afterEach(async () => {
   // Saves still waiting would land on a closed database.
   for (const notes of services.splice(0)) await notes.flush()
-  open.splice(0).forEach((a) => a.close())
 })
 
-const freshPath = () => join(tempDir('devot-templates-'), 'devot.sqlite')
+const freshPath = () => tempSqlitePath('devot-templates-')
 
 function device(path: string, node = 'mac1') {
-  const storage = openSqliteAdapter(path)
-  open.push(storage)
+  const storage = openTempSqlite(path)
   const clock = createClock(node)
   const newId = createIdGenerator()
   const notes = createNoteService({ storage, clock, newId, saveDelayMs: 5 })
@@ -236,8 +231,7 @@ describe('AI tools (an outside writer) never see templates', () => {
     await d.storage.putBook({ ...row, aiAccess: true, aiAccessHlc: d.clock.tick() })
     await d.notes.flush()
 
-    const mcp = openSqliteAdapter(path, { migrate: false })
-    open.push(mcp)
+    const mcp = openTempSqlite(path, { migrate: false })
     const ai = createAiService({
       storage: mcp,
       clock: createClock('mcptest'),
@@ -320,7 +314,6 @@ describe('a note from a template', () => {
     const tpl = await template(d, 'T', 'Body')
     d.storage.close()
     await expect(d.templates.draft(tpl, CLOCK)).rejects.toThrow(/not open/)
-    open.splice(open.indexOf(d.storage), 1)
     services.splice(services.indexOf(d.notes), 1)
   })
 
@@ -440,8 +433,7 @@ describe('applying a template to a note', () => {
   })
 
   it('fills the note even when another note in memory cannot be saved', async () => {
-    const storage = openSqliteAdapter(freshPath())
-    open.push(storage)
+    const storage = openTempSqlite(freshPath())
     const clock = createClock('mac1')
     const newId = createIdGenerator()
     const failing = new Set<string>()

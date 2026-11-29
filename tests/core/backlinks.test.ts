@@ -1,4 +1,3 @@
-import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import {
@@ -18,18 +17,14 @@ import {
   type StorageAdapter,
 } from '../../src/core'
 import { restoreLocalStorage, useMemoryLocalStorage } from '../support/local-storage'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
-const open: SqliteAdapter[] = []
 afterEach(() => {
-  open.splice(0).forEach((a) => a.close())
   restoreLocalStorage()
 })
 
 function sqlite() {
-  const storage = openSqliteAdapter(join(tempDir('devot-backlinks-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-backlinks-')
   return storage
 }
 

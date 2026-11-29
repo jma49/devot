@@ -3,18 +3,17 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import Database from 'better-sqlite3'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { NoteRecord } from '../../src/core'
-import { CATCH_UP_SQL, openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import {
+  CATCH_UP_SQL,
+  openTempSqlite,
+  type SqliteAdapter,
+  tempSqlitePath,
+} from '../support/sqlite-adapter'
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
-
-function sqlite(path = join(tempDir('devot-search-catch-up-'), 'devot.sqlite')) {
-  const storage = openSqliteAdapter(path)
-  open.push(storage)
-  return storage
+function sqlite(path = tempSqlitePath('devot-search-catch-up-')) {
+  return openTempSqlite(path)
 }
 
 function note(id: string, title: string, bodyMd: string, bodyVersion = 0): NoteRecord {
@@ -53,7 +52,7 @@ const found = async (s: SqliteAdapter, term: string) =>
 
 describe('the search index', () => {
   it('upgrades v31 notes and stale rows without retaining deleted or old terms', async () => {
-    const path = join(tempDir('devot-search-upgrade-'), 'devot.sqlite')
+    const path = tempSqlitePath('devot-search-upgrade-')
     const legacy = new Database(path)
     try {
       for (const file of readdirSync('src-tauri/migrations')
@@ -141,7 +140,7 @@ describe('the search index', () => {
   })
 
   it('loses the text it held for a purged note, from the file too, after later edits', async () => {
-    const path = join(tempDir('devot-search-catch-up-'), 'devot.sqlite')
+    const path = tempSqlitePath('devot-search-catch-up-')
     const s = sqlite(path)
     const indexed = 'Qxjzvwkpfyb '.repeat(400)
     const edited = 'Mbvtrqzhwkd '.repeat(400)
@@ -163,7 +162,6 @@ describe('the search index', () => {
     }
     s.db.pragma('wal_checkpoint(TRUNCATE)')
     s.close()
-    open.splice(0)
     const bytes = readFileSync(path)
     for (const word of ['Qxjzvwkpfyb', 'Mbvtrqzhwkd']) {
       expect(bytes.includes(word)).toBe(false)

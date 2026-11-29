@@ -1,7 +1,6 @@
 // Appending text under a heading (issue #477), on real SQLite: the section rule, the separator rule, a missing heading refused,
 // and the note service's edit as one Yjs update the editor applies as one undo step, with the text before kept as a version.
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import {
   appendedBody,
@@ -14,8 +13,7 @@ import {
   headingKeyOf,
   TEMPLATES_BOOK_ID,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 const NOTE = '# Day\n\n## Log\n- one\n\n### Detail\n- deep\n\n## Next\n- later\n'
 
@@ -144,12 +142,8 @@ describe('a note named by title', () => {
   })
 })
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
-
 function service() {
-  const storage = openSqliteAdapter(join(tempDir('devot-append-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-append-')
   const notes = createNoteService({
     storage,
     clock: createClock('mac1'),

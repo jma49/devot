@@ -4,7 +4,7 @@
 // without AI queries of its own, as the app's is, and answers its JSON.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   createAiService,
   createBookService,
@@ -22,8 +22,7 @@ import {
   type StorageAdapter,
 } from '../../src/core'
 
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { type SqliteAdapter, tempSqliteAdapter } from '../support/sqlite-adapter'
 
 const HTTP_WRITER = newWriter('http', '', 'mac1api')
 
@@ -40,9 +39,6 @@ const CASES = JSON.parse(
   readFileSync(join(__dirname, '../support/http-api-calls.json'), 'utf8'),
 ) as ContractCase[]
 
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
-
 /** The app's storage has none of AiStorage's own queries. */
 function plain(adapter: SqliteAdapter): StorageAdapter {
   const {
@@ -56,8 +52,7 @@ function plain(adapter: SqliteAdapter): StorageAdapter {
 }
 
 async function world() {
-  const adapter = openSqliteAdapter(join(tempDir('devot-http-api-'), 'devot.sqlite'))
-  open.push(adapter)
+  const adapter = tempSqliteAdapter('devot-http-api-')
   const clock = createClock('mac1')
   const newId = createIdGenerator()
   const books = createBookService({ storage: adapter, clock, newId })

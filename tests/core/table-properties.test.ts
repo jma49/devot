@@ -1,18 +1,12 @@
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createClock, createIdGenerator, createNoteService } from '../../src/core'
 import { readProperties, withProperty } from '../../src/core/properties'
 import { MAX_BODY_BYTES } from '../../src/core/noteLimits'
 import { MAX_HEAD_CHARS } from '../../src/core/storage'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
-
-const open: SqliteAdapter[] = []
-afterEach(() => open.splice(0).forEach((a) => a.close()))
+import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 function setup() {
-  const storage = openSqliteAdapter(join(tempDir('devot-table-properties-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-table-properties-')
   const newId = createIdGenerator()
   const service = () =>
     createNoteService({ storage, clock: createClock('mac1'), newId, saveDelayMs: 5 })

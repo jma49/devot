@@ -1,6 +1,5 @@
 // What a note service keeps of big notes it holds in memory beyond their Yjs documents: a note in
 // memory is read from its document, so nothing of its body should be kept a second time.
-import { join } from 'node:path'
 import { setFlagsFromString } from 'node:v8'
 import { runInNewContext } from 'node:vm'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -12,8 +11,7 @@ import {
   createNoteService,
   type NoteService,
 } from '../../src/core'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { openSqliteAdapter, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 
 const MB = 1024 * 1024
 const SIZES_MB = [1, 2, 3, 5]
@@ -92,7 +90,7 @@ describe('big notes in memory', () => {
   it(
     'keeps no more than their Yjs documents',
     async () => {
-      const path = join(tempDir('devot-memory-bench-'), 'devot.sqlite')
+      const path = tempSqlitePath('devot-memory-bench-')
       const writer = service(path)
       const ids: string[] = []
       let bodyBytes = 0

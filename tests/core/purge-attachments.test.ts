@@ -2,7 +2,6 @@
 // Markdown, Paste as Plain Text, an outside writer, a restored version, older duplicates and templates):
 // purging keeps what any note still shows.
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   createBookService,
@@ -17,28 +16,24 @@ import {
 import { restoreLocalStorage, useMemoryLocalStorage } from '../support/local-storage'
 import {
   HAND_OVER_FILES_SQL,
-  openSqliteAdapter,
   type SqliteAdapter,
+  tempSqliteAdapter,
 } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 9])
 const F = '0192a6f0-0000-7000-8000-00000000f001'
 const G = '0192a6f0-0000-7000-8000-00000000f002'
 const H = '0192a6f0-0000-7000-8000-00000000f003'
 
-const open: SqliteAdapter[] = []
 const services: NoteService[] = []
 afterEach(async () => {
   // Saves still waiting would land on a closed database.
   for (const notes of services.splice(0)) await notes.flush()
-  open.splice(0).forEach((a) => a.close())
   restoreLocalStorage()
 })
 
 function sqlite() {
-  const storage = openSqliteAdapter(join(tempDir('devot-purge-files-'), 'devot.sqlite'))
-  open.push(storage)
+  const storage = tempSqliteAdapter('devot-purge-files-')
   return storage
 }
 
@@ -96,7 +91,6 @@ describe('purging a note', () => {
     await purge(s.notes, id)
     await s.notes.flush()
     const path = s.storage.db.name
-    open.splice(open.indexOf(s.storage), 1)
     s.storage.close()
     const file = readFileSync(path)
     expect(file.includes(Buffer.from(marker))).toBe(false)
