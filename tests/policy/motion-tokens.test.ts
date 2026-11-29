@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { isColorChecked } from '../support/policy-patterns'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 
 // Motion comes from `--motion-*` tokens, never literals; Reduce Motion turns every scale off (pop-ups only fade).
 const UI_ROOT = 'src/renderer/src'

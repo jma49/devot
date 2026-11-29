@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 
 // Rust writes every file outside its databases through one writer (src-tauri/src/atomic_file.rs):
 // a new temp file of random name, never opened over an existing one. A file written by path

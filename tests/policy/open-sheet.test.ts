@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 
 // A closing dialog leaves an open copy fading in the page (dialogMotion.ts); a query for open dialogs
 // that counts it drops shortcuts and keys until the copy goes. `sheetOpen` leaves copies out.

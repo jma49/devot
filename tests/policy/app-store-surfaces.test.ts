@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { en } from '../../src/renderer/src/i18n/en'
 import { enPhone } from '../../src/renderer/src/i18n/phone'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 import { PRICE } from '../support/price'
 
 // An App Store build shows no way to pay outside the App Store and no price but StoreKit's

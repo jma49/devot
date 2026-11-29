@@ -740,7 +740,7 @@
   "tests/support/budget-report.test.ts": 3,
   "tests/support/budget.test.ts": 169,
   "tests/support/ciede2000.test.ts": 4,
-  "tests/support/git-files.test.ts": 125,
+  "tests/scripts/git-files.test.ts": 125,
   "tests/support/growth.test.ts": 405,
   "tests/support/icns.test.ts": 5,
   "tests/support/png.test.ts": 5,

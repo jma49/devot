@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 import { RAW_TIME_ASSERTION } from '../support/policy-patterns'
 
 // Several checkouts often run their suites on one machine at once; a time limit checked by hand fails

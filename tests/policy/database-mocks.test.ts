@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 import { DATABASE_MOCK } from '../support/policy-patterns'
 
 // Tests run against a real SQLite file (better-sqlite3 on a temporary folder): a mocked database

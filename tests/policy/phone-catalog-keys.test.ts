@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { messages } from '../../src/renderer/src/i18n/en/phone'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 
 const GENERATED = 'src-tauri/apple/DevotScreens/Sources/DevotScreens/Generated/Strings.swift'
 

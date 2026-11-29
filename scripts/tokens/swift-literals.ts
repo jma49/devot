@@ -1,9 +1,9 @@
 // Fails when Swift code outside a Generated/ folder spells a colour instead of taking it from
 // Tokens.swift (`pnpm lint` runs it).
-import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { listFiles } from '../git-files.ts'
 
 const LITERAL = /\bUIColor\((red|white):|\bColor\((red|white|hex)\b|#colorLiteral\(/
 
@@ -18,12 +18,7 @@ export function colourLiterals(path: string, text: string): string[] {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = join(import.meta.dirname, '../..')
-  const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '--', '*.swift'], {
-    cwd: root,
-    encoding: 'utf8',
-  })
-    .split('\n')
-    .filter(Boolean)
+  const files = listFiles(root, '*.swift')
   const found = files.flatMap((file) =>
     colourLiterals(file, readFileSync(join(root, file), 'utf8')),
   )
