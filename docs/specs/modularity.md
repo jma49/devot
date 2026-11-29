@@ -33,6 +33,7 @@ Historical helpers, duplicate validators and one-off wrappers are migrated to th
 - Log and error codes a window hands back to Rust: `logs::is_error_code` and `logs::is_error_or_warn_code`, never a local length and character check.
 - Shortcut key names in Rust: `keyboard_shortcuts::known_key`; the Format menu adds Escape on top.
 - Rust guards for these: `tests/policy/rust-primitives.test.ts`.
+- GitHub REST calls from workflow scripts: `scripts/ci/github.ts` (`github`, `githubFetch`, `repoPath`, `runJobs`).
 
 Keep a separate implementation only when an explicit runtime or deployment boundary requires it, and enforce that boundary with a test.
 For example, `src/core/sync/protocol.ts` and `share/src/envelope.ts` import nothing so Node's native type-stripping and the standalone share viewer page can run them directly (`tests/policy/relay-boundary.test.ts`, `tests/policy/architecture-gates.test.ts`).

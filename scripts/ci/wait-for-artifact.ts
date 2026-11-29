@@ -1,5 +1,6 @@
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { github } from './github.ts'
 
 // CI helper: waits until this run has the artifact another job uploads, so a job can start with
 // that job (and boot its simulator meanwhile) instead of after it: a job that `needs` another
@@ -43,17 +44,7 @@ export async function waitFor(
   }
 }
 
-async function api<T>(path: string): Promise<T> {
-  const response = await fetch(`https://api.github.com${path}`, {
-    headers: {
-      accept: 'application/vnd.github+json',
-      authorization: `Bearer ${process.env['GITHUB_TOKEN'] ?? ''}`,
-      'x-github-api-version': '2022-11-28',
-    },
-  })
-  if (!response.ok) throw new Error(`E_WAIT_ARTIFACT_API status=${response.status} path=${path}`)
-  return (await response.json()) as T
-}
+const api = <T>(path: string) => github<T>(path, 'E_WAIT_ARTIFACT_API')
 
 /** An error's code or name, never its text: a failed request's message can hold the URL. */
 function code(error: unknown): string {

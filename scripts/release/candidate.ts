@@ -1,5 +1,6 @@
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { github, repoPath } from '../ci/github.ts'
 
 // Release helper for the verify job of .github/workflows/release.yml: prints the id of the Release
 // run that built the candidate app on the tagged commit when its release pull request reached main,
@@ -16,20 +17,7 @@ export function candidateRun(
   )?.id
 }
 
-async function api<T>(path: string) {
-  const response = await fetch(
-    `https://api.github.com/repos/${process.env['GITHUB_REPOSITORY']}${path}`,
-    {
-      headers: {
-        accept: 'application/vnd.github+json',
-        authorization: `Bearer ${process.env['GH_TOKEN'] ?? ''}`,
-        'x-github-api-version': '2022-11-28',
-      },
-    },
-  )
-  if (!response.ok) throw new Error(`E_RELEASE_CANDIDATE_API status=${response.status}`)
-  return (await response.json()) as T
-}
+const api = <T>(path: string) => github<T>(repoPath(path), 'E_RELEASE_CANDIDATE_API')
 
 async function main(sha: string, needed: readonly string[]) {
   const { workflow_runs } = await api<{ workflow_runs: { id: number }[] }>(
