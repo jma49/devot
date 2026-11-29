@@ -7,11 +7,10 @@
 import { invoke } from './ipc'
 import * as Comlink from 'comlink'
 import type { ImportReport, ImportScan, ImportSource } from '../../core'
-import { errorCode } from '../../core/errors'
 import { checkUpload } from '../../core/files'
 import { isSvgName } from '../../core/svg'
 import type { Core } from './core-client'
-import { svgAsPng } from './svgImage'
+import { svgAsPng, svgReadError } from './svgImage'
 import { DEFAULT_CHOICES, type ImportChoices } from './importChoices'
 
 export const IMPORT_SCANNING = 'devot:import-scanning'
@@ -50,9 +49,7 @@ export async function runImport(
       if (isSvgName(path)) {
         const svg = await invoke<string>('import_read_svg', { id: scan.id, path }).catch(
           (error: unknown) => {
-            const code = errorCode(error)
-            // Text that is not UTF-8 is an SVG that cannot be read; size and path codes say more as they are.
-            throw new Error(code === 'E_IMPORT_NOT_UTF8' ? 'E_IMAGE_SVG_UNREADABLE' : code)
+            throw svgReadError(error)
           },
         )
         const png = await svgAsPng(path.slice(path.lastIndexOf('/') + 1), svg)

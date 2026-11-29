@@ -45,6 +45,16 @@ describe('svgOwnSize', () => {
     expect(svgOwnSize({ width: '2.5e-1in', height: '1em' })).toEqual({ width: 24, height: 150 })
   })
 
+  it('takes the fallback for a side the viewBox would make overflow', () => {
+    expect(svgOwnSize({ width: '1e308', viewBox: '0 0 1 2' })).toEqual({
+      width: 1e308,
+      height: 150,
+    })
+    expect(svgRasterSize(svgOwnSize({ width: '1e308', viewBox: '0 0 1 2' })).width).toBe(
+      SVG_MAX_SIDE,
+    )
+  })
+
   it('takes the fallback only for a side it does not state', () => {
     expect(svgOwnSize({ width: '500' })).toEqual({ width: 500, height: 150 })
     expect(svgOwnSize({ height: '40' })).toEqual({ width: 300, height: 40 })

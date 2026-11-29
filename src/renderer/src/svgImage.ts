@@ -1,5 +1,6 @@
 // The one place an SVG becomes an attachment: drawn as an image (never inserted in the page),
 // so its scripts do not run and nothing outside it loads, then stored as a PNG (src/core/svg.ts).
+import { errorCode } from '../../core/errors'
 import { svgOwnSize, svgPngName, svgRasterSize } from '../../core/svg'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -57,4 +58,10 @@ export async function svgAsPng(
   text: string,
 ): Promise<{ name: string; data: Uint8Array }> {
   return { name: svgPngName(name), data: await rasterizeSvg(text) }
+}
+
+/** The code an SVG's failed read is reported by: text that is not UTF-8 is an SVG that cannot be read; size and path codes say more as they are. */
+export function svgReadError(error: unknown): Error {
+  const code = errorCode(error)
+  return new Error(code === 'E_IMPORT_NOT_UTF8' ? UNREADABLE : code)
 }

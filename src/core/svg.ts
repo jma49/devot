@@ -54,8 +54,12 @@ export function svgOwnSize(attributes: SvgSizeAttributes): PixelSize {
   const height = length(attributes.height)
   const box = viewBoxSize(attributes.viewBox)
   if (width && height) return { width, height }
-  if (box && width) return { width, height: (width * box.height) / box.width }
-  if (box && height) return { width: (height * box.width) / box.height, height }
+  // A side derived from the viewBox's shape can overflow; the fallback then stands in for it.
+  const derived = (side: number) => (Number.isFinite(side) && side > 0 ? side : null)
+  if (box && width)
+    return { width, height: derived((width * box.height) / box.width) ?? SVG_FALLBACK_SIZE.height }
+  if (box && height)
+    return { width: derived((height * box.width) / box.height) ?? SVG_FALLBACK_SIZE.width, height }
   if (box) return box
   return { width: width ?? SVG_FALLBACK_SIZE.width, height: height ?? SVG_FALLBACK_SIZE.height }
 }

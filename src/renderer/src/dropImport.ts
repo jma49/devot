@@ -1,7 +1,7 @@
 import type { ImportScan, ImportSource } from '../../core'
 import { checkUpload, MAX_FILE_BYTES, type FileMeta } from '../../core/files'
 import { isSvgName } from '../../core/svg'
-import { svgAsPng } from './svgImage'
+import { svgAsPng, svgReadError } from './svgImage'
 
 let nextId = -1
 export const importableName = (name: string) => /\.(md|markdown|html?|htm)$/i.test(name)
@@ -78,7 +78,12 @@ export function droppedSource(
         const clean = [...file.name].filter((c) => !/\p{Cc}/u.test(c))
         const name = clean.slice(0, 200).join('') || 'image'
         const svg = isSvgName(file.name)
-          ? await svgAsPng(clean.join(''), await readDroppedText(file))
+          ? await svgAsPng(
+              clean.join(''),
+              await readDroppedText(file).catch((error: unknown) => {
+                throw svgReadError(error)
+              }),
+            )
           : null
         const meta = { ...ids, name: svg?.name ?? name }
         const bytes = svg?.data ?? new Uint8Array(await file.arrayBuffer())
