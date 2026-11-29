@@ -132,3 +132,25 @@ test('a picker washes one row: the pointer moves the active row instead of addin
     )
   await expect.poll(washed).toBe(1)
 })
+
+test('a row the pointer made active comes back into view when the keyboard stays on it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 240 })
+  await newNote(page)
+  await statusPicker(page).click()
+  const panel = page.locator('.picker-popover:not([data-closing])')
+  await settled(panel)
+  const list = panel.locator('.picker-list')
+  await expect.poll(() => list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+  const last = panel.getByRole('option').last()
+  await last.scrollIntoViewIfNeeded()
+  await last.hover()
+  await expect(last).toHaveAttribute('aria-selected', 'true')
+  await list.evaluate((el) => {
+    el.scrollTop = 0
+  })
+  await expect(last).not.toBeInViewport()
+  await page.keyboard.press('ArrowDown')
+  await expect(last).toBeInViewport({ ratio: 1 })
+})
