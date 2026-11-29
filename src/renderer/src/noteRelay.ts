@@ -7,6 +7,7 @@ import { errorCode } from '../../core/errors'
 import { isMainLabel } from './focus'
 import { invoke } from './ipc'
 import type { WireRelay } from './noteRelayWire'
+import { listenHere } from './windowEvents'
 
 export type { WireRelay } from './noteRelayWire'
 
@@ -47,14 +48,15 @@ export function relayLink(self: string): RelayLink {
         console.warn('W_NOTE_RELAY_SEND_FAILED', message.noteId, errorCode(e)),
       )
     },
-    listen: (handler) =>
-      import('@tauri-apps/api/webviewWindow')
-        .then(({ getCurrentWebviewWindow }) =>
-          getCurrentWebviewWindow().listen<WireRelay>(EVENT, (e) => handler(e.payload)),
-        )
-        .catch(() => {
+    listen: (handler) => {
+      const listening = listenHere<WireRelay>(EVENT, (e) => handler(e.payload))
+      return listening.ready.then(
+        () => listening.stop,
+        () => {
           console.warn('W_NOTE_RELAY_LISTEN_FAILED')
           return () => {}
-        }),
+        },
+      )
+    },
   }
 }

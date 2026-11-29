@@ -4,7 +4,7 @@ import { currentLocale } from '../i18n'
 import { SearchIndexNotice } from '../SearchIndexNotice'
 import { REBUILD_SEARCH_INDEX, rebuildSearchIndex, type RebuildState } from '../searchIndex'
 import { useStable } from '../stable'
-import { listenHere, unlistenLater } from '../windowEvents'
+import { bridgeEvent } from '../windowEvents'
 
 export function useSearchIndex(core: Core | undefined, refresh: (c: Core) => Promise<unknown>) {
   const [indexState, setIndexState] = useState<RebuildState>()
@@ -22,19 +22,10 @@ export function useSearchIndex(core: Core | undefined, refresh: (c: Core) => Pro
     }
   })
   useEffect(() => {
-    const run = () => void rebuildIndex()
-    window.addEventListener(REBUILD_SEARCH_INDEX, run)
-    const unlisten = DEVOT_UI_TEST
-      ? undefined
-      : unlistenLater(
-          listenHere('devot://rebuild-search-index', () =>
-            window.dispatchEvent(new CustomEvent(REBUILD_SEARCH_INDEX)),
-          ),
-        )
-    return () => {
-      window.removeEventListener(REBUILD_SEARCH_INDEX, run)
-      unlisten?.()
-    }
+    return bridgeEvent(
+      { event: 'devot://rebuild-search-index', pageEvent: REBUILD_SEARCH_INDEX, here: true },
+      () => void rebuildIndex(),
+    ).stop
   }, [rebuildIndex])
   useEffect(() => {
     if (indexState?.phase !== 'done') return

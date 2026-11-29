@@ -9,7 +9,7 @@ import {
 import { Icon } from '../icons/Icon'
 import { t } from '../i18n'
 import { ToolTips } from '../ToolTips'
-import { listenHere, unlistenLater } from '../windowEvents'
+import { bridgeEvent, keepListening } from '../windowEvents'
 import { AiSection } from './AiSection'
 import { AppearanceSection } from './AppearanceSection'
 import { EditingSection } from './EditingSection'
@@ -172,35 +172,30 @@ export function SettingsWindow() {
   }, [])
 
   useEffect(() => {
-    const asked = (e: Event) => {
-      const next = (e as CustomEvent).detail
-      if (isPane(next)) latestShow.current(next)
-    }
-    window.addEventListener(SHOW_PANE, asked)
-    const unlisten = DEVOT_UI_TEST
-      ? undefined
-      : unlistenLater(
-          listenHere<unknown>(PANE_EVENT, (e) =>
-            window.dispatchEvent(new CustomEvent(SHOW_PANE, { detail: e.payload })),
-          ),
-          () => console.warn('W_SETTINGS_LISTEN_FAILED'),
-        )
-    return () => {
-      window.removeEventListener(SHOW_PANE, asked)
-      unlisten?.()
-    }
+    return bridgeEvent(
+      {
+        event: PANE_EVENT,
+        pageEvent: SHOW_PANE,
+        here: true,
+        failed: () => console.warn('W_SETTINGS_LISTEN_FAILED'),
+      },
+      (next) => {
+        if (isPane(next)) latestShow.current(next)
+      },
+    ).stop
   }, [])
 
   // A row keeps its solid accent wash while the window has the keyboard; the
   // grey one says the window is behind another.
   useEffect(() => {
     if (DEVOT_UI_TEST) return
-    return unlistenLater(
+    const focus = keepListening(
       import('@tauri-apps/api/window').then(({ getCurrentWindow }) =>
         getCurrentWindow().onFocusChanged(({ payload }) => setFocused(payload)),
       ),
-      () => console.warn('W_SETTINGS_FOCUS_FAILED'),
     )
+    focus.ready.catch(() => console.warn('W_SETTINGS_FOCUS_FAILED'))
+    return focus.stop
   }, [])
 
   const results = searchSettings(query, t)

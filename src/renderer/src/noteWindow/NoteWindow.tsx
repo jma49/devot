@@ -59,7 +59,7 @@ import { STATUS_COMMANDS } from '../statusKeys'
 import { TagEditor } from '../TagEditor'
 import { ToolTips } from '../ToolTips'
 import { textStore } from '../textStore'
-import { unlistenLater } from '../windowEvents'
+import { bridgeEvent } from '../windowEvents'
 import { useEditorSetting } from '../editorSettings'
 import { Inspector, useInspectorTab } from '../outline/Inspector'
 import { lineStore } from '../outline/lineStore'
@@ -85,27 +85,17 @@ function listenAsked(onClose: () => void, onQuit: (round: number) => void): () =
     if (round === undefined) console.warn('W_EXIT_ROUND_MISSING')
     else onQuit(round)
   }
-  const onQuitAsked = (e: Event) => quit((e as CustomEvent<unknown>).detail)
-  window.addEventListener(CLOSE_EVENT, onClose)
-  window.addEventListener(FLUSH_EVENT, onQuitAsked)
-  const unlisten = DEVOT_UI_TEST
-    ? undefined
-    : unlistenLater(
-        Promise.all([
-          import('@tauri-apps/api/event'),
-          import('@tauri-apps/api/webviewWindow'),
-        ]).then(([{ listen }, { getCurrentWebviewWindow }]) =>
-          Promise.all([
-            getCurrentWebviewWindow().listen('devot://note-window-close', onClose),
-            listen<unknown>('devot://flush-before-exit', ({ payload }) => quit(payload)),
-          ]),
-        ),
-        () => console.warn('W_NOTE_WINDOW_LISTEN_FAILED'),
-      )
+  const bridges = [
+    bridgeEvent({ event: 'devot://note-window-close', pageEvent: CLOSE_EVENT, here: true }, () =>
+      onClose(),
+    ),
+    bridgeEvent({ event: 'devot://flush-before-exit', pageEvent: FLUSH_EVENT }, quit),
+  ]
+  Promise.all(bridges.map((bridge) => bridge.ready)).catch(() =>
+    console.warn('W_NOTE_WINDOW_LISTEN_FAILED'),
+  )
   return () => {
-    window.removeEventListener(CLOSE_EVENT, onClose)
-    window.removeEventListener(FLUSH_EVENT, onQuitAsked)
-    unlisten?.()
+    for (const bridge of bridges) bridge.stop()
   }
 }
 

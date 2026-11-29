@@ -6,7 +6,7 @@ import { errorCode } from '../../core/errors'
 import type { Core } from './core-client'
 import { invoke } from './ipc'
 import { createQuitGuard, logNewProblems, type QuitGuard } from './saving'
-import { unlistenLater } from './windowEvents'
+import { bridgeEvent } from './windowEvents'
 
 /** Flushes pending edits; a failed save stays in the core (which retries and reports it), so the caller goes on. */
 export const saveEdits = (core: Core) => core.flush().catch(() => {})
@@ -159,16 +159,8 @@ export const FLUSH_EVENT = 'devot:flush-before-exit'
 
 /** Hears Rust ask this window, and no other, to close. */
 export function listenCloseAsked(onClose: () => void): () => void {
-  window.addEventListener(CLOSE_EVENT, onClose)
-  const unlisten = DEVOT_UI_TEST
-    ? undefined
-    : unlistenLater(
-        import('@tauri-apps/api/webviewWindow').then(({ getCurrentWebviewWindow }) =>
-          getCurrentWebviewWindow().listen('devot://note-window-close', onClose),
-        ),
-      )
-  return () => {
-    window.removeEventListener(CLOSE_EVENT, onClose)
-    unlisten?.()
-  }
+  return bridgeEvent(
+    { event: 'devot://note-window-close', pageEvent: CLOSE_EVENT, here: true },
+    () => onClose(),
+  ).stop
 }

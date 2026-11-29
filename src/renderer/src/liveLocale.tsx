@@ -11,6 +11,7 @@ import {
   t,
   type MessageKey,
 } from './i18n'
+import { bridgeEvent } from './windowEvents'
 
 const TAURI_EVENT = 'devot://app-language-changed'
 const PAGE_EVENT = 'devot:app-language-changed'
@@ -24,18 +25,17 @@ function shownIn(detail: unknown): string | undefined {
 /** Shows the window's language before its first render, then follows each change. */
 export async function startLocale(): Promise<void> {
   await setLocale(resolveLocale(shownLanguages()))
-  window.addEventListener(PAGE_EVENT, (e) => {
-    const shown = shownIn((e as CustomEvent<unknown>).detail)
-    if (shown) setLocale(resolveLocale([shown])).catch(() => console.warn('W_LOCALE_LOAD_FAILED'))
-  })
-  if (DEVOT_UI_TEST) return
-  import('@tauri-apps/api/event')
-    .then(({ listen }) =>
-      listen<unknown>(TAURI_EVENT, (e) =>
-        window.dispatchEvent(new CustomEvent(PAGE_EVENT, { detail: e.payload })),
-      ),
-    )
-    .catch(() => console.warn('W_APP_LANGUAGE_LISTEN_FAILED'))
+  bridgeEvent(
+    {
+      event: TAURI_EVENT,
+      pageEvent: PAGE_EVENT,
+      failed: () => console.warn('W_APP_LANGUAGE_LISTEN_FAILED'),
+    },
+    (detail) => {
+      const shown = shownIn(detail)
+      if (shown) setLocale(resolveLocale([shown])).catch(() => console.warn('W_LOCALE_LOAD_FAILED'))
+    },
+  )
 }
 
 /** The active locale, rendering the caller again when it changes. */

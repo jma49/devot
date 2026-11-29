@@ -6,6 +6,7 @@
 // again as it does for a change another process made (externalChanges.ts).
 import { errorCode } from '../../core/errors'
 import { invoke } from './ipc'
+import { listenHere } from './windowEvents'
 import type { WireStorage } from './storage/wire'
 
 const EVENT = 'devot://lists-changed'
@@ -116,13 +117,16 @@ export function listsLink(self: string): ListsLink {
         console.warn('W_MAIN_WINDOWS_CHANGED_FAILED', errorCode(e)),
       )
     },
-    listen: (handler) =>
-      import('@tauri-apps/api/webviewWindow')
-        .then(({ getCurrentWebviewWindow }) => getCurrentWebviewWindow().listen(EVENT, handler))
-        .catch(() => {
+    listen: (handler) => {
+      const listening = listenHere(EVENT, handler)
+      return listening.ready.then(
+        () => listening.stop,
+        () => {
           console.warn('W_MAIN_WINDOWS_LISTEN_FAILED')
           return () => {}
-        }),
+        },
+      )
+    },
   }
 }
 

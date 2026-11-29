@@ -24,7 +24,7 @@ import { invoke } from './ipc'
 import { licenceEntitlements, startLicence, subscribeLicence } from './licence'
 import { saveEdits } from './saveGuards'
 import type { WirePulled, WireSync, WireSyncLocal, WireTransport } from './storage/syncWire'
-import { unlistenLater } from './windowEvents'
+import { listen } from './windowEvents'
 import { followRustState } from './rustState'
 
 export const SYNC_CHANGED = 'devot:sync-changed'
@@ -602,14 +602,10 @@ export function runSync(core: Core): () => void {
     else gone()
   }
   document.addEventListener('visibilitychange', shown)
-  const unlisten = unlistenLater(
-    import('@tauri-apps/api/event').then(({ listen }) =>
-      listen<SyncEvent>(SOCKET_EVENT, (e) => {
-        void core.syncReceived(e.payload).catch(() => undefined)
-      }),
-    ),
-    () => console.warn('W_SYNC_LISTEN_FAILED'),
-  )
+  const socket = listen<SyncEvent>(SOCKET_EVENT, (e) => {
+    void core.syncReceived(e.payload).catch(() => undefined)
+  })
+  socket.ready.catch(() => console.warn('W_SYNC_LISTEN_FAILED'))
   return () => {
     stopped = true
     listeners.delete(listener)
@@ -618,7 +614,7 @@ export function runSync(core: Core): () => void {
     window.removeEventListener('focus', focused)
     document.removeEventListener('visibilitychange', shown)
     window.removeEventListener('pagehide', gone)
-    unlisten()
+    socket.stop()
     follow(snapshot)
   }
 }

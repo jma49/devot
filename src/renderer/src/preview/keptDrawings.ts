@@ -140,7 +140,7 @@ export function findKeptDrawing(
 }
 
 const onDbChanged = (event: Event) => {
-  const scope = widened(undefined, event)
+  const scope = widened(undefined, event instanceof CustomEvent ? event.detail : undefined)
   keptDrawingsChanged(scope === 'all' ? undefined : scope)
 }
 

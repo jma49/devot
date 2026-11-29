@@ -23,14 +23,15 @@ describe('listenExitCancelled', () => {
     tauri.listen.mockResolvedValue(stop)
     const restart = vi.fn<(round: number) => void>()
 
-    const unlisten = await listenExitCancelled(restart)
+    const listening = listenExitCancelled(restart)
+    await listening.ready
     const rust = readFileSync('src-tauri/src/exit.rs', 'utf8')
     const sent = /EXIT_CANCELLED_EVENT: &str = "([^"]+)"/.exec(rust)?.[1]
     expect(sent).toBe(EXIT_CANCELLED_EVENT)
     expect(tauri.listen).toHaveBeenCalledWith(sent, expect.any(Function))
     tauri.listen.mock.calls[0]![1]({ payload: { round: 2 } })
     expect(restart).toHaveBeenCalledExactlyOnceWith(2)
-    unlisten()
+    listening.stop()
     expect(stop).toHaveBeenCalledOnce()
   })
 
@@ -39,20 +40,21 @@ describe('listenExitCancelled', () => {
     tauri.listen.mockResolvedValue(() => {})
     const restart = vi.fn<(round: number) => void>()
 
-    await listenExitCancelled(restart)
+    await listenExitCancelled(restart).ready
     tauri.listen.mock.calls[0]![1]({ payload: null })
     expect(restart).not.toHaveBeenCalled()
     expect(warn).toHaveBeenCalledWith('W_EXIT_ROUND_MISSING')
     warn.mockRestore()
   })
 
-  it('resolves a no-op when the event cannot be heard, so the window still runs', async () => {
+  it('is still ready, and stops nothing, when the event cannot be heard, so the window still runs', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     tauri.listen.mockRejectedValue(new Error('E_TEST_LISTEN'))
     const restart = vi.fn<() => void>()
 
-    const unlisten = await listenExitCancelled(restart)
-    expect(() => unlisten()).not.toThrow()
+    const listening = listenExitCancelled(restart)
+    await listening.ready
+    expect(() => listening.stop()).not.toThrow()
     expect(restart).not.toHaveBeenCalled()
     expect(warn).toHaveBeenCalledWith('W_EXIT_CANCELLED_LISTEN_FAILED')
     warn.mockRestore()

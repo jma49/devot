@@ -23,6 +23,7 @@ Historical helpers, duplicate validators and one-off wrappers are migrated to th
 - Web Storage access in the UI: `src/renderer/src/localStore.ts` (`localStore`, `sessionStore`).
 - Window notice bars: `Notice` and `Notices` in `src/renderer/src/Notices.tsx`.
 - Rust state pushed to windows: `followRustState` in `src/renderer/src/rustState.ts` and `createSyncedStore` in `src/renderer/src/syncedStore.ts`.
+- Tauri events heard in the UI: `listen`, `listenHere` (this window only) and `bridgeEvent` (re-sent as the page event the UI tests send) in `src/renderer/src/windowEvents.ts`, the only module that imports the event modules (`tests/policy/ipc.test.ts`).
 - Atomic file writes and JSON settings files with damaged-copy recovery: `src-tauri/src/atomic_file.rs` and `src-tauri/src/settings_file.rs` (`SettingsFile`).
 
 Keep a separate implementation only when an explicit runtime or deployment boundary requires it, and enforce that boundary with a test.
@@ -40,7 +41,7 @@ Do not merge distinct domain concepts merely because two functions look superfic
 Each module owns a clear responsibility and depends only inward toward lower-level domain or storage foundations:
 
 - `src/core` is plain TypeScript and imports neither `@tauri-apps/*`, `better-sqlite3` nor `node:*`.
-- `src/renderer` imports no Node modules, calls Tauri commands only through `src/renderer/src/ipc.ts`, and imports runtime values from concrete `src/core/<module>` paths rather than the `src/core` barrel so window startup bundles load only what they run (`tests/policy/startup-imports.test.ts`), never re-exporting core values from UI modules.
+- `src/renderer` imports no Node modules, calls Tauri commands only through `src/renderer/src/ipc.ts` and hears Tauri events only through `src/renderer/src/windowEvents.ts`, and imports runtime values from concrete `src/core/<module>` paths rather than the `src/core` barrel so window startup bundles load only what they run (`tests/policy/startup-imports.test.ts`), never re-exporting core values from UI modules.
 - In `src-tauri`, `commands/` adapts Tauri IPC to domain and storage modules; non-command modules never depend upward on `crate::commands`, and foundational modules (`locks.rs`, `data_folder.rs`, `crash_scrub.rs`, `keychain.rs`, `logs.rs`, `storage/`) depend on no shell, window or UI modules (`tests/policy/rust-boundaries.test.ts`).
 - Standalone deployables (`relay/`, `licence/`, `share/`, `clipper/`) never pull in app UI or Rust shell code, and the app never imports Worker internals (`tests/policy/relay-boundary.test.ts`, `tests/policy/licence-boundary.test.ts`, `tests/policy/architecture-gates.test.ts`).
 - Runtime circular dependencies across TypeScript modules are forbidden (`tests/policy/architecture-gates.test.ts`).

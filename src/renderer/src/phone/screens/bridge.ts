@@ -1,6 +1,6 @@
 import { errorCode } from '../../../../core/errors'
 import { invoke } from '../../ipc'
-import { keepListening, listenHere } from '../../windowEvents'
+import { listenHere } from '../../windowEvents'
 import {
   noticed,
   parseRequest,
@@ -89,9 +89,7 @@ export function startScreensBridge(handlers: ScreensHandlers = SCREENS_HANDLERS)
       console.warn(`W_SCREENS_NOTICE_FAILED notice=${notice.notice} code=${errorCode(error)}`),
     )
   }
-  const listening = keepListening(
-    listenHere<unknown>(SCREENS_EVENT, (event) => void run(event.payload)),
-  )
+  const listening = listenHere<unknown>(SCREENS_EVENT, (event) => void run(event.payload))
   const installed = listening.ready
     .then(() => (listening.stopped() ? null : invoke<unknown>('screens_take')))
     .then(

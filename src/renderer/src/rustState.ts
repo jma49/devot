@@ -1,6 +1,7 @@
 // A state Rust keeps and announces to every window on change (the licence, sync, updates, the
 // mirror, editor settings). The window listens before it reads, so a change Rust emits once the
 // read is answered always reaches it; the UI tests' build announces with the page event alone.
+import { bridgeEvent } from './windowEvents'
 
 export interface RustState {
   /** The Tauri event Rust emits with the new state. */
@@ -21,22 +22,13 @@ export interface RustState {
 /** Settles once the first read is answered (or has failed); it never rejects. */
 export function followRustState(state: RustState): Promise<void> {
   let heard = false
-  window.addEventListener(state.pageEvent, (e) => {
+  const listening = bridgeEvent({ event: state.event, pageEvent: state.pageEvent }, (detail) => {
     heard = true
-    state.take((e as CustomEvent<unknown>).detail)
-  })
-  const listening = DEVOT_UI_TEST
-    ? Promise.resolve()
-    : import('@tauri-apps/api/event')
-        .then(({ listen }) =>
-          listen<unknown>(state.event, (e) =>
-            window.dispatchEvent(new CustomEvent(state.pageEvent, { detail: e.payload })),
-          ),
-        )
-        .then(
-          () => {},
-          () => console.warn(state.listenFailed),
-        )
+    state.take(detail)
+  }).ready.then(
+    () => {},
+    () => console.warn(state.listenFailed),
+  )
   return listening
     .then(() => {
       heard = false

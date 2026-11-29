@@ -3,7 +3,7 @@
 // nothing is saved until the owner saves.
 import { useEffect, useInsertionEffect, useRef } from 'react'
 import { invoke } from '../ipc'
-import { keepListening, listenHere } from '../windowEvents'
+import { bridgeEvent } from '../windowEvents'
 
 export interface Prefill {
   readonly title: string
@@ -83,12 +83,7 @@ export function usePrefills(apply: (prefills: Prefill[]) => void, paused: boolea
       })
     }
     takeRef.current = take
-    window.addEventListener(PREFILL, take)
-    const listening = keepListening(
-      DEVOT_UI_TEST
-        ? Promise.resolve([])
-        : listenHere<unknown>(TAURI_EVENT, () => window.dispatchEvent(new CustomEvent(PREFILL))),
-    )
+    const listening = bridgeEvent({ event: TAURI_EVENT, pageEvent: PREFILL, here: true }, take)
     // Listening first, then asking for what waits: no link is lost between.
     listening.ready
       .catch(() => console.warn('W_CAPTURE_LINK_LISTEN_FAILED'))
@@ -99,7 +94,6 @@ export function usePrefills(apply: (prefills: Prefill[]) => void, paused: boolea
       stopped = true
       takeRef.current = undefined
       listening.stop()
-      window.removeEventListener(PREFILL, take)
     }
   }, [])
 

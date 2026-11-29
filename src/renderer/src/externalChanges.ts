@@ -6,7 +6,7 @@
 // notes it changed (an HTTP API append, say) names them, and only their rows
 // are read again.
 import { useEffect, useInsertionEffect, useRef } from 'react'
-import { listenHere, unlistenLater } from './windowEvents'
+import { bridgeEvent } from './windowEvents'
 
 export const DB_CHANGED = 'devot:db-changed'
 /**
@@ -26,9 +26,9 @@ export const notesLoaded = (notes?: readonly string[]) =>
 /** What the changes heard since the last reload touched: some notes alone, or anything. */
 export type ChangeScope = ReadonlySet<string> | 'all'
 
-export function widened(scope: ChangeScope | undefined, event: Event): ChangeScope {
+/** `detail` is a DB_CHANGED event's. */
+export function widened(scope: ChangeScope | undefined, detail: unknown): ChangeScope {
   if (scope === 'all') return scope
-  const detail = (event as CustomEvent<unknown>).detail
   const notes: unknown =
     typeof detail === 'object' && detail !== null && 'notes' in detail ? detail.notes : undefined
   if (!Array.isArray(notes) || !notes.every((id) => typeof id === 'string')) return 'all'
@@ -76,21 +76,19 @@ export function useExternalChanges(
           start()
         })
     }
-    const reload = (event: Event) => {
-      pending = widened(pending, event)
+    const reload = (detail: unknown) => {
+      pending = widened(pending, detail)
       start()
     }
-    window.addEventListener(DB_CHANGED, reload)
-    // Rust sends the event to each main window in turn; the event module's `listen` would hear all of them.
-    const unlisten = DEVOT_UI_TEST
-      ? undefined
-      : unlistenLater(
-          listenHere('devot://db-changed', () => window.dispatchEvent(dbChanged())),
-          () => console.warn('W_EXTERNAL_LISTEN_FAILED'),
-        )
-    return () => {
-      window.removeEventListener(DB_CHANGED, reload)
-      unlisten?.()
-    }
+    // Rust sends the event to each main window in turn, with no payload: any note may have changed.
+    return bridgeEvent(
+      {
+        event: 'devot://db-changed',
+        pageEvent: DB_CHANGED,
+        here: true,
+        failed: () => console.warn('W_EXTERNAL_LISTEN_FAILED'),
+      },
+      reload,
+    ).stop
   }, [])
 }
