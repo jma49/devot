@@ -1,26 +1,15 @@
-// Tests known to be flaky, each with its `flaky` issue. On CI a listed test that fails even on its
-// retry is reported as skipped with a warning instead of failing the job (docs/specs/quality.md,
-// Flaky tests). Remove an entry in the change that fixes its cause.
+// docs/specs/quality.md, Flaky tests. A time budget or growth check never goes here: a skip would hide
+// the regression it guards, so a flaky one is fixed in the measurement instead.
 
 export type QuarantinedTest = {
   /** The test file, from the repository root. */
   readonly file: string
-  /** The test's own title, without its suites. */
+  /** The test's suites and title, joined by ` > `, so a same-named test in another suite is not matched. */
   readonly test: string
   readonly issue: number
 }
 
 export const QUARANTINE: readonly QuarantinedTest[] = [
-  {
-    file: 'tests/core/search.bench.test.ts',
-    test: 'saves an edited note into the indexes in under 10 ms',
-    issue: 1184,
-  },
-  {
-    file: 'tests/core/links.bench.test.ts',
-    test: 'reads the links of a body in time linear in its length',
-    issue: 1129,
-  },
   {
     file: 'tests/ui/attachments.spec.ts',
     test: 'an image whose note was left during the upload is linked in that note',
@@ -28,7 +17,7 @@ export const QUARANTINE: readonly QuarantinedTest[] = [
   },
 ]
 
-/** The issue of the quarantined test at `file` (absolute or from the root) titled `test`, if it is one. */
+/** The issue of the quarantined test at `file` (absolute or from the root) whose suites and title are `test`, if it is one. */
 export function quarantineIssue(
   file: string,
   test: string,

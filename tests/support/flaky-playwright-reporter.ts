@@ -5,6 +5,9 @@ import { quarantineIssue } from './quarantine'
 const nameOf = (test: TestCase) =>
   `${test.location.file.split('/tests/').pop()} › ${test.titlePath().slice(1).join(' › ')}`
 
+// titlePath() is the root, the project and the file, then the test's describes and its title.
+const suitesAndTitle = (test: TestCase) => test.titlePath().slice(3).join(' > ')
+
 export default class FlakyPlaywrightReporter implements Reporter {
   // onTestEnd runs after every attempt, so only the outcomes left at the end decide the run.
   private readonly tests = new Set<TestCase>()
@@ -26,11 +29,12 @@ export default class FlakyPlaywrightReporter implements Reporter {
       const outcome = test.outcome()
       if (outcome === 'flaky') console.log(flakyAnnotation('UI', nameOf(test)))
       if (outcome !== 'unexpected') continue
-      const issue = quarantineIssue(test.location.file, test.title)
+      const issue = quarantineIssue(test.location.file, suitesAndTitle(test))
       if (issue === undefined) failedOutsideQuarantine = true
       else {
         quarantined++
-        console.log(quarantineAnnotation('UI', nameOf(test), issue))
+        const reason = test.results.at(-1)?.error?.message
+        console.log(quarantineAnnotation('UI', nameOf(test), issue, reason))
       }
     }
     const onlyQuarantined =
