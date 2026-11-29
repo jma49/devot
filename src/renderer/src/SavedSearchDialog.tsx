@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import { MAX_SAVED_SEARCH_NAME_CHARS, MAX_SAVED_SEARCH_QUERY_CHARS } from '../../core/savedSearches'
 import { charCount, trimWhitespace } from '../../core/text'
 import { t } from './i18n'
 import { isImeKey } from './ime'
 import { useNameLimit } from './nameLimit'
+import { useModalDialog } from './modalDialog'
 
 /** Save Search (a new row) or Edit Saved Search: a name and the query it runs. */
 export function SavedSearchDialog(props: {
@@ -13,16 +14,11 @@ export function SavedSearchDialog(props: {
   onSave: (change: { name: string; query: string }) => void
   onCancel: () => void
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
+  const dialog = useModalDialog({ onCancel: props.onCancel })
   const [name, setName] = useState(props.name)
   const [query, setQuery] = useState(props.query)
   const nameLimit = useNameLimit(name, MAX_SAVED_SEARCH_NAME_CHARS, setName)
   const queryLimit = useNameLimit(query, MAX_SAVED_SEARCH_QUERY_CHARS, setQuery)
-  useLayoutEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    return () => el?.close()
-  }, [])
 
   const cleanName = trimWhitespace(name)
   const cleanQuery = trimWhitespace(query)
@@ -50,15 +46,7 @@ export function SavedSearchDialog(props: {
   } as const
 
   return (
-    <dialog
-      ref={dialog}
-      className="sheet saved-search-dialog"
-      aria-labelledby="saved-search-title"
-      onCancel={(e) => {
-        e.preventDefault()
-        props.onCancel()
-      }}
-    >
+    <dialog {...dialog} className="sheet saved-search-dialog" aria-labelledby="saved-search-title">
       <h2 id="saved-search-title" className="sheet-title">
         {t(props.editing ? 'savedSearch.editTitle' : 'savedSearch.title')}
       </h2>

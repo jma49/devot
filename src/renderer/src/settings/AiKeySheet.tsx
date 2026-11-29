@@ -6,6 +6,7 @@ import { failureText, logFailure } from '../failure'
 import { countOf } from '../format'
 import { currentLocale, format, t, type MessageKey } from '../i18n'
 import { PROVIDER_NAMES } from './ModelPicker'
+import { useModalDialog } from '../modalDialog'
 
 /** Where the sheet stands: one phase at a time, each step's answer checked against the sheet that asked. */
 export type KeySheetPhase =
@@ -72,7 +73,6 @@ export function AiKeySheet(props: {
 }) {
   const { provider, stored } = props
   const ids = useId()
-  const dialog = useRef<HTMLDialogElement>(null)
   const field = useRef<HTMLInputElement>(null)
   const [key, setKey] = useState('')
   const [endpoint, setEndpoint] = useState(stored.endpoint)
@@ -80,21 +80,23 @@ export function AiKeySheet(props: {
   const [phase, setPhase] = useState<KeySheetPhase>({ kind: 'editing' })
   // Each run of the steps gets a number; a run whose sheet closed, or that a later run replaced, reports nothing.
   const run = useRef(0)
-  useLayoutEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    field.current?.focus()
-    return () => {
+  useLayoutEffect(
+    () => () => {
       run.current += 1
-      el?.close()
-    }
-  }, [])
+    },
+    [],
+  )
 
   const name = t(PROVIDER_NAMES[provider])
   const hasKey = stored.key === 'set' || stored.key === 'unknown'
   // The title stays the one the sheet opened with: saving stores the key before the check ends.
   const [openedWithKey] = useState(hasKey)
   const busy = phase.kind === 'saving' || phase.kind === 'checking'
+  const dialog = useModalDialog({
+    onCancel: props.onClose,
+    busy,
+    onOpen: () => field.current?.focus(),
+  })
   const done = phase.kind === 'checked'
   const canSave =
     !busy &&
@@ -146,14 +148,10 @@ export function AiKeySheet(props: {
 
   return (
     <dialog
-      ref={dialog}
+      {...dialog}
       className="sheet ai-key-sheet"
       aria-labelledby={`${ids}-title`}
       aria-describedby={`${ids}-detail`}
-      onCancel={(e) => {
-        e.preventDefault()
-        if (!busy) props.onClose()
-      }}
     >
       <form
         onSubmit={(e) => {

@@ -1,30 +1,17 @@
-import { useLayoutEffect, useRef } from 'react'
 import type { ImportProblem } from '../../../core/import'
 import { format, t } from '../i18n'
 import { importReason } from '../importReasons'
 import { failureText } from '../failure'
+import { useModalDialog } from '../modalDialog'
 
 export function ImportDetails(props: {
   problems: ImportProblem[]
   onClose: () => void
   onNote: (id: string) => void
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  useLayoutEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    return () => el?.close()
-  }, [])
+  const dialog = useModalDialog({ onCancel: props.onClose })
   return (
-    <dialog
-      ref={dialog}
-      className="sheet import"
-      aria-labelledby="plugin-import-details"
-      onCancel={(e) => {
-        e.preventDefault()
-        props.onClose()
-      }}
-    >
+    <dialog {...dialog} className="sheet import" aria-labelledby="plugin-import-details">
       <h2 id="plugin-import-details" className="sheet-title">
         {t('plugins.skippedTitle')}
       </h2>

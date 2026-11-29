@@ -92,3 +92,16 @@ it('ticks the time every minute in the UI only through useNow.ts', () => {
     )
   expect(offenders).toEqual([])
 })
+
+const SHOW_MODAL_ALLOWED = new Set([
+  'src/renderer/src/modalDialog.ts',
+  // The plugin panel stays on the page, holding the plugins' frames, and opens and closes with the panel state.
+  'src/renderer/src/plugins/usePlugins.tsx',
+])
+
+it('opens modal dialogs in the UI only through useModalDialog in modalDialog.ts', () => {
+  const offenders = nonTestSources('src/renderer/src')
+    .filter((file) => !SHOW_MODAL_ALLOWED.has(file))
+    .filter((file) => /\.showModal\s*\(/.test(readFileSync(file, 'utf8')))
+  expect(offenders).toEqual([])
+})

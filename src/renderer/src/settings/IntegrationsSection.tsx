@@ -28,6 +28,7 @@ import {
   type AiAccessSummary,
 } from './window'
 import { failureText, logFailure } from '../failure'
+import { useModalDialog } from '../modalDialog'
 
 const CLIENTS: readonly {
   id: string
@@ -150,12 +151,7 @@ function ConfirmChange(props: {
   onConfirm: () => void
 }) {
   const { action, title, status } = props.pending
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    return () => el?.close()
-  }, [])
+  const dialog = useModalDialog({ onCancel: props.onCancel })
   const client = t(title)
   const connecting = action === 'connect'
   const message = connecting ? 'integrations.confirmConnect' : 'integrations.confirmDisconnect'
@@ -171,14 +167,10 @@ function ConfirmChange(props: {
         : 'integrations.confirmConnectDetail'
   return (
     <dialog
-      ref={dialog}
+      {...dialog}
       className="confirm integration-confirm"
       aria-labelledby="integration-confirm-title"
       aria-describedby="integration-confirm-detail"
-      onCancel={(e) => {
-        e.preventDefault()
-        props.onCancel()
-      }}
     >
       <p id="integration-confirm-title" className="confirm-message">
         {format(t(message), { client })}

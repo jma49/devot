@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { format, t } from './i18n'
 import { resizeFrom } from './resizeMotion'
 import { useSegmentSlide } from './segmentSlide'
+import { useModalDialog } from './modalDialog'
 
 export interface ViewedImage {
   src: string
@@ -16,7 +17,6 @@ export interface ViewedImage {
  * between the two sizes.
  */
 export function ImageViewer({ image, onClose }: { image: ViewedImage; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
   const close = useRef<HTMLButtonElement>(null)
   const [actual, setActual] = useState(false)
   const zoomGroup = useRef<HTMLDivElement>(null)
@@ -33,35 +33,19 @@ export function ImageViewer({ image, onClose }: { image: ViewedImage; onClose: (
     if (from && shown.current) resizeFrom(shown.current, from)
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Each zoom plays the move from the size before it.
   }, [actual])
-  // Read during the first render, before showModal moves focus into the
-  // dialog; inside the editor's shadow root, the element that has it there.
-  const [opener] = useState(() => {
-    let active = document.activeElement
-    while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement
-    return active instanceof HTMLElement ? active : null
+  const dialog = useModalDialog({
+    onCancel: onClose,
+    returnFocus: 'opener',
+    onOpen: () => close.current?.focus(),
   })
-  useEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    close.current?.focus()
-    return () => {
-      // Deferred: a dialog still on the page was only remounted (StrictMode).
-      queueMicrotask(() => {
-        if (!el || el.isConnected || !opener?.isConnected) return
-        const active = document.activeElement
-        if (active && active !== document.body) return
-        opener.focus()
-      })
-    }
-  }, [opener])
 
   // Tab and Shift+Tab go round the viewer's controls, every stop of them:
   // with macOS's default keyboard setting the web view would skip buttons,
   // and after the last stop (or before the first) it would leave the page.
   const keepTab = (event: KeyboardEvent) => {
-    if (event.key !== 'Tab' || !dialog.current) return
+    if (event.key !== 'Tab' || !dialog.ref.current) return
     const stops = Array.from(
-      dialog.current.querySelectorAll<HTMLElement>('button, [tabindex="0"]'),
+      dialog.ref.current.querySelectorAll<HTMLElement>('button, [tabindex="0"]'),
     ).filter((el) => !el.hasAttribute('disabled'))
     if (stops.length === 0) return
     event.preventDefault()
@@ -74,17 +58,13 @@ export function ImageViewer({ image, onClose }: { image: ViewedImage; onClose: (
 
   return (
     <dialog
-      ref={dialog}
+      {...dialog}
       className="image-viewer"
       aria-label={
         image.alt ? format(t('imageViewer.labelNamed'), { alt: image.alt }) : t('imageViewer.label')
       }
       data-zoom={actual ? 'actual' : 'fit'}
       onKeyDown={keepTab}
-      onCancel={(e) => {
-        e.preventDefault()
-        onClose()
-      }}
     >
       <div className="image-viewer-bar">
         <div ref={zoomGroup} className="segmented" role="group" aria-label={t('imageViewer.zoom')}>

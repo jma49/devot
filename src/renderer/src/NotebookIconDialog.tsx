@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import {
   CATEGORY_ICONS,
@@ -21,6 +21,7 @@ import { loadNotebookGlyphs, NotebookLucideIcon, preloadSymbols, SymbolIcon } fr
 import { useSegmentSlide } from './segmentSlide'
 import { ColorSwatches } from './ColorSwatches'
 import { columnsOf, gridStep } from './iconGrid'
+import { useModalDialog } from './modalDialog'
 
 const ICON_SEARCH_DELAY = 300
 
@@ -44,7 +45,7 @@ export function NotebookIconDialog(props: {
   onCancel: () => void
 }) {
   const { book } = props
-  const dialog = useRef<HTMLDialogElement>(null)
+  const dialog = useModalDialog({ onCancel: props.onCancel })
   const grid = useRef<HTMLDivElement>(null)
   const gridBox = useRef<HTMLDivElement>(null)
   const [text, setText] = useState('')
@@ -69,11 +70,6 @@ export function NotebookIconDialog(props: {
     if (iconSet === 'lucide') loadNotebookGlyphs().catch(() => {})
   }, [iconSet])
   const [color, setColor] = useState<TagColor | null>(book.iconColor)
-  useLayoutEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    return () => el?.close()
-  }, [])
 
   const search = (next: string) => {
     setQuery(next)
@@ -138,15 +134,7 @@ export function NotebookIconDialog(props: {
   }
 
   return (
-    <dialog
-      ref={dialog}
-      className="sheet notebook-icon"
-      aria-labelledby="notebook-icon-title"
-      onCancel={(e) => {
-        e.preventDefault()
-        props.onCancel()
-      }}
-    >
+    <dialog {...dialog} className="sheet notebook-icon" aria-labelledby="notebook-icon-title">
       <h2 id="notebook-icon-title" className="sheet-title">
         {t('notebookIcon.title')}
       </h2>
