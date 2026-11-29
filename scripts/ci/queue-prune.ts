@@ -1,5 +1,6 @@
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { github, repoPath } from './github.ts'
 
 // CI helper for the `queue-prune` job of .github/workflows/ci.yml: cancels the merge queue's CI
 // runs whose queue branch is gone. When an entry leaves the queue, the queue rebuilds every entry
@@ -20,21 +21,8 @@ export function staleRuns(runs: readonly Run[], liveBranches: ReadonlySet<string
     .map((run) => run.id)
 }
 
-async function api<T>(path: string, method = 'GET') {
-  const response = await fetch(
-    `https://api.github.com/repos/${process.env['GITHUB_REPOSITORY']}${path}`,
-    {
-      method,
-      headers: {
-        accept: 'application/vnd.github+json',
-        authorization: `Bearer ${process.env['GITHUB_TOKEN'] ?? ''}`,
-        'x-github-api-version': '2022-11-28',
-      },
-    },
-  )
-  if (!response.ok) throw new Error(`E_QUEUE_PRUNE_API status=${response.status}`)
-  return (method === 'GET' ? await response.json() : undefined) as T
-}
+const api = <T>(path: string, method = 'GET') =>
+  github<T>(repoPath(path), 'E_QUEUE_PRUNE_API', { method })
 
 async function main() {
   const runs: Run[] = []
