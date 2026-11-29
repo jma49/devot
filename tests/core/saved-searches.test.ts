@@ -468,6 +468,42 @@ describe('renaming a tag a saved search names', () => {
     expect((await mac.searches.list())[0]?.query).toBe('tag:office tag:house')
   })
 
+  it('keeps a query edited here while a pulled rename rewrites the saved searches', async () => {
+    const vault = new FakeVault()
+    const mac = syncing(vault, 'mac1')
+    const phone = syncing(vault, 'phone1')
+    const work = await mac.tags.ensure('work')
+    await mac.engine.syncNow()
+    await phone.engine.syncNow()
+    // Saved after the phone last pulled, so only the rename pulled here rewrites it.
+    const id = await mac.searches.create('Work', 'tag:work')
+    await phone.tags.rename(work, 'office')
+    await phone.engine.syncNow()
+    const list = mac.storage.listSavedSearches.bind(mac.storage)
+    let reached!: () => void
+    const atList = new Promise<void>((resolve) => (reached = resolve))
+    let release!: () => void
+    const held = new Promise<void>((resolve) => (release = resolve))
+    let first = true
+    mac.storage.listSavedSearches = async () => {
+      const listed = await list()
+      if (first) {
+        first = false
+        reached()
+        await held
+      }
+      return listed
+    }
+    const pulled = mac.engine.syncNow()
+    await atList
+    const edited = mac.searches.setQuery(id, 'tag:work -is:done')
+    // Every storage call answers in a microtask: an edit not held back by the rename has written by now.
+    await new Promise((resolve) => setImmediate(resolve))
+    release()
+    await Promise.all([pulled, edited])
+    expect((await mac.searches.list())[0]?.query).toBe('tag:work -is:done')
+  })
+
   it('keeps both rewrites when two tags in one query are renamed at once', async () => {
     const { searches, tags } = setup()
     const work = await tags.ensure('work')
