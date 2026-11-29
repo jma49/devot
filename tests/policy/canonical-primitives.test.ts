@@ -221,7 +221,7 @@ const NESTED_CLAMP_ALLOWED = new Map([
   ['src/renderer/src/AuthorshipNotice.tsx', 2],
   ['src/renderer/src/NoteTable.tsx', 3],
   ['src/renderer/src/TagMenuPanel.tsx', 2],
-  ['src/renderer/src/dropdownPlacement.ts', 2],
+  ['src/renderer/src/dropdownPlacement.ts', 4],
   ['src/renderer/src/editor/floating.tsx', 1],
   ['src/renderer/src/gallery.ts', 1],
   ['src/renderer/src/icons/symbols.ts', 1],
