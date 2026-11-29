@@ -2,6 +2,7 @@
 // the notes AI may read, each answer citing the notes it used. Only notes filed directly in a
 // notebook with Allow AI Access on are read, and the request goes through createAiGenerator.
 
+import { escapeHtml } from './escapeHtml'
 import { allowedBookIds, type AiGenerator } from './aiProvider'
 import { readableText } from './readable'
 import { MIN_SEMANTIC_TEXT } from './semantic'
@@ -48,9 +49,6 @@ const SYSTEM = [
   'Cite each note you use by its number in square brackets, like [1] or [2][3], right after what it supports.',
   'Answer in the language of the question, briefly, in Markdown, with no preamble.',
 ].join(' ')
-
-const escape = (text: string) =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 function cut(text: string, chars: number): string {
   const all = [...text]
@@ -136,9 +134,12 @@ export async function findSources(storage: AskStorage, question: string): Promis
 
 export function askPrompt(question: string, sources: readonly AskSource[]): string {
   const notes = sources
-    .map((s) => `<note number="${s.n}" title="${escape(s.title)}">\n${escape(s.text)}\n</note>`)
+    .map(
+      (s) =>
+        `<note number="${s.n}" title="${escapeHtml(s.title)}">\n${escapeHtml(s.text)}\n</note>`,
+    )
     .join('\n')
-  return `${notes}\n\n<question>\n${escape(question.trim())}\n</question>`
+  return `${notes}\n\n<question>\n${escapeHtml(question.trim())}\n</question>`
 }
 
 /** An answer while it streams: its text so far, and the notes it may cite. */

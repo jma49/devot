@@ -53,7 +53,7 @@ import {
 } from './listSelection'
 import { noteShortcut, type NoteAction } from './noteMenu'
 import { spacerHeight } from './listWindow'
-import { useNow } from './NoteList'
+import { useNow } from './useNow'
 import type { WriterRef } from './authorshipLabels'
 import { STATUS_ICONS } from './NoteRow'
 import { usePaneResize } from './paneResize'

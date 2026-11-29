@@ -76,3 +76,19 @@ it('notice components render through the <Notice> primitive in Notices.tsx', () 
     .filter((file) => /data-devot-part="notice"/.test(readFileSync(file, 'utf8')))
   expect(offenders).toEqual([])
 })
+
+it('escapes HTML in src/ only through src/core/escapeHtml.ts', () => {
+  const offenders = nonTestSources('src')
+    .filter((file) => file !== 'src/core/escapeHtml.ts')
+    .filter((file) => /\.replace\(\/&\/g, '&amp;'\)/.test(readFileSync(file, 'utf8')))
+  expect(offenders).toEqual([])
+})
+
+it('ticks the time every minute in the UI only through useNow.ts', () => {
+  const offenders = nonTestSources('src/renderer/src')
+    .filter((file) => file !== 'src/renderer/src/useNow.ts')
+    .filter((file) =>
+      /setInterval\(\(\) => \w+\(Date\.now\(\)\), MINUTE/.test(readFileSync(file, 'utf8')),
+    )
+  expect(offenders).toEqual([])
+})

@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../core/escapeHtml'
 import { noteUri } from '../../core/links'
 import { noteLinks } from './noteMenu'
 
@@ -17,9 +18,6 @@ interface DragNote {
   id: string
   title: string
 }
-
-const escapeHtml = (text: string) =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 export function noteDragHtml(notes: readonly DragNote[]): string {
   return notes
