@@ -266,7 +266,7 @@ export function syncScrolling(
     event.preventDefault()
     const kept = exact.get(pane)
     const from = kept !== undefined && Math.abs(kept - el.scrollTop) < 1 ? kept : el.scrollTop
-    const top = Math.min(maxOffset(el), Math.max(0, from + dy))
+    const top = clamp(from + dy, 0, maxOffset(el))
     exact.set(pane, top)
     place(pane, top)
     place(to, followOffset(pane, to))

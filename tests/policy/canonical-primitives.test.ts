@@ -211,9 +211,6 @@ it('recognises a list comparison on one line or split across lines', () => {
   expect(LIST_EQUALITY.test('a.length === b.length && a.every((x) => x > 0)')).toBe(false)
 })
 
-// Spans line breaks: `[^)]` matches a newline, and the whole file is searched.
-const NESTED_CLAMP = /Math\.min\([^)]*Math\.max\(|Math\.max\([^)]*Math\.min\(/g
-
 // How many nested min/max calls each file may keep, so a new one in a listed file still fails.
 const NESTED_CLAMP_ALLOWED = new Map([
   ['src/core/clamp.ts', 1],
@@ -234,13 +231,31 @@ const NESTED_CLAMP_ALLOWED = new Map([
   ['src/renderer/src/SearchField.tsx', 1],
   ['src/renderer/src/editor/authorship.ts', 2],
   ['src/renderer/src/editor/blocks.ts', 1],
+  ['src/renderer/src/graph/view.ts', 1],
   ['src/renderer/src/theme/hsv.ts', 1],
 ])
 
-const nestedClamps = (text: string) => text.match(NESTED_CLAMP)?.length ?? 0
+// A Math.min or Math.max whose own arguments, up to its closing parenthesis, call the other one.
+function nestedClamps(text: string): number {
+  let found = 0
+  for (const call of text.matchAll(/Math\.(min|max)\(/g)) {
+    const other = call[1] === 'min' ? 'Math.max(' : 'Math.min('
+    let depth = 1
+    let end = call.index + call[0].length
+    while (end < text.length && depth > 0) {
+      if (text[end] === '(') depth += 1
+      else if (text[end] === ')') depth -= 1
+      end += 1
+    }
+    if (text.slice(call.index + call[0].length, end).includes(other)) found += 1
+  }
+  return found
+}
 
-it('finds a nested clamp split over lines', () => {
+it('finds a nested clamp split over lines or with a call before it', () => {
   expect(nestedClamps('Math.min(\n  high,\n  Math.max(low, value),\n)')).toBe(1)
+  expect(nestedClamps('Math.min(limit(), Math.max(0, value))')).toBe(1)
+  expect(nestedClamps('Math.min(a, b) + Math.max(c, d)')).toBe(0)
 })
 
 it('clamps numbers in src/ only through src/core/clamp.ts', () => {
