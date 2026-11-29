@@ -3,7 +3,8 @@ name: CI
 # CI runs on every pull request, every merge queue entry, every push to main,
 # or when started by hand. A new push to a pull request cancels its previous
 # run, and a newer main commit cancels main's: the merge queue's full run on
-# each entry is the result a release relies on.
+# each entry is the result a release relies on. A push to main of a commit the
+# queue passed runs only the always-on gates (scripts/ci/queue-tested.ts).
 #
 # A pull request runs only the jobs its files need: scripts/ci/changed-code.sh
 # says which paths need the web and the Rust jobs, scripts/ci/ui-plan.ts which
@@ -68,6 +69,7 @@ jobs:
       storekit: ${{ steps.diff.outputs.storekit }}
       ui: ${{ steps.diff.outputs.ui }}
       ui_matrix: ${{ steps.diff.outputs.ui_matrix }}
+      queue_run: ${{ steps.diff.outputs.queue_run }}
     steps:
       # A pull request is checked out as its merge with the base branch, whose
       # first parent is the base: HEAD^1..HEAD is what the PR changes.
@@ -90,7 +92,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         shell: bash
         # A push to main is compared with main's last run that passed (scripts/ci/main-plan.sh);
-        # without one, and in the merge queue or a manual run, everything runs.
+        # without one, and in the merge queue or a manual run, everything runs. A push of a commit
+        # the merge queue passed runs only the always-on gates (scripts/ci/queue-tested.ts).
         run: |
           export DEVOT_UI_DURATIONS="$HOME/ci-durations/ui.json"
           if [ "$EVENT" = pull_request ]; then
@@ -98,9 +101,14 @@ jobs:
             git diff --no-renames --name-only HEAD^1 HEAD | node scripts/ci/ui-plan.ts >> "$GITHUB_OUTPUT"
             echo "iphone_ui_shards=$(node scripts/ci/iphone-ui-shards.ts --matrix pull_request)" >> "$GITHUB_OUTPUT"
           elif [ "$EVENT" = push ] && base=$(node scripts/ci/last-green.ts) && [ -n "$base" ] && git fetch --no-tags --depth=1 origin "$base"; then
-            git diff --no-renames --name-only "$base" HEAD | sh scripts/ci/main-plan.sh >> "$GITHUB_OUTPUT"
-            echo "iphone_ui_shards=$(node scripts/ci/iphone-ui-shards.ts --matrix full)" >> "$GITHUB_OUTPUT"
-            node scripts/ci/ui-plan.ts --full </dev/null >> "$GITHUB_OUTPUT"
+            if queue_run=$(git diff --no-renames --name-only "$base" HEAD | node scripts/ci/queue-tested.ts) && [ -n "$queue_run" ]; then
+              echo "queue_run=$queue_run" >> "$GITHUB_OUTPUT"
+              printf 'web=false\nrust=false\ndocs_only=true\niphone_ui=false\nscreens=false\nstorekit=false\n' >> "$GITHUB_OUTPUT"
+            else
+              git diff --no-renames --name-only "$base" HEAD | sh scripts/ci/main-plan.sh >> "$GITHUB_OUTPUT"
+              echo "iphone_ui_shards=$(node scripts/ci/iphone-ui-shards.ts --matrix full)" >> "$GITHUB_OUTPUT"
+              node scripts/ci/ui-plan.ts --full </dev/null >> "$GITHUB_OUTPUT"
+            fi
           else
             printf 'web=true\nrust=true\ndocs_only=false\niphone_ui=true\nscreens=true\nstorekit=true\n' >> "$GITHUB_OUTPUT"
             echo "iphone_ui_shards=$(node scripts/ci/iphone-ui-shards.ts --matrix full)" >> "$GITHUB_OUTPUT"
@@ -222,9 +230,12 @@ jobs:
       - id: plan
         env:
           EVENT: ${{ github.event_name }}
+          QUEUE_RUN: ${{ needs.changes.outputs.queue_run }}
         run: |
           export DEVOT_VITEST_DURATIONS="$HOME/ci-durations/vitest.json"
-          if [ "$EVENT" = pull_request ]; then
+          if [ -n "$QUEUE_RUN" ]; then
+            echo unit=false >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" = pull_request ]; then
             git diff --no-renames --name-only HEAD^1 HEAD | node scripts/ci/vitest-plan.ts >> "$GITHUB_OUTPUT"
           else
             node scripts/ci/vitest-plan.ts --full </dev/null >> "$GITHUB_OUTPUT"
@@ -417,16 +428,21 @@ jobs:
             esac
           done
 
-  # After main's full run, each Vitest file's and UI spec's time from the shards' reports, over the
-  # last ones, for the next runs' shard plans (unit-plan, changes). A failed shard still measured
-  # its files; a cancelled run keeps the last durations.
+  # After main's full run, or from the merge queue run that passed main's commit, each Vitest
+  # file's and UI spec's time from the shards' reports, over the last ones, for the next runs' shard
+  # plans (unit-plan, changes). A failed shard still measured its files; a cancelled run keeps the
+  # last durations.
   unit-timings:
     name: Record test durations
-    needs: [unit-tests, ui]
+    needs: [changes, unit-tests, ui]
     if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true
+    permissions:
+      contents: read
+      # Downloads the merge queue run's reports.
+      actions: read
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
@@ -442,13 +458,17 @@ jobs:
         with:
           pattern: vitest-report-*
           path: ${{ runner.temp }}/vitest-reports
+          run-id: ${{ needs.changes.outputs.queue_run || github.run_id }}
+          github-token: ${{ github.token }}
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           pattern: playwright-results-*
           path: ${{ runner.temp }}/ui-reports
+          run-id: ${{ needs.changes.outputs.queue_run || github.run_id }}
+          github-token: ${{ github.token }}
       - env:
-          UNIT: ${{ needs.unit-tests.result }}
-          UI: ${{ needs.ui.result }}
+          UNIT: ${{ needs.changes.outputs.queue_run != '' && 'success' || needs.unit-tests.result }}
+          UI: ${{ needs.changes.outputs.queue_run != '' && 'success' || needs.ui.result }}
         run: |
           mkdir -p ~/ci-durations
           [ -f ~/ci-durations/vitest.json ] || cp scripts/ci/vitest-durations.json ~/ci-durations/vitest.json
@@ -469,7 +489,7 @@ jobs:
   cache-prune:
     name: Prune caches
     needs: [changes, policy, web, rust, unit-timings]
-    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.result == 'success' && (needs.changes.outputs.docs_only != 'true' || needs.changes.outputs.queue_run != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     continue-on-error: true
