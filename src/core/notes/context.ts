@@ -6,6 +6,9 @@ import type { NoteServiceOptions } from './types'
 
 export type Timer = ReturnType<typeof setTimeout>
 
+/** Whether a note has edits no version holds yet: if so, the pause since the last edit and the longest wait since the first one, whichever ends first, take it (see createVersions). */
+export type RevisionPhase = { kind: 'idle' } | { kind: 'pending'; pause: Timer; every: Timer }
+
 export type NoteMeta = Omit<NoteRecord, 'bodyMd' | 'ydoc' | 'agentWrites'>
 
 /** A record of a note in memory: its body is read from the note's document, so the record cannot hold a stored one. */
@@ -51,9 +54,7 @@ export interface Live {
   rev: {
     checked: boolean
     lastText: string | undefined
-    pending: boolean
-    pause: Timer | undefined
-    every: Timer | undefined
+    phase: RevisionPhase
     title: { id: string; at: number; from: string } | undefined
   }
 }
