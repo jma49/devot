@@ -244,3 +244,19 @@ fn derive(id: &VaultId, key: &[u8; KEY_BYTES], info: &[u8]) -> Zeroizing<[u8; KE
         .expect("32 bytes is within HKDF-SHA256's output limit");
     out
 }
+
+#[cfg(test)]
+mod same_tests {
+    use super::*;
+
+    fn vault(id: u8, key: u8) -> Vault {
+        Vault::from_parts(VaultId([id; ID_BYTES]), Zeroizing::new([key; KEY_BYTES]))
+    }
+
+    #[test]
+    fn is_the_same_vault_only_when_both_id_and_key_match() {
+        assert!(vault(1, 7).same(&vault(1, 7)));
+        assert!(!vault(1, 7).same(&vault(1, 8)));
+        assert!(!vault(1, 7).same(&vault(2, 7)));
+    }
+}
