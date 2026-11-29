@@ -7,10 +7,22 @@ import { fileURLToPath } from 'node:url'
 // counts.
 
 type Job = { name: string; conclusion: string | null }
+type Run = { event: string; head_branch: string | null; path: string; jobs: readonly Job[] }
 
-export function fullRunPassed(runs: readonly { jobs: readonly Job[] }[]) {
-  return runs.some((run) =>
-    run.jobs.some((job) => job.name === 'Full run' && job.conclusion === 'success'),
+// A pull request's run uses the workflow file of its own merge commit, so its jobs prove nothing:
+// only runs of main's ci.yml count.
+export function countsAsMain(run: Omit<Run, 'jobs'>) {
+  if (run.path !== '.github/workflows/ci.yml') return false
+  if (run.event === 'merge_group')
+    return run.head_branch?.startsWith('gh-readonly-queue/main/') ?? false
+  return ['push', 'schedule', 'workflow_dispatch'].includes(run.event) && run.head_branch === 'main'
+}
+
+export function fullRunPassed(runs: readonly Run[]) {
+  return runs.some(
+    (run) =>
+      countsAsMain(run) &&
+      run.jobs.some((job) => job.name === 'Full run' && job.conclusion === 'success'),
   )
 }
 
@@ -40,12 +52,11 @@ async function jobsOf(run: number) {
 
 async function main(sha: string) {
   const { workflow_runs } = await api<{
-    workflow_runs: { id: number; conclusion: string | null }[]
+    workflow_runs: (Omit<Run, 'jobs'> & { id: number })[]
   }>(`/actions/workflows/ci.yml/runs?head_sha=${sha}&per_page=100`)
   const runs = []
-  for (const { id } of workflow_runs) {
-    const jobs = await jobsOf(id)
-    runs.push({ jobs })
+  for (const run of workflow_runs) {
+    if (countsAsMain(run)) runs.push({ ...run, jobs: await jobsOf(run.id) })
   }
   console.log(String(fullRunPassed(runs)))
 }

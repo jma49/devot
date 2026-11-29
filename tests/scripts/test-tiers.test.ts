@@ -59,12 +59,30 @@ it('marks a run that tested everything and passed, which a release requires', ()
   }
 })
 
-it("counts a run as full only by its own Full run job's latest attempt", () => {
+it("counts a run as full only by its own Full run job's latest attempt, in a run of main's ci.yml", () => {
   const full = { name: 'Full run', conclusion: 'success' }
+  const main = { event: 'push', head_branch: 'main', path: '.github/workflows/ci.yml' }
   expect(
-    fullRunPassed([{ jobs: [{ name: 'web', conclusion: 'success' }] }, { jobs: [full] }]),
+    fullRunPassed([
+      { ...main, jobs: [{ name: 'web', conclusion: 'success' }] },
+      { ...main, jobs: [full] },
+    ]),
   ).toBe(true)
-  expect(fullRunPassed([{ jobs: [{ ...full, conclusion: 'failure' }] }])).toBe(false)
-  expect(fullRunPassed([{ jobs: [{ ...full, conclusion: 'skipped' }] }])).toBe(false)
+  expect(fullRunPassed([{ ...main, jobs: [{ ...full, conclusion: 'failure' }] }])).toBe(false)
+  expect(fullRunPassed([{ ...main, jobs: [{ ...full, conclusion: 'skipped' }] }])).toBe(false)
   expect(fullRunPassed([])).toBe(false)
+  // A pull request's run, or one from another branch, runs a workflow file that branch chose.
+  for (const run of [
+    { event: 'pull_request', head_branch: 'main' },
+    { event: 'workflow_dispatch', head_branch: 'topic' },
+    { event: 'merge_group', head_branch: 'gh-readonly-queue/other/pr-1-abc' },
+    { event: 'push', head_branch: 'main', path: '.github/workflows/other.yml' },
+  ])
+    expect(fullRunPassed([{ ...main, ...run, jobs: [full] }])).toBe(false)
+  for (const run of [
+    { event: 'merge_group', head_branch: 'gh-readonly-queue/main/pr-1-abc' },
+    { event: 'schedule', head_branch: 'main' },
+    { event: 'workflow_dispatch', head_branch: 'main' },
+  ])
+    expect(fullRunPassed([{ ...main, ...run, jobs: [full] }])).toBe(true)
 })
