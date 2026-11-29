@@ -983,7 +983,7 @@ it('CI runs on every pull request, merge queue entry, main push and manual run, 
   // The first job decides what runs; a condition on it would skip every job, and a skipped required check reads as passing.
   expect(job('changes')).not.toMatch(/^ {4}if:/m)
   // Only a pull request runs a subset: a merge queue entry tests everything, as main will be.
-  expect(job('changes')).toContain('if [ "$EVENT" = pull_request ] || {')
+  expect(job('changes')).toContain('if [ "$EVENT" = pull_request ]; then')
 })
 
 it('a newer push supersedes a pull request or main run, and a merge queue entry is never cancelled', () => {
