@@ -75,12 +75,11 @@ export function droppedSource(
       read: async (path) => readDroppedText(get(path)),
       attach: async (path, ids) => {
         const file = get(path)
-        const name =
-          [...file.name]
-            .filter((c) => !/\p{Cc}/u.test(c))
-            .slice(0, 200)
-            .join('') || 'image'
-        const svg = isSvgName(name) ? await svgAsPng(name, await readDroppedText(file)) : null
+        const clean = [...file.name].filter((c) => !/\p{Cc}/u.test(c))
+        const name = clean.slice(0, 200).join('') || 'image'
+        const svg = isSvgName(file.name)
+          ? await svgAsPng(clean.join(''), await readDroppedText(file))
+          : null
         const meta = { ...ids, name: svg?.name ?? name }
         const bytes = svg?.data ?? new Uint8Array(await file.arrayBuffer())
         checkUpload(meta, bytes)

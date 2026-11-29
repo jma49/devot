@@ -256,6 +256,7 @@ async function open(page: Page, options: { hold?: boolean } = {}) {
           return null
         },
         import_read_svg: (args: { path: string }) => {
+          if (args.path === 'fig/latin1.svg') throw new Error('E_IMPORT_NOT_UTF8')
           if (args.path !== 'fig/a.svg') throw new Error('E_IMPORT_FILE_NOT_FOUND')
           return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 10"><script>window.svgRan = true</script></svg>'
         },
@@ -269,6 +270,7 @@ async function open(page: Page, options: { hold?: boolean } = {}) {
         ...FILES,
         ...HTML_FILES,
         'Book.md': '# Book\n\n![A](fig/a.svg)\n',
+        'Latin.md': '# Latin\n\n![L](fig/latin1.svg)\n',
       } as Record<string, string>,
       hold: options.hold ?? false,
     },
@@ -876,4 +878,21 @@ test('an imported folder reads a linked SVG through Rust and stores its PNG', as
   })
   expect(await calls(page, 'import_attach')).toEqual([])
   expect(pngWidth((await storedFiles(page))[0]?.base64 ?? '')).toBe(60)
+})
+
+test('an imported SVG that is not UTF-8 is listed as an unreadable SVG and its note still imports', async ({
+  page,
+}) => {
+  await open(page)
+  await send(page, 'devot:import-ready', {
+    id: 7,
+    name: 'Vault',
+    kind: 'folder',
+    files: [{ path: 'Latin.md', bytes: 30 }],
+    images: [{ path: 'fig/latin1.svg', bytes: 90 }],
+    skipped: [],
+  })
+  await confirm(page)
+  await expect(dialog(page)).toContainText('Imported 1 note')
+  await expect(dialog(page)).toContainText('The SVG could not be read or drawn')
 })

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { MAX_FILE_NAME_CHARS } from '../../src/core/files'
 import {
   isSvgName,
   SVG_FALLBACK_SIZE,
@@ -39,6 +40,11 @@ describe('svgOwnSize', () => {
     expect(svgOwnSize({})).toEqual(SVG_FALLBACK_SIZE)
   })
 
+  it('reads exponent notation, and leaves a unit it does not know to the fallback', () => {
+    expect(svgOwnSize({ width: '1e3', height: '5E2' })).toEqual({ width: 1000, height: 500 })
+    expect(svgOwnSize({ width: '2.5e-1in', height: '1em' })).toEqual({ width: 24, height: 150 })
+  })
+
   it('takes the fallback only for a side it does not state', () => {
     expect(svgOwnSize({ width: '500' })).toEqual({ width: 500, height: 150 })
     expect(svgOwnSize({ height: '40' })).toEqual({ width: 300, height: 40 })
@@ -48,6 +54,13 @@ describe('svgOwnSize', () => {
 describe('svgRasterSize', () => {
   it('doubles the size', () => {
     expect(svgRasterSize({ width: 120, height: 60 })).toEqual({ width: 240, height: 120 })
+  })
+
+  it('keeps the shape of a size far past the limits', () => {
+    expect(svgRasterSize({ width: 33554432, height: 16777216 })).toEqual({
+      width: 5792,
+      height: 2896,
+    })
   })
 
   it('stays finite for a vast stated size', () => {
@@ -73,6 +86,9 @@ describe('names', () => {
   it('turns .svg into .png', () => {
     expect(svgPngName('fig.SVG')).toBe('fig.png')
     expect(svgPngName('a.b.svg')).toBe('a.b.png')
+    const long = svgPngName(`${'a'.repeat(300)}.svg`)
+    expect([...long]).toHaveLength(MAX_FILE_NAME_CHARS)
+    expect(long.endsWith('a.png')).toBe(true)
     expect(isSvgName('x.Svg')).toBe(true)
     expect(isSvgName('x.svg.png')).toBe(false)
   })

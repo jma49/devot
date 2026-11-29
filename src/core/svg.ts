@@ -1,6 +1,8 @@
 // An SVG is never stored: it is rasterized to a PNG at twice its own size when it comes in
 // (src/renderer/src/svgImage.ts draws it). These are the pure rules for that size and name.
 
+import { MAX_FILE_NAME_CHARS } from './files'
+
 export const SVG_SCALE = 2
 // The size a browser gives an image that states none.
 export const SVG_FALLBACK_SIZE = { width: 300, height: 150 }
@@ -29,7 +31,7 @@ const UNITS_IN_PX: Record<string, number> = {
 }
 
 function length(value: string | null | undefined): number | null {
-  const match = /^\s*(\d+(?:\.\d+)?|\.\d+)\s*([a-z]*)\s*$/i.exec(value ?? '')
+  const match = /^\s*((?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?)\s*([a-z]*)\s*$/i.exec(value ?? '')
   const factor = UNITS_IN_PX[(match?.[2] ?? '').toLowerCase()]
   if (!match || factor === undefined) return null
   const px = Number(match[1]) * factor
@@ -60,9 +62,10 @@ export function svgOwnSize(attributes: SvgSizeAttributes): PixelSize {
 
 /** The PNG's size: twice `own`, scaled down to the pixel budget and side limit, never under 1 pixel a side. */
 export function svgRasterSize(own: PixelSize): PixelSize {
-  // Clamped first, so a vast stated size cannot overflow to Infinity and give a NaN canvas.
-  let width = Math.min(own.width, SVG_MAX_PIXELS) * SVG_SCALE
-  let height = Math.min(own.height, SVG_MAX_PIXELS) * SVG_SCALE
+  // Brought within the side limit first, keeping its shape, so a vast stated size cannot overflow to Infinity.
+  const fit = Math.min(1, SVG_MAX_SIDE / Math.max(own.width, own.height))
+  let width = own.width * fit * SVG_SCALE
+  let height = own.height * fit * SVG_SCALE
   const shrink = Math.min(
     1,
     Math.sqrt(SVG_MAX_PIXELS / (width * height)),
@@ -75,4 +78,6 @@ export function svgRasterSize(own: PixelSize): PixelSize {
 
 export const isSvgName = (name: string) => /\.svg$/i.test(name)
 
-export const svgPngName = (name: string) => name.replace(/\.svg$/i, '') + '.png'
+/** `fig.svg` becomes `fig.png`, its stem shortened so the name stays within the attachment name limit. */
+export const svgPngName = (name: string) =>
+  [...name.replace(/\.svg$/i, '')].slice(0, MAX_FILE_NAME_CHARS - '.png'.length).join('') + '.png'
