@@ -1,3 +1,4 @@
+import { sleep } from '../../../core/sleep'
 import { describe, expect, it } from 'vitest'
 import { latestOnly } from './latest'
 
@@ -30,7 +31,7 @@ describe('latestOnly', () => {
     await Promise.resolve()
     expect(started).toEqual(['a', 'c'])
     gates.get('c')!.resolve('C')
-    await new Promise((r) => setTimeout(r, 0))
+    await sleep(0)
     expect(results).toEqual(['A', 'C'])
   })
 
@@ -43,9 +44,9 @@ describe('latestOnly', () => {
       () => results.push('error'),
     )
     push('bad')
-    await new Promise((r) => setTimeout(r, 0))
+    await sleep(0)
     push('good')
-    await new Promise((r) => setTimeout(r, 0))
+    await sleep(0)
     expect(results).toEqual(['error', 'good'])
   })
 })

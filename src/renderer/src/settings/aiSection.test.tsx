@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { sleep } from '../../../core/sleep'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -128,7 +129,7 @@ afterEach(() => {
   localStorage.clear()
 })
 
-const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)))
+const settle = () => act(async () => sleep(0))
 
 async function pane() {
   await act(async () => root.render(<AiSection />))

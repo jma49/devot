@@ -1,7 +1,8 @@
+import { sleep } from '../../core/sleep'
 import { expect, it, vi } from 'vitest'
 import { keepListening } from './windowEvents'
 
-const settled = () => new Promise((resolve) => setTimeout(resolve, 0))
+const settled = () => sleep(0)
 
 it('stops a listener that is already made when cleaned up', async () => {
   const stop = vi.fn<() => void>()

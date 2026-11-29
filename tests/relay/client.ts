@@ -1,3 +1,4 @@
+import { sleep } from '../../src/core/sleep'
 import { request } from 'node:http'
 import {
   decodeFrame,
@@ -94,7 +95,7 @@ export class TestSocket {
   /** Whether a message is waiting or arrives within `ms`. */
   async hasMessage(ms: number): Promise<boolean> {
     if (this.queue.length > 0) return true
-    await new Promise((resolve) => setTimeout(resolve, ms))
+    await sleep(ms)
     return this.queue.length > 0
   }
 

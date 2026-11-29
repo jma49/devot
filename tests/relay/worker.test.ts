@@ -1,3 +1,4 @@
+import { sleep } from '../../src/core/sleep'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { build } from 'esbuild'
@@ -182,7 +183,7 @@ it('sweeps a vault on its alarm: drops one left empty and unused, keeps one in u
 async function inOneWindow(periodSeconds: number, needMs = 5_000) {
   const periodMs = periodSeconds * 1000
   const left = periodMs - (Date.now() % periodMs)
-  if (left < needMs) await new Promise((done) => setTimeout(done, left + 50))
+  if (left < needMs) await sleep(left + 50)
 }
 
 const take = (url: string, from: string) =>

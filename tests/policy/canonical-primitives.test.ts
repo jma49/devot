@@ -266,3 +266,82 @@ it('clamps numbers in src/ only through src/core/clamp.ts', () => {
   })
   expect(offenders).toEqual([])
 })
+
+const testSources = () =>
+  listFiles('.', 'src', 'tests').filter(
+    (file) =>
+      /\.tsx?$/.test(file) &&
+      (/\.test\.tsx?$/.test(file) || file.startsWith('tests/')) &&
+      !file.startsWith('tests/ui/') &&
+      !file.startsWith('tests/policy/'),
+  )
+
+const TIMER_PROMISE = /new Promise(?:<[^>]*>)?\(\s*\(?(\w+)\)?\s*=>\s*\{?\s*setTimeout\(/g
+
+/** The top-level arguments of the call whose opening parenthesis ends at `from`, a trailing comma dropped; brackets in strings do not count. */
+function callArguments(text: string, from: number): string[] {
+  const args: string[] = []
+  let depth = 0
+  let current = ''
+  let quote = ''
+  let escaped = false
+  for (const char of text.slice(from)) {
+    if (quote) {
+      if (escaped) escaped = false
+      else if (char === '\\') escaped = true
+      else if (char === quote) quote = ''
+    } else if (depth === 0 && (char === ',' || char === ')')) {
+      args.push(current.trim())
+      current = ''
+      if (char === ')') return args.filter((arg, i) => arg !== '' || i < args.length - 1)
+      continue
+    } else if (`'"\``.includes(char)) quote = char
+    else if ('([{'.includes(char)) depth += 1
+    else if (')]}'.includes(char)) depth -= 1
+    current += char
+  }
+  return args
+}
+
+// A sleep is a promise whose timer gets only its resolve and a delay;
+// one that also passes a value, `setTimeout(resolve, 5, 'done')`, resolves to that value instead.
+function handRolledSleep(text: string): boolean {
+  return [...text.matchAll(TIMER_PROMISE)].some((match) => {
+    const args = callArguments(text, match.index + match[0].length)
+    return args.length === 2 && args[0] === match[1]
+  })
+}
+
+it('tests sleep through src/core/sleep.ts, never a hand-rolled setTimeout promise', () => {
+  const offenders = testSources().filter((file) => handRolledSleep(readFileSync(file, 'utf8')))
+  expect(offenders).toEqual([])
+})
+
+it('recognises a hand-rolled sleep and leaves timers that resolve to a value alone', () => {
+  expect(handRolledSleep('new Promise((r) => setTimeout(r, 10))')).toBe(true)
+  expect(handRolledSleep('new Promise<void>((resolve) => setTimeout(resolve, ms * 2))')).toBe(true)
+  expect(handRolledSleep('new Promise((r) => setTimeout(r, Math.max(a, b)))')).toBe(true)
+  expect(handRolledSleep('new Promise<void>((resolve) =>\n  setTimeout(resolve, 10),\n)')).toBe(
+    true,
+  )
+  expect(
+    handRolledSleep(
+      'new Promise<void>((resolve) => setTimeout(resolve, Math.max(1, Number(delay))))',
+    ),
+  ).toBe(true)
+  expect(handRolledSleep('new Promise((r) => setTimeout(r, 10,))')).toBe(true)
+  expect(handRolledSleep("new Promise((r) => setTimeout(r, 10, 'done',))")).toBe(false)
+  expect(handRolledSleep('new Promise((r) => setTimeout(() => r(1), 10))')).toBe(false)
+  expect(handRolledSleep("new Promise((r) => setTimeout(r, delays[')']))")).toBe(true)
+  expect(handRolledSleep("new Promise((r) => setTimeout(r, ')'.length, 'done'))")).toBe(false)
+  expect(handRolledSleep("new Promise<string>((resolve) => setTimeout(resolve, 5, 'done'))")).toBe(
+    false,
+  )
+})
+
+it('tests settle synced devices through tests/support/sync-settle.ts', () => {
+  const offenders = testSources()
+    .filter((file) => file !== 'tests/support/sync-settle.ts')
+    .filter((file) => /function settle\(\.\.\.devices/.test(readFileSync(file, 'utf8')))
+  expect(offenders).toEqual([])
+})

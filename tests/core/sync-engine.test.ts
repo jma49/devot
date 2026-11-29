@@ -1,6 +1,7 @@
 // Two devices sync through the Node relay, started in-process: each runs the core's note, notebook
 // and tag services and the sync engine on its own better-sqlite3 database, as the app does with
 // Rust's storage and transport. Every test ends with both devices holding the same notes.
+import { sleep } from '../../src/core/sleep'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import {
@@ -38,6 +39,7 @@ import { createVault, enrolled, type RelayHost, retireVault, type TestVault } fr
 import { openSqliteAdapter, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 import { windowsOn } from '../support/note-windows'
 import { RelayTransport, type RelayTransportOptions } from '../support/sync-relay'
+import { settle } from '../support/sync-settle'
 import { tempDir } from '../support/temp-dirs'
 
 const SECRET = 'test-relay-secret-0123456789abcdef'
@@ -168,15 +170,9 @@ async function pair(options: { a?: DeviceOptions; b?: DeviceOptions } = {}) {
 }
 
 /** Rounds of A then B, so each takes in what the other pushed. */
-async function settle(...devices: Device[]) {
-  for (let round = 0; round < 2; round += 1) {
-    for (const d of devices) await d.sync()
-  }
-}
-
 /** Lets a touch's debounce fire, then waits for the engine's queue to empty. */
 async function quiet(on: Device) {
-  await new Promise((resolve) => setTimeout(resolve, 80))
+  await sleep(80)
   await on.engine.idle()
 }
 
@@ -330,7 +326,7 @@ describe('sync between two devices', () => {
     await a.notes.setStatus(id, 'active')
     await a.notes.flush()
     // Later by the wall clock, so later by HLC whatever the counters say.
-    await new Promise((resolve) => setTimeout(resolve, 5))
+    await sleep(5)
     await b.notes.setTitle(id, 'New title')
     await b.notes.setPinned(id, true)
     await settle(a, b)
@@ -752,7 +748,7 @@ describe('sync between two devices', () => {
     rejecting = false
     await b.notes.setTitle(id, 'Theirs, later')
     await b.sync()
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await sleep(50)
     await a.engine.idle()
     await settle(a, b)
     expect((await sameNote(a, b, id))?.title).toBe('Theirs, later')
@@ -762,7 +758,7 @@ describe('sync between two devices', () => {
     const { relay, vault, b } = await pair()
     const successor = (await createVault(relay.host, 'next')).vault
     expect((await retireVault(relay.host, vault.vault, successor)).status).toBe(200)
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await sleep(50)
     await b.engine.idle()
     expect(b.engine.status()).toMatchObject({ state: 'stopped', code: 'E_SYNC_VAULT_ROTATED' })
     const id = await b.notes.create('Kept here')
@@ -779,7 +775,7 @@ describe('sync between two devices', () => {
     }[]
     const phone = devices.find((d) => d.current)!.id
     await a.transport.send({ type: 'revoke', device: phone })
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await sleep(50)
     await b.engine.idle()
     expect(b.engine.status()).toMatchObject({ state: 'stopped', code: 'E_SYNC_REVOKED' })
     const id = await b.notes.create('Not sent')

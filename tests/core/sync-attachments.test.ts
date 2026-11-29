@@ -10,6 +10,7 @@ import { startNodeRelay, type NodeRelay } from '../../relay/src/node/server'
 import { createVault, enrolled, type RelayHost } from '../relay/client'
 import { openSqliteAdapter, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 import { RelayTransport, type RelayTransportOptions } from '../support/sync-relay'
+import { settle } from '../support/sync-settle'
 import { tempDir } from '../support/temp-dirs'
 
 const SECRET = 'test-relay-secret-0123456789abcdef'
@@ -146,10 +147,6 @@ async function pair(options: { a?: DeviceOptions; b?: DeviceOptions; quota?: Quo
   const a = await device('mac', relay, vault, vault.first.token, options.a)
   const b = await device('phone', relay, vault, phone.token, options.b)
   return { relay, vault, a, b }
-}
-
-async function settle(...devices: Device[]) {
-  for (let round = 0; round < 2; round += 1) for (const d of devices) await d.sync()
 }
 
 const usage = async (d: Device) => {

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { sleep } from '../../../core/sleep'
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language'
 import { EditorSelection, EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
@@ -66,8 +67,6 @@ function lastStepMs(doc: string): number {
 const views: EditorView[] = []
 afterEach(() => views.splice(0).forEach((view) => view.destroy()))
 
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
 /** A note open at its top, once CodeMirror's parser has gone as far ahead as it goes. */
 async function opened(doc: string): Promise<EditorView> {
   const view = new EditorView({
@@ -75,7 +74,7 @@ async function opened(doc: string): Promise<EditorView> {
     parent: document.body,
   })
   views.push(view)
-  await pause(800)
+  await sleep(800)
   return view
 }
 
@@ -96,7 +95,7 @@ async function openedParsed(doc: string): Promise<EditorView> {
   ensureSyntaxTree(view.state, doc.length, 1e9)
   view.dispatch({ selection: EditorSelection.cursor(doc.length), scrollIntoView: true })
   expect(syntaxTree(view.state).length).toBe(doc.length)
-  await pause(800)
+  await sleep(800)
   return view
 }
 
@@ -123,7 +122,7 @@ describe('a jump to the end of a long note the parser has not reached', () => {
     const view = await opened(doc)
     const start = performance.now()
     jumpToEnd(view)
-    while (!styled(view) && performance.now() - start < 30_000) await pause(4)
+    while (!styled(view) && performance.now() - start < 30_000) await sleep(4)
     const styledMs = performance.now() - start
     console.log(`2 MB: parse ${parse.toFixed(0)} ms, styled after ${styledMs.toFixed(0)} ms`)
     expectWithinBudget(context, styledMs, 2 * parse + 100)
@@ -144,7 +143,7 @@ describe('a jump to the end of a long note the parser has not reached', () => {
       let last = performance.now()
       let held = 0
       while (performance.now() - start < 2_500) {
-        await pause(1)
+        await sleep(1)
         const now = performance.now()
         held = Math.max(held, now - last)
         last = now
@@ -163,16 +162,16 @@ describe('a jump to the end of a long note the parser has not reached', () => {
     jumpToEnd(jumped)
     const start = performance.now()
     while (syntaxTree(jumped.state).length < doc.length && performance.now() - start < 30_000)
-      await pause(10)
-    await pause(300)
+      await sleep(10)
+    await sleep(300)
     const parsed = await openedParsed(doc)
     const afterJump: number[] = []
     const whole: number[] = []
     for (let key = 0; key < 8; key++) {
       afterJump.push(typeAtEnd(jumped))
-      await pause(150)
+      await sleep(150)
       whole.push(typeAtEnd(parsed))
-      await pause(150)
+      await sleep(150)
     }
     const show = (times: number[]) => times.map((ms) => ms.toFixed(0)).join(' ')
     console.log(

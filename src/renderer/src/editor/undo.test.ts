@@ -1,3 +1,4 @@
+import { sleep } from '../../../core/sleep'
 import { history, redo, undo, undoDepth } from '@codemirror/commands'
 import {
   EditorSelection,
@@ -193,7 +194,7 @@ describe('a note shown again', () => {
     const doc = leave('note-later', type(start('abc'), 3, 'X', 1000))
     // As the editor does once it is left.
     doc.destroy()
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await sleep(50)
     let state = show('note-later', changedElsewhere(doc, [0, 0, 'Outside ']))
     expect(state.doc.toString()).toBe('Outside abcX')
     state = run(state, undo)

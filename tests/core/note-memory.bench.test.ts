@@ -1,5 +1,6 @@
 // What a note service keeps of big notes it holds in memory beyond their Yjs documents: a note in
 // memory is read from its document, so nothing of its body should be kept a second time.
+import { sleep } from '../../src/core/sleep'
 import { setFlagsFromString } from 'node:v8'
 import { runInNewContext } from 'node:vm'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -66,7 +67,7 @@ function typedIn(state: Uint8Array, blocks: readonly string[]): Uint8Array {
 
 // A macrotask first, so no state an awaited call returned is still reachable from a suspended frame.
 const used = async () => {
-  await new Promise((resolve) => setTimeout(resolve, 0))
+  await sleep(0)
   collect()
   collect()
   const { heapUsed, arrayBuffers } = process.memoryUsage()

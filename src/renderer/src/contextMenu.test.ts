@@ -1,3 +1,4 @@
+import { sleep } from '../../core/sleep'
 import { describe, expect, it, vi } from 'vitest'
 import {
   commandEntry,
@@ -61,7 +62,7 @@ describe('shownGroups', () => {
   })
 })
 
-const nextTick = () => new Promise<void>((resolve) => setTimeout(resolve))
+const nextTick = () => sleep(0)
 
 /** `slow`: insert, remove and setText resolve on the next tick, and popup stays open until `close`. */
 function fakeApi({ slow = false } = {}) {

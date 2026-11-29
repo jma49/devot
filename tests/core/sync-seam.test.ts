@@ -20,6 +20,7 @@ import { createVault, enrolled, type RelayHost, type TestVault } from '../relay/
 import { openSqliteAdapter, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 import { FakeTransport, FakeVault } from '../support/sync-fake'
 import { RelayTransport, type RelayTransportOptions } from '../support/sync-relay'
+import { settle } from '../support/sync-settle'
 import { tempDir } from '../support/temp-dirs'
 
 const SECRET = 'test-relay-secret-0123456789abcdef'
@@ -79,12 +80,6 @@ function device<T extends SyncTransport>(
 }
 
 type Device = ReturnType<typeof device>
-
-async function settle(...devices: Device[]) {
-  for (let round = 0; round < 2; round += 1) {
-    for (const d of devices) await d.sync()
-  }
-}
 
 function fakePair(engine: Partial<SyncEngineOptions> = {}) {
   const vault = new FakeVault()

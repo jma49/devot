@@ -1,3 +1,4 @@
+import { sleep } from '../../../core/sleep'
 import { describe, expect, it } from 'vitest'
 import type { AiSettingsView } from '../../../core/aiProvider'
 import { createAiSettingsQueue } from './aiSettingsQueue'
@@ -40,7 +41,7 @@ function queue() {
   return { q, sent, answers, shown, refused }
 }
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+const settle = () => sleep(0)
 
 describe('the AI settings queue', () => {
   it('shows a change at once and sends the next only once the one before answered', async () => {

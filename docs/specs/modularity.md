@@ -49,7 +49,9 @@ Historical helpers, duplicate validators and one-off wrappers are migrated to th
 - Civil dates in Rust: `src-tauri/src/time.rs` (`days_from_civil`, `civil_from_days`).
 - Constant-time equality in Rust: the `subtle` crate's `ConstantTimeEq`.
 - Rust guards for these: `tests/policy/rust-primitives.test.ts`.
+- Waits and shared setup in tests: a fixed wait through `src/core/sleep.ts`, synced devices settled through `tests/support/sync-settle.ts`, and the Swift and Rust FFI signatures read through `tests/support/ffi-bridge.ts` (`tests/policy/canonical-primitives.test.ts`).
 - GitHub REST calls from workflow scripts: `scripts/ci/github.ts` (`github`, `githubFetch`, `repoPath`, `runJobs`).
+- The app version in scripts and tests: `appVersion` in `scripts/sentry/upload.ts`, read from `src-tauri/Cargo.toml`.
 
 Keep a separate implementation only when an explicit runtime or deployment boundary requires it, and enforce that boundary with a test.
 For example, `src/core/sync/protocol.ts` and `share/src/envelope.ts` import nothing so Node's native type-stripping and the standalone share viewer page can run them directly (`tests/policy/relay-boundary.test.ts`, `tests/policy/architecture-gates.test.ts`).

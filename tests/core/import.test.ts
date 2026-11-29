@@ -1,3 +1,4 @@
+import { sleep } from '../../src/core/sleep'
 import { EditorState } from '@codemirror/state'
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
@@ -833,7 +834,7 @@ describe('Markdown folder import', () => {
         source: { ...source, read: (path) => ((read += 1), source.read(path)) },
         stopped: () => (read === 1 ? held : false),
       }).finally(() => (done = true))
-      await new Promise((resolve) => setTimeout(resolve, 20))
+      await sleep(20)
       expect(read).toBe(1)
       expect(done).toBe(false)
       release(stop)

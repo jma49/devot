@@ -1,6 +1,7 @@
 // Two windows showing one note (a note window and the main window) each run a core holding a Yjs copy
 // of it. Every change one core makes reaches the other's core and editor at once (relayed, see
 // noteRelay.ts), and each window saves its own changes into the stored state, so neither overwrites the other.
+import { sleep } from '../../src/core/sleep'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import { BODY, newWriter, type NoteServiceOptions, type StorageAdapter } from '../../src/core'
@@ -163,7 +164,7 @@ describe('two windows showing one note', () => {
     await w.deliverAll()
     await w.note.notes.setTitle(w.id, 'Older')
     // A later time: the older title reaches the main window after its own.
-    await new Promise((resolve) => setTimeout(resolve, 5))
+    await sleep(5)
     await w.main.notes.setTitle(w.id, 'Newer')
     await w.deliverAll()
     expect(await w.main.notes.title(w.id)).toBe('Newer')

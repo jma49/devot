@@ -2,6 +2,7 @@
 // A menu item, a deep link or an import is sent to one window; the event module's `listen` would hear
 // it in every window, so the pages listen as their own window (windowEvents.ts).
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { sleep } from '../../src/core/sleep'
 import { bridgeEvent, listen, listenHere } from '../../src/renderer/src/windowEvents'
 
 type Handler = (event: { event: string; id: number; payload: unknown }) => void
@@ -24,7 +25,7 @@ afterEach(() => {
   vi.stubGlobal('DEVOT_UI_TEST', false)
 })
 
-const settled = () => new Promise((resolve) => setTimeout(resolve, 0))
+const settled = () => sleep(0)
 const heard = (made: typeof tauri.own) => made.mock.calls[0]![1]
 
 it('listens on the page’s own window and stops it', async () => {

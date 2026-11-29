@@ -1,3 +1,4 @@
+import { sleep } from '../../src/core/sleep'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   countMatches,
@@ -462,7 +463,7 @@ describe('renaming a tag a saved search names', () => {
     const pulled = mac.engine.syncNow()
     await atWrite
     const renamed = mac.tags.rename(home, 'house')
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    await sleep(20)
     release()
     await Promise.all([pulled, renamed])
     expect((await mac.searches.list())[0]?.query).toBe('tag:office tag:house')

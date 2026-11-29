@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { sleep } from '../../../core/sleep'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -128,6 +129,6 @@ it('runs no engine in the UI tests’ build, which has no Rust storage or socket
   vi.stubGlobal('DEVOT_UI_TEST', true)
   shown()
   syncIs(true)
-  await new Promise((resolve) => setTimeout(resolve, 20))
+  await sleep(20)
   expect(engine.startSync).not.toHaveBeenCalled()
 })

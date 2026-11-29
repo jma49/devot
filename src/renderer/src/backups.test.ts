@@ -1,3 +1,4 @@
+import { sleep } from '../../core/sleep'
 import { afterEach, describe, expect, it } from 'vitest'
 import { restoreBackup } from './backups'
 
@@ -38,7 +39,7 @@ describe('restoreBackup', () => {
     commands(log, () => Promise.resolve(null))
     const sweeps = compaction(log)
     const restoring = restoreBackup('id', sweeps)
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await sleep(0)
     expect(log).toEqual(['hold'])
     sweeps.finish()
     await restoring

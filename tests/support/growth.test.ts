@@ -1,3 +1,4 @@
+import { sleep } from '../../src/core/sleep'
 import { expect, it, type TestContext } from 'vitest'
 import { budgetChecks, expectWithinBudget } from './budget'
 import { cpuMs, expectLinearGrowth, fourfoldGrowthAsync } from './growth'
@@ -15,7 +16,7 @@ it('records the growth it checked on its test', () => {
 })
 
 it('times async work by the CPU it uses, not the time it waits', async (context) => {
-  const waited = await cpuMs(() => new Promise((resolve) => setTimeout(resolve, 200)))
+  const waited = await cpuMs(() => sleep(200))
   const worked = await cpuMs(async () => burn(5_000_000))
   expectWithinBudget(context, waited, 100, { exact: true })
   expect(worked).toBeGreaterThan(0)

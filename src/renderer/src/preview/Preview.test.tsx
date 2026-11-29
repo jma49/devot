@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { sleep } from '../../../core/sleep'
 import { act, type ComponentProps } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
@@ -109,7 +110,7 @@ afterEach(() => {
 const settle = async () => {
   for (let i = 0; i < 400; i += 1) {
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0))
+      await sleep(0)
     })
   }
 }
@@ -179,9 +180,7 @@ describe('Preview', () => {
       body()
         .querySelector('a')!
         .dispatchEvent(new PointerEvent('pointerover', { bubbles: true }))
-      await new Promise((resolve) =>
-        setTimeout(resolve, Number.parseFloat(sizes['motion.delay.tooltip']) + 1),
-      )
+      await sleep(Number.parseFloat(sizes['motion.delay.tooltip']) + 1)
     })
     const card = document.querySelector('[role="tooltip"]')!
     expect(card.textContent).toContain('Other excerpt')
@@ -764,7 +763,7 @@ describe('Preview', () => {
         if (body().querySelectorAll('.code-copy').length > first) grewMidway = true
         skew += 1000
         await act(async () => {
-          await new Promise((resolve) => setTimeout(resolve, 0))
+          await sleep(0)
         })
       }
     } finally {
@@ -907,7 +906,7 @@ describe('Preview', () => {
     open('n2')
     type(other)
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0))
+      await sleep(0)
       await renders[from]
       for (let i = 0; i < 20; i += 1) await Promise.resolve()
     })

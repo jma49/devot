@@ -1,4 +1,5 @@
 // Hook tests run under happy-dom (`// @vitest-environment happy-dom` in the test file).
+import { sleep } from '../../src/core/sleep'
 import { act, createElement, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
@@ -40,4 +41,4 @@ export function renderHook<P, R>(
 }
 
 /** Lets pending promise callbacks and the renders they start run. */
-export const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)))
+export const settle = () => act(() => sleep(0))

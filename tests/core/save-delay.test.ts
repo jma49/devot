@@ -1,5 +1,6 @@
 // A note saves a short while after typing pauses, longer for a large one (each save encodes its
 // whole state), and a flush (quitting, opening another note) saves it at once whatever its size.
+import { sleep } from '../../src/core/sleep'
 import { describe, expect, it } from 'vitest'
 import { createClock, createIdGenerator, createNoteService, saveDelay } from '../../src/core'
 import {
@@ -25,8 +26,6 @@ describe('saveDelay', () => {
     expect(saveDelay(30, 1 * MB)).toBe(200)
   })
 })
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const service = (storage: SqliteAdapter, saveDelayMs = 30) =>
   createNoteService({

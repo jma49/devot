@@ -1,6 +1,7 @@
 // Another process (an outside writer, any writer on another connection) writes while Devot runs: the window
 // hears devot://db-changed and merges (mergeStored). A write made before that is refused by storage
 // (stale body version) and redone after the merge, so it keeps the other's changes too.
+import { sleep } from '../../src/core/sleep'
 import { describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import {
@@ -33,8 +34,6 @@ const textOf = (state: Uint8Array) => {
   Y.applyUpdate(doc, state)
   return doc.getText(BODY).toString()
 }
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function shared(a: NoteService, b: NoteService, body: string) {
   const id = await a.create('Plan')

@@ -1,3 +1,4 @@
+import { sleep } from '../../../core/sleep'
 import {
   autocompletion,
   closeCompletion,
@@ -294,7 +295,7 @@ describe('the completion list', () => {
     expect(startCompletion(v)).toBe(true)
     const plugin = extension.find((e) => e instanceof ViewPlugin)
     ;(plugin as unknown as { create(view: EditorView): PluginValue }).create(v)
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await sleep(0)
   }
 
   it('leaves a pipe typed while the list is open to the editor', async () => {

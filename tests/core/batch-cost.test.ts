@@ -1,6 +1,7 @@
 // Batch change cost per note: one notebook check per batch; a note not in memory is written back
 // as stored (no Yjs document); the search index is untouched unless title or Markdown change.
 // Its history stays what writing the note in memory would give.
+import { sleep } from '../../src/core/sleep'
 import { describe, expect, it } from 'vitest'
 import {
   applyBatch,
@@ -150,7 +151,7 @@ describe('a batch change', () => {
     const release = s.holdNextWrite()
     const moving = s.notes.writeMeta(id!, { bookId: book })
     const opening = s.notes.open(id!)
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    await sleep(20)
     release()
     await Promise.all([moving, opening])
     expect((await s.notes.read(id!)).bookId).toBe(book)
