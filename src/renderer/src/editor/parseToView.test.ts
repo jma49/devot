@@ -3,6 +3,7 @@ import { ensureSyntaxTree, syntaxTree } from '@codemirror/language'
 import { EditorSelection, EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { expectWithinBudget } from '../../../../tests/support/budget'
 import { noteMarkdown } from './markdown'
 import { parseToView } from './parseToView'
 
@@ -39,32 +40,41 @@ function opened(doc: string): EditorView {
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-/** Waits up to `ms`, well before CodeMirror's own parse worker would start, for `done`. */
-async function within(ms: number, done: () => boolean): Promise<boolean> {
+/** How long `done` took to hold, waiting at most 5 s. */
+async function timeUntil(done: () => boolean): Promise<number> {
   const start = performance.now()
-  while (!done() && performance.now() - start < ms) await pause(2)
-  return done()
+  while (!done() && performance.now() - start < 5_000) await pause(2)
+  expect(done()).toBe(true)
+  return performance.now() - start
 }
+
+// CodeMirror's own parse worker would get there too, but only after its pause: the budget holds the
+// plugin to well before that, and the slices show the plugin did the parsing.
+const BEFORE_CODEMIRROR_MS = 400
 
 const parsedTo = (view: EditorView) => syntaxTree(view.state).length
 
 describe('parsing toward where the view jumped', () => {
-  it('styles a part the parser had not reached, then works as far ahead as the parser does, and no further', async () => {
+  it('styles a part the parser had not reached, then works as far ahead as the parser does, and no further', async (context) => {
     const doc = note(300_000)
     const view = opened(doc)
     view.dispatch({ selection: EditorSelection.cursor(150_000), scrollIntoView: true })
     expect(parsedTo(view)).toBeLessThan(view.viewport.to)
-    expect(await within(400, () => parsedTo(view) >= view.viewport.to + 100_000)).toBe(true)
+    const took = await timeUntil(() => parsedTo(view) >= view.viewport.to + 100_000)
+    expect(slices).toHaveBeenCalled()
+    expectWithinBudget(context, took, BEFORE_CODEMIRROR_MS)
     await pause(20)
     expect(parsedTo(view)).toBeLessThan(doc.length)
   })
 
-  it('follows the view when it jumps again before the parse got there', async () => {
+  it('follows the view when it jumps again before the parse got there', async (context) => {
     const doc = note(300_000)
     const view = opened(doc)
     view.dispatch({ selection: EditorSelection.cursor(120_000), scrollIntoView: true })
     view.dispatch({ selection: EditorSelection.cursor(doc.length), scrollIntoView: true })
-    expect(await within(400, () => parsedTo(view) === doc.length)).toBe(true)
+    const took = await timeUntil(() => parsedTo(view) === doc.length)
+    expect(slices).toHaveBeenCalled()
+    expectWithinBudget(context, took, BEFORE_CODEMIRROR_MS)
   })
 
   it('leaves a note alone while its view is parsed', () => {
