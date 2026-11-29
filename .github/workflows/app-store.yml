@@ -70,10 +70,16 @@ jobs:
       # merged pull request's merge commit, and a full CI run passed on that
       # commit (docs/releasing.md).
       - name: Check the merged pull request passed CI
+        if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
+          named="v$(tr -d '[:space:]' < release-version)"
+          if [ "$TAG" != "$named" ]; then
+            echo "::error::E_RELEASE_VERSION_FILE: $TAG is not the version release-version names ($named); tag a release pull request's commit (docs/releasing.md)."
+            exit 1
+          fi
           sha=$(git rev-parse HEAD)
           prs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls")
           pr=$(jq -r --arg sha "$sha" \
