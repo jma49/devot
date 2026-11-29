@@ -35,6 +35,17 @@ Prefer deep modules that hide intricate mechanics behind a small, stable interfa
 Apply the deletion test to every abstraction, helper or forwarding module: if removing the layer makes complexity disappear rather than forcing callers to repeat real invariants, delete the layer.
 Do not merge distinct domain concepts merely because two functions look superficially alike today, and do not trade readability for shorter line counts.
 
+Before unifying look-alike code, compare what each copy accepts and what question it answers; these stay separate on purpose:
+
+- A wrapper around one native element (a `role="switch"` checkbox in rows of different shapes) hides nothing, so each row keeps its own input.
+- `extension_origin` in `src-tauri/src/http_api/server.rs` accepts upper-case hex because browser extension origins use it, while `valid_uuid` accepts only the canonical lower-case form Devot writes.
+- The editor's Mac check mirrors CodeMirror's own `Mod` key resolution; whether the native macOS menu exists is a different question with its own check.
+- Panel placement rules that flip, centre or follow different coordinates (`placeDropdown`, `placeTip`, `placeFloatTip`, `placeTableBar`) stay separate; only identical clamps share `clampIntoView`.
+- A ref that holds a value, an optional prop or mutable state is not a latest-callback ref and does not move onto `useStable`.
+- A test helper copy differs on purpose when it runs under fake timers, inside the browser page (`tests/ui`), or resolves with a value.
+
+When unifying would change a stored format, a URL or network behaviour (base64url padding in share links, proxy and redirect handling across HTTP agents), record the question for the owner instead of choosing.
+
 ## Cohesion, coupling and dependency direction
 
 Each module owns a clear responsibility and depends only inward toward lower-level domain or storage foundations:
