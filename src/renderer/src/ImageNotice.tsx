@@ -9,6 +9,7 @@ const REASONS: Readonly<Record<string, MessageKey>> = {
   E_FILE_SIZE_INVALID: 'images.reason.size',
   E_FILE_TYPE_REFUSED: 'images.reason.type',
   E_FILE_NAME_INVALID: 'images.reason.name',
+  E_IMAGE_SVG_UNREADABLE: 'images.reason.svg',
 }
 
 /** Each reason among `codes` once, in the order first met. */

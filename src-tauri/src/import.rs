@@ -192,7 +192,7 @@ fn has_extension(name: &str, extensions: &[&str]) -> bool {
 
 const MARKDOWN: &[&str] = &["md", "markdown"];
 const HTML: &[&str] = &["html", "htm"];
-const IMAGES: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "avif", "heic", "heif"];
+const IMAGES: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "avif", "heic", "heif", "svg"];
 
 pub(crate) fn is_markdown(name: &str) -> bool {
     has_extension(name, MARKDOWN)
@@ -696,6 +696,15 @@ pub fn read_session_image(root: &Path, rel: &str, shallow: bool) -> Result<Image
     read_image(root, rel)
 }
 
+/// An SVG's text, for the page to rasterize: read and checked as an image is, and only a `.svg` file.
+pub fn read_session_svg(root: &Path, rel: &str, shallow: bool) -> Result<String, &'static str> {
+    if !has_extension(rel, &["svg"]) {
+        return Err("E_IMPORT_FILE_TYPE");
+    }
+    let image = read_session_image(root, rel, shallow)?;
+    String::from_utf8(image.data).map_err(|_| "E_IMPORT_NOT_UTF8")
+}
+
 /// Each session belongs to the main window whose page shows it, once one does; a session handed
 /// over by the `devot` command belongs to none until it is released to a window (`own`). A window
 /// that closes or reloads loses its import sheets, so its sessions end with it (`release`).
@@ -881,6 +890,22 @@ pub async fn import_read(
 ) -> Result<String, String> {
     let (root, rel) = imports.root_for(id, &path, true)?;
     crate::task::blocking("E_IMPORT_FAILED", move || read_note(&root, &rel)).await
+}
+
+#[tauri::command]
+pub async fn import_read_svg(
+    imports: State<'_, Imports>,
+    id: u64,
+    path: String,
+) -> Result<String, String> {
+    if path.is_empty() || path.len() > MAX_PATH_BYTES {
+        return Err("E_IMPORT_PATH_INVALID".into());
+    }
+    let (root, rel, shallow) = imports.place(id, &path, false)?;
+    crate::task::blocking("E_IMPORT_FAILED", move || {
+        read_session_svg(&root, &rel, shallow)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -1832,6 +1857,38 @@ mod tests {
             .unwrap();
         assert!(!shallow);
         assert!(read_session_image(&at, &rel, shallow).is_ok());
+    }
+
+    #[test]
+    fn svgs_are_scanned_as_images_and_read_as_text_only_as_svg() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = &fs::canonicalize(dir.path()).unwrap();
+        write(root, "notes.md", b"# Notes\n![](fig/a.SVG)\n");
+        write(root, "fig/a.SVG", b"<svg xmlns='http://www.w3.org/2000/svg'/>");
+        write(root, "fig/b.png", PNG);
+        write(root, "fig/bad.svg", &[0xff, 0xfe, 0x00]);
+        write(root, "deep/er/c.svg", b"<svg/>");
+        let found = super::scan(root).unwrap();
+        let mut images = paths(&found.images);
+        images.sort_unstable();
+        assert_eq!(
+            images,
+            ["deep/er/c.svg", "fig/a.SVG", "fig/b.png", "fig/bad.svg"]
+        );
+        let svg = |rel: &str, shallow| read_session_svg(root, rel, shallow);
+        assert_eq!(
+            svg("fig/a.SVG", false).as_deref(),
+            Ok("<svg xmlns='http://www.w3.org/2000/svg'/>")
+        );
+        assert_eq!(svg("fig/b.png", false), Err("E_IMPORT_FILE_TYPE"));
+        assert_eq!(svg("fig/bad.svg", false), Err("E_IMPORT_NOT_UTF8"));
+        assert_eq!(svg("fig/none.svg", false), Err("E_IMPORT_FILE_NOT_FOUND"));
+        assert_eq!(svg("../x.svg", false), Err("E_IMPORT_PATH_INVALID"));
+        write(root, "empty.svg", b"");
+        assert_eq!(svg("empty.svg", false), Err("E_FILE_SIZE_INVALID"));
+        // A picked file reaches only the SVGs next to it.
+        assert!(svg("fig/a.SVG", true).is_ok());
+        assert_eq!(svg("deep/er/c.svg", true), Err("E_IMPORT_PATH_OUTSIDE"));
     }
 
     #[test]

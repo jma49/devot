@@ -7,6 +7,7 @@ const REASONS: Record<string, MessageKey> = {
   E_IMPORT_ATTACHMENT_INVALID: 'import.reason.attachmentInvalid',
   E_IMPORT_ATTACHMENT_MISSING: 'import.reason.attachmentMissing',
   E_IMPORT_ATTACHMENT_STORAGE: 'import.reason.attachmentStorage',
+  E_IMAGE_SVG_UNREADABLE: 'import.reason.svg',
   E_IMPORT_ENCRYPTED: 'import.reason.encrypted',
   E_IMPORT_FILE_TOO_LARGE: 'import.reason.tooLarge',
   E_FILE_SIZE_INVALID: 'import.reason.size',

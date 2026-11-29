@@ -15998,6 +15998,23 @@
         }
       }
     },
+    "images.reason.svg" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An SVG image could not be read or drawn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取或绘制 SVG 图片。"
+          }
+        }
+      }
+    },
     "images.reason.type" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17014,6 +17031,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "导入在这个文件之前停止了"
+          }
+        }
+      }
+    },
+    "import.reason.svg" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The SVG could not be read or drawn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取或绘制此 SVG"
           }
         }
       }

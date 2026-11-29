@@ -291,6 +291,7 @@ title: Daily Report {{date}}
   'import.reason.outside': 'Outside the imported folder',
   'import.reason.tag': 'Tag not added: not a valid tag name',
   'import.reason.type': 'Not a supported image format',
+  'import.reason.svg': 'The SVG could not be read or drawn',
   'import.reason.attachmentType': 'Attachment type not supported',
   'import.reason.attachmentInvalid': 'Attachment data is not valid',
   'import.reason.attachmentMissing': 'Attachment data was not found',

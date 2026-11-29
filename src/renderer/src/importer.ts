@@ -7,7 +7,10 @@
 import { invoke } from './ipc'
 import * as Comlink from 'comlink'
 import type { ImportReport, ImportScan, ImportSource } from '../../core'
+import { checkUpload } from '../../core/files'
+import { isSvgName } from '../../core/svg'
 import type { Core } from './core-client'
+import { svgAsPng } from './svgImage'
 import { DEFAULT_CHOICES, type ImportChoices } from './importChoices'
 
 export const IMPORT_SCANNING = 'devot:import-scanning'
@@ -42,13 +45,23 @@ export async function runImport(
 ): Promise<ImportReport | null> {
   const source: ImportSource = input?.source ?? {
     read: (path) => invoke<string>('import_read', { id: scan.id, path }),
-    attach: (path, file) =>
-      invoke<null>('import_attach', {
+    attach: async (path, file) => {
+      if (isSvgName(path)) {
+        const svg = await invoke<string>('import_read_svg', { id: scan.id, path })
+        const png = await svgAsPng(path.slice(path.lastIndexOf('/') + 1), svg)
+        const meta = { ...file, name: png.name }
+        checkUpload(meta, png.data)
+        const { storage } = await import('./core-client')
+        await storage.putFile(meta, png.data)
+        return
+      }
+      await invoke<null>('import_attach', {
         id: scan.id,
         path,
         fileId: file.id,
         noteId: file.noteId,
-      }).then(() => undefined),
+      })
+    },
   }
   try {
     if (scan.files.length === 0) return null

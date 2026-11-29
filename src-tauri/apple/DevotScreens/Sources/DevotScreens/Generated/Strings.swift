@@ -2582,6 +2582,10 @@ public enum L10n {
     text("images.reason.name", "An image’s file name cannot be used.")
   }
 
+  public static func imagesReasonSvg() -> String {
+    text("images.reason.svg", "An SVG image could not be read or drawn.")
+  }
+
   public static func imagesReasonOther() -> String {
     text("images.reason.other", "Storing failed.")
   }
@@ -3728,6 +3732,10 @@ public enum L10n {
 
   public static func importReasonType() -> String {
     text("import.reason.type", "Not a supported image format")
+  }
+
+  public static func importReasonSvg() -> String {
+    text("import.reason.svg", "The SVG could not be read or drawn")
   }
 
   public static func importReasonAttachmentType() -> String {

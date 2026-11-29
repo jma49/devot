@@ -277,6 +277,7 @@ title: 日报 {{date}}
   'import.reason.outside': '在导入的文件夹之外',
   'import.reason.tag': '未添加标签：不是有效的标签名',
   'import.reason.type': '不是支持的图片格式',
+  'import.reason.svg': '无法读取或绘制此 SVG',
   'import.reason.attachmentType': '不支持此附件类型',
   'import.reason.attachmentInvalid': '附件数据无效',
   'import.reason.attachmentMissing': '找不到附件数据',
