@@ -234,7 +234,7 @@ struct StreamGuard<'a> {
 
 impl Drop for StreamGuard<'_> {
     fn drop(&mut self) {
-        let mut guard = self.streams.lock().unwrap_or_else(|e| e.into_inner());
+        let mut guard = crate::locks::lock(self.streams);
         guard.finish(&self.key, &self.flag);
     }
 }
@@ -290,7 +290,7 @@ impl Ai {
         if let Some(cached) = self.cached_cli_states() {
             return Some(cached);
         }
-        let _probe = self.cli_probe.lock().unwrap_or_else(|e| e.into_inner());
+        let _probe = crate::locks::lock(&self.cli_probe);
         if let Ok(guard) = self.cli_states.lock()
             && let Some(cached) = *guard
         {
@@ -306,7 +306,7 @@ impl Ai {
     #[cfg(any(desktop, test))]
     pub fn refresh_cli(&self) -> Snapshot {
         if let Some(backend) = self.cli.as_ref() {
-            let _probe = self.cli_probe.lock().unwrap_or_else(|e| e.into_inner());
+            let _probe = crate::locks::lock(&self.cli_probe);
             let probed = backend.probe();
             if let Ok(mut guard) = self.cli_states.lock() {
                 *guard = Some(probed);
@@ -566,7 +566,7 @@ impl Ai {
         let cancel_guard = match stream {
             Some(key) if key.id == 0 => return Err("E_AI_REQUEST_INVALID"),
             Some(key) => {
-                let mut guard = self.streams.lock().unwrap_or_else(|e| e.into_inner());
+                let mut guard = crate::locks::lock(&self.streams);
                 let flag = guard.register(&key).ok_or("E_AI_CANCELLED")?;
                 Some(StreamGuard {
                     streams: &self.streams,
@@ -662,13 +662,13 @@ impl Ai {
         if stream.id == 0 {
             return Err("E_AI_REQUEST_INVALID");
         }
-        let mut guard = self.streams.lock().unwrap_or_else(|e| e.into_inner());
+        let mut guard = crate::locks::lock(&self.streams);
         Ok(guard.cancel(stream))
     }
 
     #[cfg(test)]
     pub(crate) fn early_cancels(&self) -> usize {
-        let guard = self.streams.lock().unwrap_or_else(|e| e.into_inner());
+        let guard = crate::locks::lock(&self.streams);
         guard.cancelled_early.len()
     }
 
@@ -868,7 +868,7 @@ impl Ai {
         };
         let default_model = provider(id).and_then(|p| p.default_model());
         if !refresh {
-            let cache = self.catalogs.lock().unwrap_or_else(|e| e.into_inner());
+            let cache = crate::locks::lock(&self.catalogs);
             if let Some(hit) = cache.get(&id).filter(|hit| hit.source == source) {
                 return Catalog::Ready {
                     models: hit.models.clone(),
@@ -883,7 +883,7 @@ impl Ai {
                     id.as_str(),
                     models.len()
                 );
-                let mut cache = self.catalogs.lock().unwrap_or_else(|e| e.into_inner());
+                let mut cache = crate::locks::lock(&self.catalogs);
                 if self.catalog_epoch.load(Ordering::SeqCst) == epoch {
                     cache.insert(
                         id,

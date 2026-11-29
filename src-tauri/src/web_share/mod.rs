@@ -148,13 +148,6 @@ impl Drop for Busy<'_> {
     }
 }
 
-fn now_ms() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
-        .unwrap_or(0)
-}
-
 impl WebShares {
     pub fn new(store: Arc<dyn ShareStore>) -> Self {
         Self::with_host(store, HOST)
@@ -276,7 +269,7 @@ pub async fn web_share_status(
 ) -> Result<Option<Shared>, String> {
     check_note(&note_id)?;
     crate::task::blocking_with(&shares, "E_SHARE_FAILED", move |shares| {
-        shares.status(&note_id, now_ms())
+        shares.status(&note_id, crate::logs::now_ms())
     })
     .await
 }
@@ -305,7 +298,7 @@ pub async fn web_share_publish(
             &title,
             &html,
             lifetime,
-            now_ms(),
+            crate::logs::now_ms(),
             &crate::net::send,
         )
     })

@@ -126,7 +126,6 @@ pub fn is_error_code(text: &str) -> bool {
     text.starts_with("E_") && is_code(text)
 }
 
-#[cfg(any(target_os = "ios", test))]
 pub fn is_error_or_warn_code(text: &str) -> bool {
     (text.starts_with("E_") || text.starts_with("W_")) && is_code(text)
 }

@@ -34,7 +34,6 @@ use crate::pending::Pending;
 pub const EVENT: &str = "devot://http-api";
 /// A write may wait behind a save, an import's file or a busy database.
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(15);
-const CODE_MAX: usize = 80;
 
 /// A request refused before it reaches the core: its status and code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -108,15 +107,7 @@ pub struct Request {
 fn answer_from(result: Option<Value>, error: Option<String>) -> Answer {
     match error {
         None => Ok(result.unwrap_or(Value::Null)),
-        Some(code)
-            if code.starts_with("E_")
-                && (3..=CODE_MAX).contains(&code.len())
-                && code
-                    .bytes()
-                    .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_') =>
-        {
-            Err(code)
-        }
+        Some(code) if crate::logs::is_error_code(&code) => Err(code),
         Some(_) => Err("E_HTTP_API_FAILED".into()),
     }
 }

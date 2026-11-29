@@ -21,7 +21,6 @@ pub(crate) const EVENT: &str = "devot://cli-append";
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(30);
 /// Requests on their way at once; the window runs them one at a time.
 const MAX_WAITING: usize = 16;
-const CODE_MAX: usize = 80;
 
 /// The note the text goes in, as the command named it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -175,15 +174,7 @@ impl Appends {
 fn outcome(error: Option<String>) -> Outcome {
     match error {
         None => Ok(()),
-        Some(code)
-            if code.starts_with("E_")
-                && (3..=CODE_MAX).contains(&code.len())
-                && code
-                    .bytes()
-                    .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_') =>
-        {
-            Err(code)
-        }
+        Some(code) if crate::logs::is_error_code(&code) => Err(code),
         Some(_) => Err("E_CLI_APPEND_FAILED".into()),
     }
 }

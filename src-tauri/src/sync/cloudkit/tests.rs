@@ -860,7 +860,7 @@ fn the_account_is_kept_as_a_short_hash_of_the_user_record() {
         .chain_update(b"devot/icloud/account/v1")
         .chain_update(b"_user-one")
         .finalize();
-    let expected: String = digest[..16].iter().map(|b| format!("{b:02x}")).collect();
+    let expected: String = crate::hash::hex(&digest[..16]);
     assert_eq!(a.state.account, expected);
     assert!(!a.state.account.contains("user"));
 }

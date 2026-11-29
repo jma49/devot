@@ -66,7 +66,7 @@ const NAMED: &[&str] = &[
     "PageDown",
 ];
 
-fn known_key(key: &str) -> bool {
+pub(crate) fn known_key(key: &str) -> bool {
     let mut chars = key.chars();
     match (chars.next(), chars.next()) {
         (Some(c), None) => {

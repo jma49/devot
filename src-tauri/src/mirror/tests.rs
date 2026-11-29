@@ -1,5 +1,6 @@
-use super::folder::{MANIFEST, sha256_hex};
+use super::folder::MANIFEST;
 use super::*;
+use crate::hash::sha256_hex;
 use serde_json::json;
 use std::cell::RefCell;
 use std::fs;

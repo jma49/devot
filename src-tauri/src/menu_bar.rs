@@ -43,7 +43,6 @@ const MIN_HEIGHT: f64 = 240.0;
 /// A save waits behind an import's file or a busy database; a capture that times out keeps its
 /// text in its window. Only one the main window has not claimed yet is sure not to be written.
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(15);
-const CODE_MAX: usize = 80;
 pub const MAX_CAPTURE_TAGS: usize = 50;
 const MAX_CAPTURE_TAG_CHARS: usize = 100;
 
@@ -422,15 +421,7 @@ impl Captures {
 fn answer_from(error: Option<String>) -> Answer {
     match error {
         None => Ok(()),
-        Some(code)
-            if (code.starts_with("E_") || code.starts_with("W_"))
-                && (3..=CODE_MAX).contains(&code.len())
-                && code
-                    .bytes()
-                    .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_') =>
-        {
-            Err(code)
-        }
+        Some(code) if crate::logs::is_error_or_warn_code(&code) => Err(code),
         Some(_) => Err("E_QUICK_CAPTURE_FAILED".into()),
     }
 }
