@@ -466,6 +466,26 @@ jobs:
           path: ~/ci-durations
           key: ci-durations-${{ github.run_id }}
 
+  # A merge queue rebuild leaves the old entries' runs going; they hold the runners the rebuilt
+  # entries need (scripts/ci/queue-prune.ts).
+  queue-prune:
+    name: Cancel stale queue runs
+    if: ${{ github.event_name == 'merge_group' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      actions: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci/queue-prune.ts
+
   # After main's full run, deletes cache versions that a newer one superseded and reports the
   # total against the cache budget (scripts/ci/cache-prune.ts).
   cache-prune:
