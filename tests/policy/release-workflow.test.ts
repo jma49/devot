@@ -70,12 +70,7 @@ describe('the release workflow', () => {
     expect(gate).toContain('merge_commit_sha')
     // A pull request's own run tests only what its files need, so it does not count: the run
     // that does is a full one on the tagged commit itself.
-    expect(gate).toContain('ci.yml/runs?head_sha=$sha&per_page=100')
-    expect(gate).toContain('.conclusion == "success"')
-    expect(gate).toContain('(.event == "push" and .head_branch == "main")')
-    expect(gate).toContain('.event == "merge_group"')
-    expect(gate).toContain('.event == "workflow_dispatch"')
-    expect(gate).not.toContain('pull_request"')
+    expect(gate).toContain('green=$(node scripts/ci/full-run.ts "$sha")')
     expect(gate).toContain('release.ts ci-gate "$pr" "$green"')
     const script = (text: string) =>
       text.slice(

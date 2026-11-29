@@ -83,15 +83,10 @@ jobs:
             exit 1
           fi
           # A pull request's own run tests only what its files need, so the run that counts is a
-          # full one on this very commit: main's, the merge queue's or a manual one. A failed run
-          # that passed when its failed jobs were run again counts, as its latest attempt.
-          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$sha&per_page=100")
-          green=$(jq -r --arg sha "$sha" \
-            'any(.workflow_runs[]; .head_sha == $sha and .conclusion == "success" and
-              ((.event == "push" and .head_branch == "main") or .event == "merge_group" or .event == "workflow_dispatch"))' \
-            <<< "$runs")
+          # full one on this very commit (scripts/ci/full-run.ts).
+          green=$(node scripts/ci/full-run.ts "$sha")
           node scripts/release/release.ts ci-gate "$pr" "$green" || {
-            echo "::error::No full CI run has passed on $sha (pull request #$pr). Wait for main's run on it, or run its failed jobs again, then run this job again."
+            echo "::error::No full CI run has passed on $sha (pull request #$pr). Run the CI workflow by hand on it (or wait for the nightly run), then run this job again."
             exit 1
           }
 

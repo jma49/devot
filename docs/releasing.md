@@ -19,7 +19,7 @@ Releases are stable from 1.0.0 on; a beta is an optional preview of the next ver
 Release only when both are true:
 
 1. The tag is a merged pull request's merge commit on `main`.
-2. A full CI run passed on that very commit: main's run on it, the merge queue's, or a manual run of the CI workflow.
+2. A full CI run passed on that very commit, which its `Full run` job marks: the merge queue's run of a release pull request, the nightly run, main's full run, or a manual run of the CI workflow (`scripts/ci/full-run.ts`).
    The pull request's own run does not count: it runs only what the pull request's files need, and of the iPhone UI tests only the smoke shard (docs/specs/quality.md, CI).
 
 The release workflow checks this before it builds.

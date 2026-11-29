@@ -98,7 +98,8 @@ Every PR must test the logic it changes, which review checks.
 - A pull request's run is meant to end within ten minutes.
   The account runs at most five macOS jobs at once, and a job waiting for one of them, or waiting behind another job's steps, was the slowest part of a run.
   So a pull request runs at most four macOS jobs at a time: `iphone-build`, one `iphone-ui` shard, `mac-tests` and, only when its own inputs change, `ios-app` start together, and `ios-check` takes `iphone-build`'s runner once that has ended.
-  A full run (the merge queue, main, a manual run) tests everything and has more jobs than runners, so it takes about twice as long.
+  A full run tests everything and has more jobs than runners, so it takes about twice as long; it runs nightly, on main when a push was not tested by the merge queue, on a release pull request's merge queue entry and by hand, and its `Full run` job marks it for the release gate (`scripts/ci/full-run.ts`).
+  Any other merge queue entry runs its pull request's plan on the commit main will become, and `mac-compat` (macOS 15 Intel) runs in full runs only, so the five macOS runners stay free for pull requests.
   A push to main is compared with main's last run that passed, not with its parent, since a newer push cancels main's run and the parent may never have been tested (`scripts/ci/last-green.ts`, `scripts/ci/main-plan.sh`).
   When nothing but documentation changed since then, it runs only the always-on gates; otherwise it runs in full, less the tests of a Swift package nothing touched.
   A push of a commit the merge queue already passed (the queue moves `main` to the very commit it tested) runs only the always-on gates too, and records test durations from the queue run's reports (`scripts/ci/queue-tested.ts`).
@@ -175,7 +176,7 @@ A flaky test is fixed, not retried: a retry hid flakes, which then stayed unfixe
   A test made to fail on its first run showed it on CI: after the failure xcodebuild logged `Restarting after unexpected exit, crash, or test timeout` and went on to the next test.
   So `scripts/ci/iphone-ui-tests.sh` runs the tests that failed once and were not run again in a second xcodebuild run (`scripts/ci/xctest-retry.ts` reads them from the log), and the job passes when they pass there.
 - An XCUITest that passed only on its retry is listed as a "Flaky" warning annotation and in the job summary (the test scripts).
-- After each CI run on main and in the merge queue, `.github/workflows/flaky-tracker.yml` opens an issue labelled `flaky` for each such test, or comments on the one it has (`scripts/ci/flaky-tracker.ts`); the number of comments ranks which to fix first.
+- After each CI run on main, in the merge queue and nightly, `.github/workflows/flaky-tracker.yml` opens an issue labelled `flaky` for each such test, or comments on the one it has (`scripts/ci/flaky-tracker.ts`); the number of comments ranks which to fix first.
   Pull request runs are left out, since a flake there may be the pull request's own change.
 - A run on main that failed has its failed jobs run again, once, by the same workflow: what a test's retry cannot cover (a download, a runner, a simulator that did not start) must not leave main red.
   A job that passed only then gets a `Flaky job: …` issue the same way.
