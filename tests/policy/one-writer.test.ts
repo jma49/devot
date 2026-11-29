@@ -85,3 +85,42 @@ it('finds a write by path where it would be one', () => {
     'fn ok() {}\n#[cfg(test)]\nmod tests {\n    fn t() { std::fs::write(p, b"x"); }\n}\n'
   expect(WRITES.some((write) => write.test(withoutTests(tested)))).toBe(false)
 })
+
+const SERIALISES_JSON = /\bserde_json::to_(vec|string)(_pretty)?\(/
+const WRITES_IN_PLACE = /\bwrite_replacing\(/
+
+/**
+ * A JSON file written whole goes through SettingsFile (src-tauri/src/settings_file.rs), which keeps
+ * a damaged copy before a change replaces it. Window frames are a cache, so a damaged copy is
+ * worth nothing; a plugin's data refuses a damaged file instead of reading it as empty.
+ */
+const JSON_FILE_WRITERS = new Set([
+  'src-tauri/src/settings_file.rs',
+  'src-tauri/src/note_window.rs',
+  'src-tauri/src/plugins/storage.rs',
+])
+
+const handRollsJsonFile = (code: string) => SERIALISES_JSON.test(code) && WRITES_IN_PLACE.test(code)
+
+it('Rust writes JSON files whole only through SettingsFile', () => {
+  const offenders = listFiles('.', 'src-tauri/src')
+    .filter((f) => f.endsWith('.rs') && !JSON_FILE_WRITERS.has(f))
+    .filter((f) => !/(^|\/)tests(\.rs|\/)|_tests\.rs$/.test(f))
+    .filter((file) => handRollsJsonFile(withoutTests(readFileSync(file, 'utf8'))))
+  expect(offenders).toEqual([])
+})
+
+it('Rust keeps damaged settings aside only in SettingsFile', () => {
+  const offenders = listFiles('.', 'src-tauri/src')
+    .filter((f) => f.endsWith('.rs'))
+    .filter((f) => f !== 'src-tauri/src/atomic_file.rs' && f !== 'src-tauri/src/settings_file.rs')
+    .filter((file) => /\bkeep_damaged\(/.test(withoutTests(readFileSync(file, 'utf8'))))
+  expect(offenders).toEqual([])
+})
+
+it('finds a JSON file written by hand where it would be one', () => {
+  const code =
+    'fn set(&self) { let json = serde_json::to_vec_pretty(&v)?; atomic_file::write_replacing(&self.path, &json)?; }\n'
+  expect(handRollsJsonFile(withoutTests(code))).toBe(true)
+  expect(handRollsJsonFile('fn reply() { serde_json::to_vec(&v) }\n')).toBe(false)
+})

@@ -3,16 +3,18 @@
 //! apart from the local HTTP API's settings: the bridge has a token of its own, so turning MCP on
 //! never turns on the HTTP API or lets its token in.
 //! The bridge reads this file itself before it starts anything; it holds nothing secret.
+//! A damaged file is kept aside (`settings_file`) and reads as off.
 //! Background starts are kept under `backgroundStartAllowed`, which only the owner's own switch writes:
 //! the `backgroundStart` key of earlier versions held a default that was on, so it is ignored.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::token::Scope;
+use crate::settings_file::{Codes, SettingsFile};
 
 pub const FILE: &str = "mcp-access.json";
 const BACKGROUND_START_KEY: &str = "backgroundStartAllowed";
@@ -55,40 +57,46 @@ impl McpAccess {
 
     /// As the file holds it now; anything unreadable leaves MCP off.
     pub fn read(path: &Path) -> Self {
-        std::fs::read(path)
-            .ok()
-            .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
-            .map_or_else(Self::default, |value| Self::lenient(&value))
+        Self::read_from(&SettingsFile::new(path, &CODES))
+    }
+
+    fn read_from(file: &SettingsFile) -> Self {
+        file.read_as(|map| Some(Self::lenient(&Value::Object(map))))
+            .unwrap_or_default()
     }
 }
 
+const CODES: Codes = Codes {
+    unreadable: "W_MCP_ACCESS_UNREADABLE",
+    copy_failed: "W_MCP_ACCESS_COPY_FAILED",
+    read_failed: "W_MCP_ACCESS_READ_FAILED",
+    write_failed: "E_MCP_ACCESS_WRITE_FAILED",
+};
+
 pub struct McpAccessStore {
-    path: PathBuf,
+    file: SettingsFile,
     write: Mutex<()>,
 }
 
 impl McpAccessStore {
     pub fn new(path: &Path) -> Self {
         Self {
-            path: path.to_owned(),
+            file: SettingsFile::new(path, &CODES),
             write: Mutex::new(()),
         }
     }
 
     pub fn get(&self) -> McpAccess {
-        McpAccess::read(&self.path)
+        McpAccess::read_from(&self.file)
     }
 
     pub fn set(&self, access: McpAccess) -> Result<McpAccess, &'static str> {
-        let _writing = self.write.lock().map_err(|_| "E_MCP_ACCESS_WRITE_FAILED")?;
-        let stored = serde_json::json!({
+        let _writing = self.write.lock().map_err(|_| CODES.write_failed)?;
+        self.file.write(&serde_json::json!({
             "enabled": access.enabled,
             "scope": access.scope,
             BACKGROUND_START_KEY: access.background_start,
-        });
-        let json = serde_json::to_vec_pretty(&stored).map_err(|_| "E_MCP_ACCESS_WRITE_FAILED")?;
-        crate::atomic_file::write_replacing(&self.path, &json)
-            .map_err(|_| "E_MCP_ACCESS_WRITE_FAILED")?;
+        }))?;
         Ok(access)
     }
 }
@@ -175,6 +183,122 @@ mod tests {
                 background_start: true
             }
         );
+    }
+
+    const WRITTEN: &str =
+        "{\n  \"backgroundStartAllowed\": true,\n  \"enabled\": true,\n  \"scope\": \"read\"\n}";
+
+    const OWNERS_CHOICE: McpAccess = McpAccess {
+        enabled: true,
+        scope: Scope::Read,
+        background_start: true,
+    };
+
+    #[test]
+    fn the_file_is_named_mcp_access_json() {
+        assert_eq!(FILE, "mcp-access.json");
+    }
+
+    #[test]
+    fn a_change_is_written_as_pretty_json_of_three_keys() {
+        let (dir, store) = store();
+        store.set(OWNERS_CHOICE).unwrap();
+        let text = std::fs::read_to_string(dir.path().join(FILE)).unwrap();
+        assert_eq!(text, WRITTEN);
+    }
+
+    #[test]
+    fn a_file_an_earlier_build_wrote_reads_back() {
+        let (dir, store) = store();
+        std::fs::write(dir.path().join(FILE), WRITTEN).unwrap();
+        assert_eq!(store.get(), OWNERS_CHOICE);
+        assert_eq!(McpAccess::read(&dir.path().join(FILE)), OWNERS_CHOICE);
+    }
+
+    #[test]
+    fn unknown_keys_are_ignored() {
+        let (dir, store) = store();
+        std::fs::write(
+            dir.path().join(FILE),
+            r#"{"version":9,"enabled":true,"scope":"read","backgroundStartAllowed":true,"extra":[1]}"#,
+        )
+        .unwrap();
+        assert_eq!(store.get(), OWNERS_CHOICE);
+    }
+
+    #[test]
+    fn reading_writes_nothing_in_place_of_the_file() {
+        let (dir, store) = store();
+        assert_eq!(store.get(), McpAccess::default());
+        assert!(!dir.path().join(FILE).exists());
+        for bytes in [&b"{ nope"[..], b"[1, 2]", b"\"text\"", b"null", b""] {
+            std::fs::write(dir.path().join(FILE), bytes).unwrap();
+            assert_eq!(store.get(), McpAccess::default());
+            assert_eq!(
+                McpAccess::read(&dir.path().join(FILE)),
+                McpAccess::default()
+            );
+            assert_eq!(std::fs::read(dir.path().join(FILE)).unwrap(), bytes);
+        }
+    }
+
+    #[test]
+    fn a_damaged_file_is_kept_aside_before_a_change_replaces_it() {
+        let (dir, store) = store();
+        let damaged = dir
+            .path()
+            .join(format!("{FILE}{}", crate::atomic_file::DAMAGED_SUFFIX));
+        std::fs::write(dir.path().join(FILE), b"{ nope").unwrap();
+        assert_eq!(
+            McpAccess::read(&dir.path().join(FILE)),
+            McpAccess::default()
+        );
+        assert_eq!(std::fs::read(&damaged).unwrap(), b"{ nope");
+        store.set(OWNERS_CHOICE).unwrap();
+        assert_eq!(std::fs::read(&damaged).unwrap(), b"{ nope");
+        assert_eq!(store.get(), OWNERS_CHOICE);
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_read_leaves_mcp_off() {
+        let (dir, store) = store();
+        std::fs::create_dir(dir.path().join(FILE)).unwrap();
+        assert_eq!(store.get(), McpAccess::default());
+        assert_eq!(
+            McpAccess::read(&dir.path().join(FILE)),
+            McpAccess::default()
+        );
+    }
+
+    #[test]
+    fn a_change_replaces_a_damaged_file() {
+        let (dir, store) = store();
+        std::fs::write(dir.path().join(FILE), b"{ nope").unwrap();
+        assert_eq!(store.set(OWNERS_CHOICE), Ok(OWNERS_CHOICE));
+        assert_eq!(store.get(), OWNERS_CHOICE);
+    }
+
+    #[test]
+    fn the_file_has_the_mode_of_a_file_made_by_path() {
+        use std::os::unix::fs::PermissionsExt;
+        let (dir, store) = store();
+        store.set(OWNERS_CHOICE).unwrap();
+        std::fs::write(dir.path().join("plain"), b"").unwrap();
+        let mode = |name: &str| {
+            std::fs::metadata(dir.path().join(name))
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777
+        };
+        assert_eq!(mode(FILE), mode("plain"));
+    }
+
+    #[test]
+    fn a_failed_write_returns_its_code() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = McpAccessStore::new(&dir.path().join("missing").join(FILE));
+        assert_eq!(store.set(OWNERS_CHOICE), Err("E_MCP_ACCESS_WRITE_FAILED"));
     }
 
     #[test]
