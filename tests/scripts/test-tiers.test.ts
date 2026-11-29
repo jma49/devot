@@ -22,9 +22,15 @@ it('runs every test nightly, so what a pull request and the queue leave out stil
 })
 
 it("plans a merge queue entry like its pull request, and a release pull request's entry in full", () => {
+  // The base is main, so every pull request queued ahead in the same group is planned too.
   expect(diff).toContain(
-    'if [ "$EVENT" = pull_request ] || { [ "$EVENT" = merge_group ] && ! git diff HEAD^1 HEAD -- package.json | grep -qE \'^\\+  "version": \'; }; then',
+    'elif [ "$EVENT" = merge_group ] && git fetch --no-tags --depth=1 origin "$QUEUE_BASE" && version=$(git diff "$QUEUE_BASE" HEAD -- package.json) && ! grep -qE \'^\\+  "version": \' <<< "$version"; then',
   )
+  expect(diff).toContain(
+    'git diff --no-renames --name-only "$plan_base" HEAD | sh scripts/ci/changed-code.sh',
+  )
+  const changes = ci.jobs['changes']!.steps.find((step) => step.id === 'diff')!
+  expect(changes.env?.['QUEUE_BASE']).toBe('${{ github.event.merge_group.base_sha }}')
   expect(ci.jobs['changes']!.outputs?.['full']).toBe('${{ steps.diff.outputs.full }}')
   expect(diff.match(/echo full=true >> "\$GITHUB_OUTPUT"/g)).toHaveLength(2)
 })

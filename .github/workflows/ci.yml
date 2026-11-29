@@ -93,18 +93,26 @@ jobs:
       - id: diff
         env:
           EVENT: ${{ github.event_name }}
+          QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
           GITHUB_TOKEN: ${{ github.token }}
         shell: bash
-        # A merge queue entry runs what its pull request ran, on the commit main will become, and a
-        # release pull request's entry (it sets the version) runs in full. A push to main is
+        # A merge queue entry runs the plan of everything queued since main (its base), on the
+        # commit main will become; a release pull request's entry (it sets the version), or one
+        # whose base cannot be read, runs in full. A push to main is
         # compared with main's last run that passed (scripts/ci/main-plan.sh); without one, and in
         # a nightly or manual run, everything runs. A push of a commit the merge queue passed runs
         # only the always-on gates (scripts/ci/queue-tested.ts).
         run: |
           export DEVOT_UI_DURATIONS="$HOME/ci-durations/ui.json"
-          if [ "$EVENT" = pull_request ] || { [ "$EVENT" = merge_group ] && ! git diff HEAD^1 HEAD -- package.json | grep -qE '^\+  "version": '; }; then
-            git diff --no-renames --name-only HEAD^1 HEAD | sh scripts/ci/changed-code.sh >> "$GITHUB_OUTPUT"
-            git diff --no-renames --name-only HEAD^1 HEAD | node scripts/ci/ui-plan.ts >> "$GITHUB_OUTPUT"
+          plan_base=
+          if [ "$EVENT" = pull_request ]; then
+            plan_base=HEAD^1
+          elif [ "$EVENT" = merge_group ] && git fetch --no-tags --depth=1 origin "$QUEUE_BASE" && version=$(git diff "$QUEUE_BASE" HEAD -- package.json) && ! grep -qE '^\+  "version": ' <<< "$version"; then
+            plan_base=$QUEUE_BASE
+          fi
+          if [ -n "$plan_base" ]; then
+            git diff --no-renames --name-only "$plan_base" HEAD | sh scripts/ci/changed-code.sh >> "$GITHUB_OUTPUT"
+            git diff --no-renames --name-only "$plan_base" HEAD | node scripts/ci/ui-plan.ts >> "$GITHUB_OUTPUT"
             echo "iphone_ui_shards=$(node scripts/ci/iphone-ui-shards.ts --matrix pull_request)" >> "$GITHUB_OUTPUT"
           elif [ "$EVENT" = push ] && base=$(node scripts/ci/last-green.ts) && [ -n "$base" ] && git fetch --no-tags --depth=1 origin "$base"; then
             if queue_run=$(git diff --no-renames --name-only "$base" HEAD | node scripts/ci/queue-tested.ts) && [ -n "$queue_run" ]; then

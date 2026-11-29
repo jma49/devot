@@ -29,13 +29,22 @@ async function api<T>(path: string) {
   return (await response.json()) as T
 }
 
+async function jobsOf(run: number) {
+  const jobs: Job[] = []
+  for (let page = 1; ; page++) {
+    const batch = await api<{ jobs: Job[] }>(`/actions/runs/${run}/jobs?per_page=100&page=${page}`)
+    jobs.push(...batch.jobs)
+    if (batch.jobs.length < 100) return jobs
+  }
+}
+
 async function main(sha: string) {
   const { workflow_runs } = await api<{
     workflow_runs: { id: number; conclusion: string | null }[]
   }>(`/actions/workflows/ci.yml/runs?head_sha=${sha}&per_page=100`)
   const runs = []
   for (const { id } of workflow_runs) {
-    const { jobs } = await api<{ jobs: Job[] }>(`/actions/runs/${id}/jobs?per_page=100`)
+    const jobs = await jobsOf(id)
     runs.push({ jobs })
   }
   console.log(String(fullRunPassed(runs)))

@@ -35,7 +35,9 @@ it('lets main rebuild when a change could alter a cache key, so main saves the n
   // Only main saves the caches every run restores; a merge queue run's caches stay on its own ref.
   expect(touchesCacheInputs(['src/core/notes.ts', 'docs/specs/quality.md'])).toBe(false)
   for (const file of [
+    'src-tauri/Cargo.toml',
     'src-tauri/Cargo.lock',
+    'src-tauri/.cargo/config.toml',
     'src-tauri/rust-toolchain.toml',
     'pnpm-lock.yaml',
     'pnpm-workspace.yaml',
