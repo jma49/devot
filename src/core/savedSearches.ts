@@ -24,6 +24,7 @@ import type {
   TagRecord,
 } from './storage'
 import { sameName } from './tagNames'
+import { inTagTurn } from './tagTurns'
 import { charCount, trimWhitespace, wellFormed } from './text'
 
 export const MAX_SAVED_SEARCH_NAME_CHARS = 100
@@ -132,28 +133,29 @@ export function createSavedSearchService(options: SavedSearchServiceOptions): Sa
   return {
     list: async () => (await storage.listSavedSearches()).sort(savedSearchOrder),
 
-    async create(name, query) {
-      const cleanName = cleanSavedSearchName(name)
-      const cleanQuery = savedQueryText(query, await storage.listTags())
-      const all = await listAll()
-      const last = all.at(-1)
-      const at = now()
-      const id = newId()
-      await storage.putSavedSearch({
-        id,
-        name: cleanName,
-        nameHlc: clock.tick(),
-        query: cleanQuery,
-        queryHlc: clock.tick(),
-        sortKey: keyBetween(last && last.sortKey !== '' ? last.sortKey : null, null),
-        sortKeyHlc: clock.tick(),
-        createdAt: at,
-        updatedAt: at,
-        deletedAt: null,
-        deletedHlc: null,
-      })
-      return id
-    },
+    create: (name, query) =>
+      inTagTurn(storage, async () => {
+        const cleanName = cleanSavedSearchName(name)
+        const cleanQuery = savedQueryText(query, await storage.listTags())
+        const all = await listAll()
+        const last = all.at(-1)
+        const at = now()
+        const id = newId()
+        await storage.putSavedSearch({
+          id,
+          name: cleanName,
+          nameHlc: clock.tick(),
+          query: cleanQuery,
+          queryHlc: clock.tick(),
+          sortKey: keyBetween(last && last.sortKey !== '' ? last.sortKey : null, null),
+          sortKeyHlc: clock.tick(),
+          createdAt: at,
+          updatedAt: at,
+          deletedAt: null,
+          deletedHlc: null,
+        })
+        return id
+      }),
 
     async rename(id, name) {
       const clean = cleanSavedSearchName(name)
@@ -162,12 +164,13 @@ export function createSavedSearchService(options: SavedSearchServiceOptions): Sa
       await write({ ...search, name: clean, nameHlc: clock.tick() })
     },
 
-    async setQuery(id, query) {
-      const clean = savedQueryText(query, await storage.listTags())
-      const search = await find(id)
-      if (clean === search.query) return
-      await write({ ...search, query: clean, queryHlc: clock.tick() })
-    },
+    setQuery: (id, query) =>
+      inTagTurn(storage, async () => {
+        const clean = savedQueryText(query, await storage.listTags())
+        const search = await find(id)
+        if (clean === search.query) return
+        await write({ ...search, query: clean, queryHlc: clock.tick() })
+      }),
 
     async place(id, targetId, where) {
       if (id === targetId) return

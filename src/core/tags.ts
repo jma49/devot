@@ -16,6 +16,7 @@ import {
   type TagRecord,
 } from './storage'
 import { MAX_TAG_NAME_CHARS, sameName } from './tagNames'
+import { inTagTurn } from './tagTurns'
 import { charCount, trimWhitespace, wellFormed } from './text'
 
 export { MAX_TAG_NAME_CHARS, sameName }
@@ -75,21 +76,6 @@ export const customTagColorProperties = (color: TagColorValue | null | undefined
   isCustomTagColor(color) ? { dataTagColor: color } : {}
 
 const tagStamps = (t: TagRecord) => [t.nameHlc, t.colorHlc, t.deletedHlc]
-
-// Tags are made and renamed one at a time on each storage, whichever tag service (or sync, following
-// a pulled rename) asks: each reads the tags (a rename also the saved searches) before it writes, so
-// two at once could both make a tag of one name, or one write its rewrite of a search over the other's.
-const turns = new WeakMap<StorageAdapter, Promise<unknown>>()
-
-/** Runs `work` once no other tag write on `storage` is under way, and holds the others until it ends. */
-export function inTagTurn<T>(storage: StorageAdapter, work: () => Promise<T>): Promise<T> {
-  const done = (turns.get(storage) ?? Promise.resolve()).then(work)
-  turns.set(
-    storage,
-    done.catch(() => undefined),
-  )
-  return done
-}
 
 export function createTagService(options: TagServiceOptions): TagService {
   const { storage, clock, newId } = options

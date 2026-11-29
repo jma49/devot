@@ -68,6 +68,8 @@ type Device = Awaited<ReturnType<typeof device>>
 
 interface DeviceOptions {
   now?: () => number
+  /** The wall time the device's HLC stamps writes with, in place of Date.now. */
+  clockNow?: () => number
   transport?: Partial<RelayTransportOptions>
   /** The storage the engine writes through, in place of the device's own. */
   engineStorage?: (storage: SqliteAdapter) => StorageAdapter
@@ -89,7 +91,7 @@ async function device(
     join(tempDir(`devot-sync-${name}-`), 'db.sqlite'),
   )
   cleanups.push(() => storage.close())
-  const clock = createClock(name)
+  const clock = createClock(name, options.clockNow)
   const newId = createIdGenerator()
   const app = options.windows ? windowsOn(storage, ['main', 'note'], { saveDelayMs: 5 }) : undefined
   const notes =
@@ -580,15 +582,21 @@ describe('sync between two devices', () => {
   })
 
   it('renames a tag in saved searches another device wrote before it heard of the rename', async () => {
-    const { a, b } = await pair()
+    // B's edit comes a millisecond after A's rename: in the same millisecond the two are concurrent and either may win.
+    const time = { now: Date.now() }
+    const clockNow = () => time.now
+    const { a, b } = await pair({ a: { clockNow }, b: { clockNow } })
     const tag = await a.tags.ensure('Work')
     const edited = await a.savedSearches.create('Open work', 'tag:Work')
     await settle(a, b)
+    // B is offline, or A's push would reach it as a change: it edits the search and saves a new one by the name it still has.
+    await b.engine.stop()
     await a.tags.rename(tag, 'Office')
     await a.sync()
-    // B is offline: it edits the search and saves a new one by the name it still has.
+    time.now += 1
     await b.savedSearches.setQuery(edited, 'tag:Work -is:done')
     const added = await b.savedSearches.create('Work', '#Work')
+    await b.restart()
     await settle(b, a)
     const queries = async (side: typeof a) =>
       Object.fromEntries((await side.savedSearches.list()).map((s) => [s.id, s.query]))

@@ -35,7 +35,8 @@ import type {
   TagRecord,
 } from '../storage'
 import { retargetSavedSearches } from '../savedSearches'
-import { inTagTurn, isTagColor, isTagColorValue, sameName } from '../tags'
+import { isTagColor, isTagColorValue, sameName } from '../tags'
+import { inTagTurn } from '../tagTurns'
 import {
   bodyPrint,
   decodeRecord,
