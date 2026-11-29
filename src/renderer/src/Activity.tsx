@@ -16,7 +16,7 @@ import { sheetOpen } from './commands/dispatch'
 import type { Core } from './core-client'
 import { countOf } from './format'
 import { currentLocale, format, t } from './i18n'
-import { listenHere, unlistenLater } from './windowEvents'
+import { bridgeEvent } from './windowEvents'
 import { failureText, logFailure } from './failure'
 
 const SHOW_ACTIVITY = 'devot:show-activity'
@@ -27,22 +27,17 @@ export function useActivityMenu(open: () => void) {
     latest.current = open
   })
   useEffect(() => {
-    const show = () => {
-      if (!sheetOpen()) latest.current()
-    }
-    window.addEventListener(SHOW_ACTIVITY, show)
-    const unlisten = DEVOT_UI_TEST
-      ? undefined
-      : unlistenLater(
-          listenHere('devot://show-activity', () =>
-            window.dispatchEvent(new CustomEvent(SHOW_ACTIVITY)),
-          ),
-          () => console.warn('W_ACTIVITY_MENU_LISTEN_FAILED'),
-        )
-    return () => {
-      window.removeEventListener(SHOW_ACTIVITY, show)
-      unlisten?.()
-    }
+    return bridgeEvent(
+      {
+        event: 'devot://show-activity',
+        pageEvent: SHOW_ACTIVITY,
+        here: true,
+        failed: () => console.warn('W_ACTIVITY_MENU_LISTEN_FAILED'),
+      },
+      () => {
+        if (!sheetOpen()) latest.current()
+      },
+    ).stop
   }, [])
 }
 

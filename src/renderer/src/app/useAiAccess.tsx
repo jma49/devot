@@ -9,7 +9,7 @@ import type { Core } from '../core-client'
 import { LICENCE_REQUIRED } from '../licence'
 import { saveEdits } from '../saveGuards'
 import { useStable } from '../stable'
-import { keepListening, listenHere } from '../windowEvents'
+import { bridgeEvent } from '../windowEvents'
 
 const AI_ACCESS_PICKER_EVENT = 'devot://ai-access-picker'
 
@@ -124,9 +124,9 @@ export function useAiAccess({
         })
         .catch((e: unknown) => console.warn('W_AI_ACCESS_PICKER_TAKE_FAILED', errorCode(e)))
     }
-    window.addEventListener(CHOOSE_AI_ACCESS, take)
-    const listening = keepListening(
-      DEVOT_UI_TEST ? Promise.resolve([]) : listenHere(AI_ACCESS_PICKER_EVENT, take),
+    const listening = bridgeEvent(
+      { event: AI_ACCESS_PICKER_EVENT, pageEvent: CHOOSE_AI_ACCESS, here: true },
+      take,
     )
     // Listening first, then asking what waits: no ask is lost between.
     listening.ready
@@ -136,7 +136,6 @@ export function useAiAccess({
       })
     return () => {
       listening.stop()
-      window.removeEventListener(CHOOSE_AI_ACCESS, take)
     }
   }, [core, asked])
   const notice = aiAccessResult ? (

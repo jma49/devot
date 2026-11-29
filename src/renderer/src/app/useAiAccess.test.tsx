@@ -10,7 +10,11 @@ import { useAiAccess } from './useAiAccess'
 vi.hoisted(() => vi.stubGlobal('DEVOT_UI_TEST', false))
 
 /** Rust's side: whether Settings asked, and the main window's listener for its event. */
-const rust = vi.hoisted(() => ({ asked: false, closed: 0, heard: [] as (() => void)[] }))
+const rust = vi.hoisted(() => ({
+  asked: false,
+  closed: 0,
+  heard: [] as ((event: { payload: unknown }) => void)[],
+}))
 
 vi.mock('../ipc', () => ({
   invoke: vi.fn<(cmd: string) => Promise<boolean>>(async (cmd) => {
@@ -25,14 +29,15 @@ vi.mock('../ipc', () => ({
   }),
 }))
 
-vi.mock('../windowEvents', async (actual) => ({
-  ...(await actual<typeof import('../windowEvents')>()),
-  listenHere: async (_event: string, handler: () => void) => {
-    rust.heard.push(handler)
-    return () => {
-      rust.heard = rust.heard.filter((h) => h !== handler)
-    }
-  },
+vi.mock('@tauri-apps/api/webviewWindow', () => ({
+  getCurrentWebviewWindow: () => ({
+    listen: async (_event: string, handler: (event: { payload: unknown }) => void) => {
+      rust.heard.push(handler)
+      return () => {
+        rust.heard = rust.heard.filter((h) => h !== handler)
+      }
+    },
+  }),
 }))
 
 afterEach(() => {
@@ -75,7 +80,7 @@ async function setUp(startEditing: boolean) {
 async function askFromSettings() {
   rust.asked = true
   act(() => {
-    for (const heard of rust.heard) heard()
+    for (const heard of rust.heard) heard({ payload: null })
   })
   await settle()
 }
@@ -104,7 +109,7 @@ it('opens the picker once per ask', async () => {
   expect(rust.closed).toBe(1)
   // Another main window took this ask: the event alone opens nothing.
   act(() => {
-    for (const heard of rust.heard) heard()
+    for (const heard of rust.heard) heard({ payload: null })
   })
   await settle()
   expect(hook.current.dialog).toBeNull()

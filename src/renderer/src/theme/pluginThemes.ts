@@ -5,7 +5,7 @@ import { isRecord } from '../../../core/isRecord'
 import { invoke } from '../ipc'
 import { localStore } from '../localStore'
 import { watchPlugins } from '../plugins/api'
-import { unlistenLater } from '../windowEvents'
+import { bridgeEvent } from '../windowEvents'
 import { shownAppearance, subscribeAppearance, type Appearance } from './appearance'
 import { legibleColors } from './themeLegibility'
 import { light } from './tokens'
@@ -163,19 +163,14 @@ export const choosePluginTheme = (appearance: Appearance, theme: ThemeRef | null
 
 /** Calls `onChange` when a plugin theme is chosen in any window. */
 export function watchPluginThemes(onChange: () => void): () => void {
-  window.addEventListener(CHANGED, onChange)
-  const unlisten = DEVOT_UI_TEST
-    ? undefined
-    : unlistenLater(
-        import('@tauri-apps/api/event').then(({ listen }) =>
-          listen(CHANGED_TAURI, () => window.dispatchEvent(new CustomEvent(CHANGED))),
-        ),
-        () => console.warn('W_PLUGIN_THEMES_LISTEN_FAILED'),
-      )
-  return () => {
-    window.removeEventListener(CHANGED, onChange)
-    unlisten?.()
-  }
+  return bridgeEvent(
+    {
+      event: CHANGED_TAURI,
+      pageEvent: CHANGED,
+      failed: () => console.warn('W_PLUGIN_THEMES_LISTEN_FAILED'),
+    },
+    () => onChange(),
+  ).stop
 }
 
 let started = false

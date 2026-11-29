@@ -16,7 +16,7 @@ import { finishImport } from './importer'
 import { invoke } from './ipc'
 import { isLicenceId, isLicenceState } from './licence'
 import type { LicenceOffer } from './licenceView'
-import { keepListening, listenHere } from './windowEvents'
+import { bridgeEvent } from './windowEvents'
 
 /**
  * The commands a URL may run: each one only shows something; none makes,
@@ -322,15 +322,7 @@ export function useDeepLinks(
       else if (hasRoom(early.current, link)) early.current.push(link)
       else dropLink(link)
     }
-    const onEvent = (e: Event) => take(e instanceof CustomEvent ? e.detail : undefined)
-    window.addEventListener(OPEN_URL, onEvent)
-    const listening = keepListening(
-      DEVOT_UI_TEST
-        ? Promise.resolve([])
-        : listenHere<unknown>(TAURI_EVENT, (event) =>
-            window.dispatchEvent(new CustomEvent(OPEN_URL, { detail: event.payload })),
-          ),
-    )
+    const listening = bridgeEvent({ event: TAURI_EVENT, pageEvent: OPEN_URL, here: true }, take)
     // Listening first, then asking for what waits: no link is lost between.
     listening.ready
       .catch(() => console.warn('W_DEEP_LINK_LISTEN_FAILED'))
@@ -341,10 +333,7 @@ export function useDeepLinks(
         },
         () => console.warn('W_DEEP_LINK_TAKE_FAILED'),
       )
-    return () => {
-      listening.stop()
-      window.removeEventListener(OPEN_URL, onEvent)
-    }
+    return listening.stop
   }, [])
   useEffect(() => {
     if (!ready) return

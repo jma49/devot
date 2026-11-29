@@ -1,7 +1,7 @@
 import { useEffect, useInsertionEffect, useRef } from 'react'
 import { earlyKeysWaiting } from '../editor/earlyKeys'
 import { isImeKey } from '../ime'
-import { listenHere, unlistenLater } from '../windowEvents'
+import { bridgeEvent } from '../windowEvents'
 import { rememberKey } from './keys'
 import { windowCommand, type CommandHandlers } from './registry'
 
@@ -105,23 +105,16 @@ export function useMenuEvent(
     latest.current = run
   })
   useEffect(() => {
-    const show = (event: Event) => {
-      if (!sheetOpen() && document.hasFocus()) {
-        latest.current(event instanceof CustomEvent ? event.detail : undefined)
-      }
-    }
-    window.addEventListener(pageEvent, show)
-    const unlisten = DEVOT_UI_TEST
-      ? undefined
-      : unlistenLater(
-          listenHere(tauriEvent, (event) =>
-            window.dispatchEvent(new CustomEvent(pageEvent, { detail: event.payload })),
-          ),
-          () => console.warn('W_MENU_LISTEN_FAILED', tauriEvent),
-        )
-    return () => {
-      window.removeEventListener(pageEvent, show)
-      unlisten?.()
-    }
+    return bridgeEvent(
+      {
+        event: tauriEvent,
+        pageEvent,
+        here: true,
+        failed: () => console.warn('W_MENU_LISTEN_FAILED', tauriEvent),
+      },
+      (detail) => {
+        if (!sheetOpen() && document.hasFocus()) latest.current(detail)
+      },
+    ).stop
   }, [tauriEvent, pageEvent])
 }

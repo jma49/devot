@@ -12,6 +12,7 @@
 // The editor selection is a solid tint of that fill (`selectionTint`).
 
 import { invoke } from '../ipc'
+import { listen } from '../windowEvents'
 import {
   composite,
   contrastRatio,
@@ -189,11 +190,10 @@ export async function followSystemAccent(
   let latest: AccentInfo | undefined
   const show = () => applyAccent(wanted() && latest ? latest : OWN_PALETTE, style)
   show()
-  const { listen } = await import('@tauri-apps/api/event')
   await listen<AccentInfo>(ACCENT_EVENT, (event) => {
     latest = event.payload
     show()
-  })
+  }).ready
   const current = await invoke<AccentInfo>('system_accent')
   // An event that came in meanwhile is newer.
   latest ??= current

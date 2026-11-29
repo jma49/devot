@@ -20,6 +20,7 @@ import {
 import { syncThroughICloud } from '../syncICloud'
 import { Setting } from './controls'
 import { failureText, logFailure } from './syncWhy'
+import { listen } from '../windowEvents'
 
 // Settings > Sync's pairing, joining and devices (docs/adr/0008-sync-device-pairing.md). Rust holds
 // every key; the page shows a pairing code while it is on show and the recovery key until saved.
@@ -212,11 +213,9 @@ export function PairingRow(props: {
     }
     timer = setTimeout(check, pollMs)
     const tick = setInterval(() => setNow(Date.now()), 1000)
-    let unlisten: (() => void) | undefined
-    if (icloud && !DEVOT_UI_TEST) {
-      void import('@tauri-apps/api/event')
-        .then(({ listen }) =>
-          listen(PAIRING_EVENT, () => {
+    const pushed =
+      icloud && !DEVOT_UI_TEST
+        ? listen(PAIRING_EVENT, () => {
             if (stopped) return
             if (inFlight) {
               pushedDuring = true
@@ -224,21 +223,14 @@ export function PairingRow(props: {
             }
             clearTimeout(timer)
             check()
-          }),
-        )
-        .then(
-          (stop) => {
-            if (stopped) stop()
-            else unlisten = stop
-          },
-          () => console.warn('W_SYNC_LISTEN_FAILED'),
-        )
-    }
+          })
+        : undefined
+    pushed?.ready.catch(() => console.warn('W_SYNC_LISTEN_FAILED'))
     return () => {
       stopped = true
       clearTimeout(timer)
       clearInterval(tick)
-      unlisten?.()
+      pushed?.stop()
     }
   }, [shown, onDevicesChanged, onAnnounce, failed, icloud, pollMs])
 

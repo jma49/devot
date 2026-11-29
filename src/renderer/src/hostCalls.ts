@@ -9,37 +9,35 @@ import { invoke } from './ipc'
 import { editingAllowed } from './licence'
 import { QUICK_CAPTURE_EVENT, answerCapture, readCaptureRequest } from './quickCaptureHost'
 import { track } from './usage'
-import { keepListening, listenHere, unlistenLater } from './windowEvents'
+import { listenHere } from './windowEvents'
 
 /** Quick capture (menu bar mode): this window's core makes the note the capture window sent, and the list shows it. */
 export function useQuickCapture(core: Core | undefined, refresh: (c: Core) => Promise<unknown>) {
   useEffect(() => {
     if (!core || DEVOT_UI_TEST) return
-    return unlistenLater(
-      listenHere<unknown>(QUICK_CAPTURE_EVENT, (e) => {
-        const request = readCaptureRequest(e.payload)
-        if (!request) return
-        void answerCapture(
-          request,
-          (id) => invoke('quick_capture_claim', { id }),
-          async (r) => {
-            if (r.status !== undefined || r.tags !== undefined) {
-              await core.capture(r.title, r.body, r.bookId, {
-                ...(r.status !== undefined ? { status: r.status } : {}),
-                ...(r.tags !== undefined ? { tags: r.tags } : {}),
-              })
-            } else {
-              await core.capture(r.title, r.body, r.bookId)
-            }
-          },
-          (id, error) => invoke('quick_capture_done', { id, error }),
-        ).then((saved) => {
-          if (!saved) return
-          track('note.created', { from: 'quick_capture' })
-          void refresh(core)
-        })
-      }),
-    )
+    return listenHere<unknown>(QUICK_CAPTURE_EVENT, (e) => {
+      const request = readCaptureRequest(e.payload)
+      if (!request) return
+      void answerCapture(
+        request,
+        (id) => invoke('quick_capture_claim', { id }),
+        async (r) => {
+          if (r.status !== undefined || r.tags !== undefined) {
+            await core.capture(r.title, r.body, r.bookId, {
+              ...(r.status !== undefined ? { status: r.status } : {}),
+              ...(r.tags !== undefined ? { tags: r.tags } : {}),
+            })
+          } else {
+            await core.capture(r.title, r.body, r.bookId)
+          }
+        },
+        (id, error) => invoke('quick_capture_done', { id, error }),
+      ).then((saved) => {
+        if (!saved) return
+        track('note.created', { from: 'quick_capture' })
+        void refresh(core)
+      })
+    }).stop
   }, [core, refresh])
 }
 
@@ -66,9 +64,7 @@ export function useHttpApi(core: Core | undefined) {
       reply: (id, result, error) => invoke('http_api_done', { id, result, error }),
       wrote: (notes) => window.dispatchEvent(dbChanged(notes)),
     })
-    const listening = keepListening(
-      listenHere<unknown>(HTTP_API_EVENT, (e) => void take(e.payload)),
-    )
+    const listening = listenHere<unknown>(HTTP_API_EVENT, (e) => void take(e.payload))
     void listening.ready.then(() => {
       if (listening.stopped()) return
       // Only now does the MCP bridge's socket open, so no call waits on a window still loading.
@@ -108,9 +104,7 @@ export function useCliAppend(
       claim: (id) => invoke('cli_append_claim', { id }),
       reply: (id, error) => invoke('cli_append_done', { id, error }),
     })
-    const listening = keepListening(
-      listenHere<unknown>(CLI_APPEND_EVENT, (e) => void take(e.payload)),
-    )
+    const listening = listenHere<unknown>(CLI_APPEND_EVENT, (e) => void take(e.payload))
     // Listening first, then asking for what waits: no request is lost between.
     void listening.ready
       .then(() => (listening.stopped() ? [] : invoke<unknown>('cli_append_take')))

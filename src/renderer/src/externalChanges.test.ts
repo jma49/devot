@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { DB_CHANGED, dbChanged, loadedAny, NOTES_LOADED, widened } from './externalChanges'
+import { dbChanged, loadedAny, NOTES_LOADED, widened } from './externalChanges'
 
 const loaded = (detail?: readonly string[]) => new CustomEvent(NOTES_LOADED, { detail })
 
 describe('widened', () => {
   it('gathers the notes the writes named', () => {
-    const first = widened(undefined, dbChanged(['a']))
+    const first = widened(undefined, dbChanged(['a']).detail)
     expect(first).toEqual(new Set(['a']))
-    expect(widened(first, dbChanged(['b']))).toEqual(new Set(['a', 'b']))
+    expect(widened(first, dbChanged(['b']).detail)).toEqual(new Set(['a', 'b']))
   })
 
   it('takes everything once any write does not name its notes', () => {
-    expect(widened(new Set(['a']), dbChanged())).toBe('all')
-    expect(widened('all', dbChanged(['b']))).toBe('all')
-    expect(widened(undefined, new CustomEvent(DB_CHANGED, { detail: { notes: 'a' } }))).toBe('all')
+    expect(widened(new Set(['a']), dbChanged().detail)).toBe('all')
+    expect(widened('all', dbChanged(['b']).detail)).toBe('all')
+    expect(widened(undefined, { notes: 'a' })).toBe('all')
   })
 })
 
