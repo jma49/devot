@@ -32,6 +32,12 @@ const requests = (page: Page) =>
       .map((c) => c.args['request'] as { messages: { content: string }[]; maxTokens: number }),
   )
 
+/** Answers the held request once it has reached the fake provider; the waiting dots show before it does. */
+async function release(page: Page, text: string) {
+  await expect.poll(() => page.evaluate(() => typeof window.devotRelease)).toBe('function')
+  await page.evaluate((answer) => window.devotRelease?.(answer), text)
+}
+
 interface Options {
   key?: 'set' | 'unset'
   /** Suggestions on a pause, turned on once the note is written and the caret placed. */
@@ -184,7 +190,7 @@ test('shows three dots after the caret while a request is on its way, and the an
   await expect(waiting).toHaveCount(0)
   await page.keyboard.press(SUGGEST_KEY)
   await expect(waiting).toBeVisible()
-  await page.evaluate(() => window.devotRelease?.(' to ship.'))
+  await release(page, ' to ship.')
   await expect(ghost(page)).toHaveText(' to ship.')
   await expect(waiting).toHaveCount(0)
   await expect.poll(() => savedBody(page)).toBe('We plan')
@@ -205,7 +211,7 @@ test('Escape then Tab leaves the editor while a pause’s request is on its way,
   await page.keyboard.press('Escape')
   await page.keyboard.press('Tab')
   await expect(body(page)).not.toBeFocused()
-  await page.evaluate(() => window.devotRelease?.(' late.'))
+  await release(page, ' late.')
   await page.waitForTimeout(300)
   await expect(ghost(page)).toHaveCount(0)
   await expect.poll(() => savedBody(page)).toBe('We plan to')
@@ -230,7 +236,7 @@ test('typing while a request is on its way drops its answer', async ({ page }) =
   await page.keyboard.press(SUGGEST_KEY)
   await expect.poll(async () => (await requests(page)).length).toBe(1)
   await page.keyboard.type('!')
-  await page.evaluate(() => window.devotRelease?.(' late.'))
+  await release(page, ' late.')
   await page.waitForTimeout(300)
   await expect(ghost(page)).toHaveCount(0)
   await expect.poll(() => savedBody(page)).toBe('We plan!')
@@ -242,7 +248,7 @@ test('switching notes drops the answer of a request for the first', async ({ pag
   await expect.poll(async () => (await requests(page)).length).toBe(1)
   await page.getByRole('button', { name: 'New Note', exact: true }).click()
   await expect(noteRows(page)).toHaveCount(2)
-  await page.evaluate(() => window.devotRelease?.(' late.'))
+  await release(page, ' late.')
   await page.waitForTimeout(300)
   await expect(ghost(page)).toHaveCount(0)
 })
