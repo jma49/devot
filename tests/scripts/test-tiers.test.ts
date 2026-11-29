@@ -24,7 +24,7 @@ it('runs every test nightly, so what a pull request and the queue leave out stil
 it("plans a merge queue entry like its pull request, and a release pull request's entry in full", () => {
   // The base is main, so every pull request queued ahead in the same group is planned too.
   expect(diff).toContain(
-    'elif [ "$EVENT" = merge_group ] && git fetch --no-tags --depth=1 origin "$QUEUE_BASE" && version=$(git diff "$QUEUE_BASE" HEAD -- package.json) && ! grep -qE \'^\\+  "version": \' <<< "$version"; then',
+    'elif [ "$EVENT" = merge_group ] && git fetch --no-tags --depth=1 origin "$QUEUE_BASE" && release=$(git diff --name-only "$QUEUE_BASE" HEAD -- release-version) && [ -z "$release" ]; then',
   )
   expect(diff).toContain(
     'git diff --no-renames --name-only "$plan_base" HEAD | sh scripts/ci/changed-code.sh',
