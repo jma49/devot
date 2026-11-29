@@ -316,6 +316,19 @@ mod tests {
     }
 
     #[test]
+    fn a_change_is_refused_when_a_damaged_file_cannot_be_kept_aside() {
+        let (dir, store) = store();
+        std::fs::write(dir.path().join(FILE), b"{ nope").unwrap();
+        std::fs::create_dir(
+            dir.path()
+                .join(format!("{FILE}{}", crate::atomic_file::DAMAGED_SUFFIX)),
+        )
+        .unwrap();
+        assert_eq!(store.set(OWNERS_CHOICE), Err("E_MCP_ACCESS_READ_FAILED"));
+        assert_eq!(std::fs::read(dir.path().join(FILE)).unwrap(), b"{ nope");
+    }
+
+    #[test]
     fn a_failed_write_returns_its_code() {
         let dir = tempfile::tempdir().unwrap();
         let store = McpAccessStore::new(&dir.path().join("missing").join(FILE));
