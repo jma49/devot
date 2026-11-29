@@ -50,8 +50,10 @@ export function useModalDialog(options: ModalDialogOptions): ModalDialogProps {
   const opened = useStable(options.onOpen ?? nothing)
   useLayoutEffect(() => {
     const el = ref.current
-    if (el && !el.open) el.showModal()
-    opened()
+    if (el) {
+      if (!el.open) el.showModal()
+      opened()
+    }
     return () => {
       if (leave === 'close') el?.close()
       if (leave !== 'opener') return

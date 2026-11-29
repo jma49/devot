@@ -68,6 +68,19 @@ it('runs onOpen once the dialog is open', () => {
   expect(seen).toEqual([true])
 })
 
+it('skips onOpen when its owner renders no dialog', () => {
+  const onOpen = vi.fn<() => void>()
+  function Inline() {
+    useModalDialog({ onCancel: () => {}, onOpen })
+    return <ul tabIndex={0} />
+  }
+  const host = document.createElement('div')
+  document.body.append(host)
+  root ??= createRoot(host)
+  act(() => root?.render(<Inline />))
+  expect(onOpen).not.toHaveBeenCalled()
+})
+
 it('follows a close the web view made: cancels, or reopens while busy', () => {
   const onCancel = vi.fn<() => void>()
   const el = show({ onCancel, followClose: true, busy: true })
