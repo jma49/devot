@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react'
 import { motionReduced } from './motionPreference'
 import { springTiming, type SpringToken } from './motionTiming'
+import { clamp } from '../../core/clamp'
 
 const SEGMENTS = ':scope > .segment:not(.segment-thumb)'
 const THUMB = ':scope > .segment-thumb'
@@ -138,7 +139,7 @@ function watchThumbDrag(group: HTMLElement): () => void {
     const segments = segmentsOf(group)
     const last = segments.at(-1)
     if (!last) return
-    const x = Math.min(last.offsetLeft, Math.max(segments[0]!.offsetLeft, held.baseX + dx))
+    const x = clamp(held.baseX + dx, segments[0]!.offsetLeft, last.offsetLeft)
     for (const animation of thumb.getAnimations()) animation.cancel()
     thumb.style.transform = thumbTransform(x, liftScale(group))
   }

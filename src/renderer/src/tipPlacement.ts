@@ -1,4 +1,4 @@
-import { clamp } from './clamp'
+import { clamp } from '../../core/clamp'
 
 export interface Box {
   left: number

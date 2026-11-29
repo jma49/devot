@@ -1,3 +1,4 @@
+import { clamp } from '../clamp'
 // What a relay holds and may hold (docs/sync-relay.md, Quota), as Settings > Sync and the notices
 // read it. Pure: the relay's `usage` message in, plain figures and bands out.
 
@@ -56,8 +57,7 @@ export function viewStorage(usage: RelayStorage): StorageView {
     limit,
     imageLimit,
     room,
-    imageRoom:
-      imageLimit === null ? null : Math.min(room, Math.max(0, imageLimit - usage.fileBytes)),
+    imageRoom: imageLimit === null ? null : clamp(imageLimit - usage.fileBytes, 0, room),
     storage: fillOf(usage.storedBytes, limit),
     images: imageLimit === null ? 'ok' : fillOf(usage.fileBytes, imageLimit),
   }

@@ -7,6 +7,7 @@ import { goneError, type Live, type NoteContext } from './context'
 import type { Kernel } from './kernel'
 import { asWritten, dirty, heldOf, untilWritten } from './records'
 import type { NoteService } from './types'
+import { clamp } from '../clamp'
 
 /** Each save encodes a note's whole Yjs state, so a note whose state is past the first size waits longer after a pause, up to SAVE_DELAY_STRETCH times as long at the second. */
 const SAVE_DELAY_FROM_BYTES = 64 * 1024
@@ -17,7 +18,7 @@ const SAVE_DELAY_STRETCH = 2_000 / 300
 /** How long after a pause a note whose state takes `stateBytes` is saved, for `baseMs` (NoteServiceOptions.saveDelayMs) a small note waits. */
 export function saveDelay(baseMs: number, stateBytes: number): number {
   const span = SAVE_DELAY_FULL_BYTES - SAVE_DELAY_FROM_BYTES
-  const share = Math.min(1, Math.max(0, (stateBytes - SAVE_DELAY_FROM_BYTES) / span))
+  const share = clamp((stateBytes - SAVE_DELAY_FROM_BYTES) / span, 0, 1)
   return Math.round(baseMs * (1 + (SAVE_DELAY_STRETCH - 1) * share))
 }
 

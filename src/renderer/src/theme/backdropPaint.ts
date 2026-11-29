@@ -1,3 +1,4 @@
+import { clamp } from '../../../core/clamp'
 // A gradient theme's backdrop painted as pixels. WebKit rounds a CSS gradient to 8 bits per
 // channel with no dithering, and the gradient themes change by only a few levels across a window,
 // so each level shows as a band. Painted here, every pixel is rounded up or down at random in
@@ -23,7 +24,7 @@ function mix(a: Colour, b: Colour, share: number): Colour {
 
 /** The stops at Settings > Appearance > Gradient's strength, as the compiled `--backdrop` mixes them. */
 export function mixTowardsSolid(paint: Paint, strength: number): Paint {
-  const share = Math.min(Math.max(strength, 0), 100) / 100
+  const share = clamp(strength, 0, 100) / 100
   return {
     ...paint,
     stops: paint.stops.map((s) => ({ ...s, color: mix(s.color, paint.solid, share) })),

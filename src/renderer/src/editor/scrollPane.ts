@@ -3,6 +3,7 @@
 // reads beyond where the document and the scrolled element sit.
 import { EditorView } from '@codemirror/view'
 import type { ScrollPane } from '../preview/scrollSync'
+import { clamp } from '../../../core/clamp'
 
 const layoutListeners = new WeakMap<EditorView, Set<() => void>>()
 
@@ -19,12 +20,12 @@ export const editorLayoutWatch = EditorView.updateListener.of((update) => {
  * evenly over them, so a line inside it still has a place.
  */
 export function lineAtFraction(first: number, last: number, into: number): number {
-  return first + Math.min(1, Math.max(0, into)) * (last - first + 1)
+  return first + clamp(into, 0, 1) * (last - first + 1)
 }
 
 /** How far into a block of lines `first`..`last` line `line` (fractional) is, 0 to 1. */
 export function fractionAtLine(first: number, last: number, line: number): number {
-  return Math.min(1, Math.max(0, (line - first) / (last - first + 1)))
+  return clamp((line - first) / (last - first + 1), 0, 1)
 }
 
 export function editorScrollPane(view: EditorView, scroller: HTMLElement): ScrollPane {
@@ -42,7 +43,7 @@ export function editorScrollPane(view: EditorView, scroller: HTMLElement): Scrol
     },
     offsetOf(line) {
       const doc = view.state.doc
-      const number = Math.min(doc.lines, Math.max(1, Math.floor(line)))
+      const number = clamp(Math.floor(line), 1, doc.lines)
       const block = view.lineBlockAt(doc.line(number).from)
       const first = doc.lineAt(block.from).number
       const last = doc.lineAt(block.to).number

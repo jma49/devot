@@ -82,6 +82,24 @@ describe('the section under a heading', () => {
     )
   })
 
+  it('reads a line as a heading only when its marks are followed by a space or nothing, and indented by at most three spaces', () => {
+    const body = '#tag\n#Tag\n    # Code\n   # Real\n#\n'
+    expect(() => appendedBody(body, 'x', { heading: 'tag', position: 'append' })).toThrow(
+      'E_HEADING_NOT_FOUND',
+    )
+    expect(() => appendedBody(body, 'x', { heading: 'Code', position: 'append' })).toThrow(
+      'E_HEADING_NOT_FOUND',
+    )
+    expect(appendedBody(body, 'x', { heading: 'Real', position: 'append' })).toBe(
+      '#tag\n#Tag\n    # Code\n   # Real\nx\n#\n',
+    )
+  })
+
+  it('names a heading with its marks glued on, as a call may spell it', () => {
+    expect(headingKeyOf('#Plan')).toBe('plan')
+    expect(headingKeyOf('## Plan ##')).toBe('plan')
+  })
+
   it('is not opened by a heading inside a fenced code block', () => {
     const fenced = '## Log\n```sh\n# a comment\n## not a heading\n```\n- one\n\n## Next\n'
     expect(() => appendedBody(fenced, 'x', { heading: 'a comment', position: 'append' })).toThrow(

@@ -3,6 +3,7 @@
 import { parseColor, toHex } from '../theme/contrast'
 import { light, sizes, type ThemeColor } from '../theme/tokens'
 import type { RenderRequest } from './mermaid-protocol'
+import { clamp } from '../../../core/clamp'
 
 export interface DiagramPalette {
   card: string
@@ -348,7 +349,7 @@ function distanceToSegment(p: Point, a: Point, b: Point): number {
   const dy = b.y - a.y
   const squared = dx * dx + dy * dy
   const along = squared === 0 ? 0 : ((p.x - a.x) * dx + (p.y - a.y) * dy) / squared
-  const t = Math.min(1, Math.max(0, along))
+  const t = clamp(along, 0, 1)
   return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy))
 }
 

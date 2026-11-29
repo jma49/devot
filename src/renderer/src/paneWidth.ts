@@ -5,6 +5,7 @@
 import { NOTE_STATUSES } from '../../core/storage'
 import { localStore, type KeyValue } from './localStore'
 import { sizes } from './theme/tokens'
+import { clamp } from '../../core/clamp'
 
 const px = (value: string) => Number.parseFloat(value)
 
@@ -65,7 +66,7 @@ const PANE_KEY_STEP_LARGE = 50
 
 export function clampPaneWidth(pane: PaneSpec, width: number): number {
   if (!Number.isFinite(width)) return pane.default
-  return Math.min(pane.max, Math.max(pane.min, Math.round(width)))
+  return clamp(Math.round(width), pane.min, pane.max)
 }
 
 /** The width a pane shows: the one the user set, else `fitted` (the board's), else its default. */

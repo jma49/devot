@@ -14,6 +14,7 @@ import {
 } from './contrast'
 import type { Appearance } from './appearance'
 import { dark, light } from './tokens'
+import { clamp } from '../../../core/clamp'
 
 type Tokens = Readonly<Record<string, string>>
 
@@ -122,7 +123,7 @@ function srgb([L, C, h]: Lch): Rgb | undefined {
     -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
   ]
   if (linear.some((v) => v < -1e-4 || v > 1 + 1e-4)) return undefined
-  return linear.map((v) => Math.round(fromLinear(Math.min(1, Math.max(0, v))))) as Rgb
+  return linear.map((v) => Math.round(fromLinear(clamp(v, 0, 1)))) as Rgb
 }
 
 /** At lightness `L`, the most colorful in-gamut color of the hue, no more colorful than `C`. */

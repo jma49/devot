@@ -25,6 +25,7 @@ import {
 } from './view'
 import { useModalDialog } from '../modalDialog'
 import { useStable } from '../stable'
+import { clamp } from '../../../core/clamp'
 
 const SHOW_GRAPH = 'devot:show-graph'
 
@@ -129,13 +130,7 @@ function draw(
       note.id === focus || i === hovered ? ink.focus : near?.has(i) ? ink.near : ink.note
     g.globalAlpha = near && !near.has(i) ? 0.4 : 1
     g.beginPath()
-    g.arc(
-      at.x,
-      at.y,
-      dotRadius(note, most) * Math.min(1, Math.max(0.6, camera.zoom)),
-      0,
-      Math.PI * 2,
-    )
+    g.arc(at.x, at.y, dotRadius(note, most) * clamp(camera.zoom, 0.6, 1), 0, Math.PI * 2)
     g.fill()
   }
   g.globalAlpha = 1

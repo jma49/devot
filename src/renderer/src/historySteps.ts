@@ -1,6 +1,7 @@
 import type { HistoryEntry } from '../../core'
 import type { TextSegment } from '../../core/diff'
 import { DAY_MS } from '../../core/time'
+import { clamp } from '../../core/clamp'
 
 export interface HistoryStep {
   id: string
@@ -35,7 +36,7 @@ export function historySteps(
 
 export function axisAt(at: number, start: number, end: number): number {
   if (end <= start) return 1
-  return Math.min(1, Math.max(0, (at - start) / (end - start)))
+  return clamp((at - start) / (end - start), 0, 1)
 }
 
 /** The step nearest `fraction` of the axis: an index into `steps`, or `steps.length` for the current text at the axis's end. */
@@ -70,7 +71,7 @@ export function compactionLimited(steps: readonly HistoryStep[], now: number): b
 
 /** The step a slider key moves to from `value`, in 0 (the oldest version) to `last` (the current text). */
 export function scrubKey(key: string, value: number, last: number): number | undefined {
-  const to = (n: number) => Math.min(last, Math.max(0, n))
+  const to = (n: number) => clamp(n, 0, last)
   switch (key) {
     case 'ArrowLeft':
     case 'ArrowDown':

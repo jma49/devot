@@ -210,3 +210,37 @@ it('recognises a list comparison on one line or split across lines', () => {
   ).toBe(true)
   expect(LIST_EQUALITY.test('a.length === b.length && a.every((x) => x > 0)')).toBe(false)
 })
+
+const NESTED_CLAMP = /Math\.min\([^)]*Math\.max\(|Math\.max\([^)]*Math\.min\(/
+
+const NESTED_CLAMP_ALLOWED = new Set([
+  'src/core/clamp.ts',
+  // The low bound wins here: the high bound can fall below it, which `clamp` resolves the other way.
+  'src/core/mentions.ts',
+  'src/core/mirror.ts',
+  'src/core/sync/engine.ts',
+  'src/renderer/src/AuthorshipNotice.tsx',
+  'src/renderer/src/NoteTable.tsx',
+  'src/renderer/src/TagMenuPanel.tsx',
+  'src/renderer/src/dropdownPlacement.ts',
+  'src/renderer/src/editor/floating.tsx',
+  'src/renderer/src/gallery.ts',
+  'src/renderer/src/noteInfo/NoteInfoCard.tsx',
+  // Not a clamp: a min or max over more arguments or a spread, or one bound only.
+  'src/core/diff.ts',
+  'src/renderer/src/SearchField.tsx',
+  'src/renderer/src/editor/authorship.ts',
+  'src/renderer/src/editor/blocks.ts',
+  'src/renderer/src/theme/hsv.ts',
+])
+
+it('clamps numbers in src/ only through src/core/clamp.ts', () => {
+  const offenders = nonTestSources('src')
+    .filter((file) => !NESTED_CLAMP_ALLOWED.has(file))
+    .filter((file) =>
+      readFileSync(file, 'utf8')
+        .split('\n')
+        .some((line) => NESTED_CLAMP.test(line)),
+    )
+  expect(offenders).toEqual([])
+})

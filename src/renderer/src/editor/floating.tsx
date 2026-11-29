@@ -28,6 +28,7 @@ import {
 } from './notch'
 import { popupBox } from './theme'
 import type { Tip } from './toolbarButtons'
+import { clamp } from '../../../core/clamp'
 
 export { BAR_GAP, NOTCH_X }
 
@@ -62,7 +63,7 @@ export function placeFloatTip(
   const min = room.left + TIP_EDGE + half
   const max = room.right - TIP_EDGE - half
   const centre = max < min ? min : Math.min(Math.max(x, min), max)
-  const notch = Math.min(Math.max(x - centre + half, NOTCH_INSET), width - NOTCH_INSET)
+  const notch = clamp(x - centre + half, NOTCH_INSET, width - NOTCH_INSET)
   return { left: centre - half, notch }
 }
 

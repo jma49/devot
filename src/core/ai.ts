@@ -41,6 +41,7 @@ import {
   utf8Length,
   wellFormed,
 } from './text'
+import { clamp } from './clamp'
 
 export const AI_SEARCH_LIMIT = 20
 export const MAX_AI_SEARCH_LIMIT = 50
@@ -410,7 +411,7 @@ export function createAiService(options: AiServiceOptions): AiService {
       const resolved = resolveSearch(clauses, { books: all, tags, nameable: [...books.values()] })
       if (!resolved) return []
       const terms = highlightTerms(clauses, tags).body
-      const count = Math.min(Math.max(1, Math.floor(limit) || 1), MAX_AI_SEARCH_LIMIT)
+      const count = clamp(Math.floor(limit) || 1, 1, MAX_AI_SEARCH_LIMIT)
       const found = await aiStorage.searchNotesInBooks(resolved, [...books.keys()], count)
       const hits: AiSearchHit[] = []
       for (const summary of found) {

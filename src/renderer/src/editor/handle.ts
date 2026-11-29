@@ -19,6 +19,7 @@ import { pastePlain, pasteUrlAsIn, setImageSize } from './noteKeys'
 import { pluginInsert, pluginSelection } from './pluginText'
 import { TABLE_COMMANDS, inTable, type TableCommandId } from './tableCommands'
 import { taskToggle } from './tasks'
+import { clamp } from '../../../core/clamp'
 
 /** The origin of updates the core sent: shown, never sent back. */
 export const REMOTE = 'remote'
@@ -161,7 +162,7 @@ export function editorHandle(
     text: () => ready.state.doc.toString(),
     goToLine: (line, where = 'start', focus = true) => {
       const lines = ready.state.doc
-      const at = lines.line(Math.min(lines.lines, Math.max(1, Math.floor(line)))).from
+      const at = lines.line(clamp(Math.floor(line), 1, lines.lines)).from
       if (focus) ready.focus()
       ready.dispatch({
         selection: EditorSelection.cursor(at),

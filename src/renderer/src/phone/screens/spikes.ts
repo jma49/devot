@@ -1,3 +1,4 @@
+import { clamp } from '../../../../core/clamp'
 // The page's half of the native screens' spike harness (docs/specs/iphone-screens.md, Spikes), in
 // debug builds only: useSpikes imports it behind TAURI_ENV_DEBUG, and the release build fails if it
 // is in dist/ (scripts/sentry/ui.ts). Swift calls `call(name, args)` and reads the JSON back.
@@ -21,7 +22,7 @@ export function percentile(values: readonly number[], p: number): number | null 
   if (values.length === 0) return null
   const sorted = [...values].sort((a, b) => a - b)
   const rank = Math.ceil((p / 100) * sorted.length)
-  return sorted[Math.min(sorted.length, Math.max(1, rank)) - 1]!
+  return sorted[clamp(rank, 1, sorted.length) - 1]!
 }
 
 export interface PingReport {

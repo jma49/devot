@@ -5,6 +5,7 @@ import { MAX_BODY_BYTES, MAX_TITLE_CHARS } from '../noteLimits'
 import { utf8Length, wellFormed } from '../text'
 import { isRecord } from '../isRecord'
 import type { PluginPermission } from './manifest'
+import { clamp } from '../clamp'
 
 export const PLUGIN_PROTOCOL_VERSION = 1
 
@@ -270,7 +271,7 @@ function params(call: CallMessage, method: PluginMethod): PluginCall | null {
     case 'ui.show': {
       const height = p['height'] ?? UI_HEIGHT.default
       if (typeof height !== 'number' || !Number.isInteger(height)) return null
-      return { method, height: Math.min(UI_HEIGHT.max, Math.max(UI_HEIGHT.min, height)) }
+      return { method, height: clamp(height, UI_HEIGHT.min, UI_HEIGHT.max) }
     }
   }
 }
