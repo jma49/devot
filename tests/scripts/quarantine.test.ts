@@ -58,13 +58,17 @@ describe('Vitest on CI', () => {
 
 describe('Playwright on CI', () => {
   const ui = QUARANTINE.find((e) => e.file.endsWith('.spec.ts'))!
-  const test = (file: string, title: string, outcome: ReturnType<TestCase['outcome']>) =>
-    ({
+  type Outcome = ReturnType<TestCase['outcome']>
+  const test = (file: string, title: string, outcome: Outcome) => {
+    const made = {
       title,
       location: { file: `/repo/${file}` },
       titlePath: () => ['', 'webkit', title],
       outcome: () => outcome,
-    }) as unknown as TestCase
+      settle: (final: Outcome) => (outcome = final),
+    }
+    return made as unknown as TestCase & { settle(final: Outcome): void }
+  }
   const quarantined = test(ui.file, ui.test, 'unexpected')
   const other = test('tests/ui/b.spec.ts', 'b', 'unexpected')
   const passed = test('tests/ui/b.spec.ts', 'b', 'expected')
@@ -85,5 +89,16 @@ describe('Playwright on CI', () => {
     expect(await run([quarantined, other])).toBeUndefined()
     expect(await run([quarantined], true)).toBeUndefined()
     expect(await run([other])).toBeUndefined()
+  })
+
+  it('judges each test by its outcome after the retry, not after its first attempt', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const reporter = new FlakyPlaywrightReporter()
+    const retried = test('tests/ui/c.spec.ts', 'c', 'unexpected')
+    reporter.onTestEnd(retried)
+    reporter.onTestEnd(test(ui.file, ui.test, 'unexpected'))
+    retried.settle('flaky')
+    reporter.onTestEnd(retried)
+    expect(await reporter.onEnd({ status: 'failed' } as FullResult)).toEqual({ status: 'passed' })
   })
 })
