@@ -276,11 +276,27 @@ const testSources = () =>
       !file.startsWith('tests/policy/'),
   )
 
+// A timer promise that only waits: `setTimeout(resolve, delay)` with nothing after the delay.
+// One that resolves to a value, `setTimeout(resolve, 5, 'done')`, is not a sleep.
+const HAND_ROLLED_SLEEP =
+  /new Promise(?:<[^>]*>)?\(\(?\w+\)? => setTimeout\(\s*\w+\s*,[^,()]*(?:\([^()]*\)[^,()]*)*\)\s*\)/
+
 it('tests sleep through src/core/sleep.ts, never a hand-rolled setTimeout promise', () => {
   const offenders = testSources().filter((file) =>
-    /new Promise(?:<[^>]*>)?\(\(?\w+\)? => setTimeout\(\s*\w+\s*,/.test(readFileSync(file, 'utf8')),
+    HAND_ROLLED_SLEEP.test(readFileSync(file, 'utf8')),
   )
   expect(offenders).toEqual([])
+})
+
+it('recognises a hand-rolled sleep and leaves timers that resolve to a value alone', () => {
+  expect(HAND_ROLLED_SLEEP.test('new Promise((r) => setTimeout(r, 10))')).toBe(true)
+  expect(
+    HAND_ROLLED_SLEEP.test('new Promise<void>((resolve) => setTimeout(resolve, ms * 2))'),
+  ).toBe(true)
+  expect(HAND_ROLLED_SLEEP.test('new Promise((r) => setTimeout(r, Math.max(a, b)))')).toBe(true)
+  expect(
+    HAND_ROLLED_SLEEP.test("new Promise<string>((resolve) => setTimeout(resolve, 5, 'done'))"),
+  ).toBe(false)
 })
 
 it('tests settle synced devices through tests/support/sync-settle.ts', () => {
