@@ -75,7 +75,7 @@ function Permissions(props: { list: readonly PluginPermission[]; label: MessageK
  */
 function Review(props: { staged: StagedPlugin; onInstall: () => void; onCancel: () => void }) {
   const { manifest, replaces } = props.staged
-  const dialog = useModalDialog({ onCancel: props.onCancel, returnFocus: 'none' })
+  const dialog = useModalDialog({ onCancel: props.onCancel })
   return (
     <dialog
       {...dialog}
