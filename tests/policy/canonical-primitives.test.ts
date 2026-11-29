@@ -37,6 +37,13 @@ it('renderer modules never re-export runtime values from core/', () => {
   expect(offenders).toEqual([])
 })
 
+it('spells a day in milliseconds in src/ only in src/core/time.ts', () => {
+  const offenders = listFiles('.', 'src')
+    .filter((file) => /\.tsx?$/.test(file) && file !== 'src/core/time.ts')
+    .filter((file) => /86_400_000|86400000|24 \* 60 \* 60 \* 1000/.test(readFileSync(file, 'utf8')))
+  expect(offenders).toEqual([])
+})
+
 const BASE64_ALLOWED = new Set([
   'src/core/base64.ts',
   // Relay wire format stays zero-import so Node's native type-stripping runs it directly.

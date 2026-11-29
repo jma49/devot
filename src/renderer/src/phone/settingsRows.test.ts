@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { LICENCE_UNKNOWN, type LicenceSnapshot } from '../licence'
+import { DAY_MS } from '../../../core/time'
 import { licenceRow, licenceRowChangesAt, welcomeDue } from './settingsRows'
 
-const DAY = 24 * 60 * 60 * 1000
 const gated = (patch: Partial<LicenceSnapshot>): LicenceSnapshot => ({
   ...LICENCE_UNKNOWN,
   gated: true,
@@ -19,7 +19,7 @@ describe('the Licence row', () => {
 
   it('counts the trial days, and asks for attention in the last three', () => {
     const trial = (days: number) =>
-      gated({ trial: { state: 'running', endsAt: days * DAY, code: null, source: 'keychain' } })
+      gated({ trial: { state: 'running', endsAt: days * DAY_MS, code: null, source: 'keychain' } })
     expect(licenceRow(trial(10), 0)).toEqual({
       label: 'Trial, 10 days left',
       needsAttention: false,
@@ -28,8 +28,10 @@ describe('the Licence row', () => {
   })
 
   it('asks for attention once the trial is over', () => {
-    const over = gated({ trial: { state: 'running', endsAt: DAY, code: null, source: 'keychain' } })
-    expect(licenceRow(over, 2 * DAY).needsAttention).toBe(true)
+    const over = gated({
+      trial: { state: 'running', endsAt: DAY_MS, code: null, source: 'keychain' },
+    })
+    expect(licenceRow(over, 2 * DAY_MS).needsAttention).toBe(true)
   })
 })
 
@@ -38,19 +40,19 @@ describe('when the Licence row next changes', () => {
     gated({ trial: { state: 'running', endsAt, code: null, source: 'keychain' } })
 
   it('is when the trial drops a day, and when it ends', () => {
-    const ends = 10 * DAY
-    expect(licenceRowChangesAt(trial(ends), 0)).toBe(DAY)
-    expect(licenceRowChangesAt(trial(ends), DAY / 2)).toBe(DAY)
-    expect(licenceRowChangesAt(trial(ends), DAY)).toBe(2 * DAY)
-    expect(licenceRowChangesAt(trial(ends), ends - DAY / 2)).toBe(ends)
-    const at = licenceRowChangesAt(trial(ends), DAY / 2)!
+    const ends = 10 * DAY_MS
+    expect(licenceRowChangesAt(trial(ends), 0)).toBe(DAY_MS)
+    expect(licenceRowChangesAt(trial(ends), DAY_MS / 2)).toBe(DAY_MS)
+    expect(licenceRowChangesAt(trial(ends), DAY_MS)).toBe(2 * DAY_MS)
+    expect(licenceRowChangesAt(trial(ends), ends - DAY_MS / 2)).toBe(ends)
+    const at = licenceRowChangesAt(trial(ends), DAY_MS / 2)!
     expect(licenceRow(trial(ends), at - 1).label).toBe('Trial, 10 days left')
     expect(licenceRow(trial(ends), at).label).toBe('Trial, 9 days left')
   })
 
   it('is never while nothing in the row depends on the time', () => {
     expect(licenceRowChangesAt(trial(null), 0)).toBeNull()
-    expect(licenceRowChangesAt(trial(DAY), 2 * DAY)).toBeNull()
+    expect(licenceRowChangesAt(trial(DAY_MS), 2 * DAY_MS)).toBeNull()
     expect(licenceRowChangesAt(gated({ state: 'valid', plan: 'pro' }), 0)).toBeNull()
   })
 })
@@ -99,11 +101,11 @@ describe('the purchase sheet at launch', () => {
   it('opens before the trial and once it has ended', () => {
     expect(welcomeDue(store(), 0)).toBe(true)
     expect(welcomeDue(store({}, { state: 'ended' }), 0)).toBe(true)
-    expect(welcomeDue(store({}, { state: 'running', endsAt: DAY }), 2 * DAY)).toBe(true)
+    expect(welcomeDue(store({}, { state: 'running', endsAt: DAY_MS }), 2 * DAY_MS)).toBe(true)
   })
 
   it('stays shut while anything unlocks or the purchases are not known', () => {
-    expect(welcomeDue(store({}, { state: 'running', endsAt: DAY }), 0)).toBe(false)
+    expect(welcomeDue(store({}, { state: 'running', endsAt: DAY_MS }), 0)).toBe(false)
     expect(welcomeDue(store({ pro: true }), 0)).toBe(false)
     expect(welcomeDue(store({ code: 'E_APP_STORE_UNREAD' }), 0)).toBe(false)
     expect(welcomeDue(store({}, { code: 'E_LICENCE_KEYCHAIN' }), 0)).toBe(false)
@@ -114,7 +116,7 @@ describe('the purchase sheet at launch', () => {
     expect(
       welcomeDue(
         gated({ trial: { state: 'ended', endsAt: 0, code: null, source: 'keychain' } }),
-        DAY,
+        DAY_MS,
       ),
     ).toBe(false)
   })

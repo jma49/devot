@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { NoteSummary, TagRecord } from '../../core'
 import { localDay, systemOffset } from '../../core/activity'
+import { DAY_MS } from '../../core/time'
 import { NoteRow, parseProgress, type RowEvents, type RowProps } from './NoteRow'
 
 const events: RowEvents = {
@@ -59,7 +60,7 @@ describe('NoteRow', () => {
   it('shows how long ago, or the date, by the dates style', () => {
     expect(row()).toContain('>7 min ago</time>')
     expect(row({ dates: 'absolute' })).toMatch(/>\d{1,2}:\d{2}[^<]*<\/time>/)
-    expect(row({ dates: 'absolute', note: note({ updatedAt: now - 3 * 86_400_000 }) })).toContain(
+    expect(row({ dates: 'absolute', note: note({ updatedAt: now - 3 * DAY_MS }) })).toContain(
       '>Oct 7, 2026</time>',
     )
   })

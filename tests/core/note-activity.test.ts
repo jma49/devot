@@ -1,3 +1,4 @@
+import { DAY_MS } from '../../src/core/time'
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
@@ -7,7 +8,6 @@ import {
   createClock,
   createIdGenerator,
   createNoteService,
-  DAY_MS,
   KEEP_NEWEST,
   MAX_BODY_IDS,
   REVISION_PAUSE_MS,

@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { invoke } from '../ipc'
 import { readCurrentLicence, useLicence } from '../licence'
+import { DAY_MS } from '../../../core/time'
 import { closePurchase } from '../purchaseSheet'
 import { routeHaptics, type HapticKind } from './haptics'
 import { PhoneGate } from './PhoneProSheet'
@@ -13,13 +14,12 @@ vi.mock('../ipc', () => ({ invoke: vi.fn<() => Promise<unknown>>() }))
 vi.stubGlobal('DEVOT_UI_TEST', true)
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 
-const DAY = 86_400_000
 const ID = '5vEvzHainWD0cA2Ht_ljHg'
 const STOREKIT_PRICE = '31,99 €'
 
 const trial = (state: 'running' | 'ended' | 'available', source = 'keychain') => ({
   state,
-  endsAt: state === 'available' ? null : Date.now() + (state === 'running' ? DAY : -1),
+  endsAt: state === 'available' ? null : Date.now() + (state === 'running' ? DAY_MS : -1),
   code: null,
   source,
 })

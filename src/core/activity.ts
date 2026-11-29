@@ -9,8 +9,8 @@
 // version after it, whose change cannot be told: only a note's whole text could be, which was not written that day.
 
 import type { ActivityData, ActivityRevision, StorageAdapter } from './storage'
+import { DAY_MS } from './time'
 
-export const DAY_MS = 86_400_000
 export const HEATMAP_WEEKS = 52
 export const ACTIVITY_LEVELS = 4
 

@@ -1,4 +1,4 @@
-import { DAY_MS } from '../../core/activity'
+import { DAY_MS } from '../../core/time'
 
 /** A day number (see core/activity.ts) as a date; day numbers count UTC days. */
 export const dateOf = (day: number, locale: string, options: Intl.DateTimeFormatOptions) =>

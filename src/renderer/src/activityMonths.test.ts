@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DAY_MS, WRITING_WEEKS, weekday } from '../../core/activity'
+import { WRITING_WEEKS, weekday } from '../../core/activity'
+import { DAY_MS } from '../../core/time'
 import { monthLabels } from './activityMonths'
 
 const firstOf = (date: string, weeks: number) => {

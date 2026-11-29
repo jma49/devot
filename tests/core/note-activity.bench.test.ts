@@ -1,8 +1,8 @@
+import { DAY_MS } from '../../src/core/time'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   activitySince,
   buildStrips,
-  DAY_MS,
   formatHlc,
   MAX_BODY_IDS,
   stripStart,

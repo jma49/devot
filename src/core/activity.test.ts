@@ -5,7 +5,6 @@ import {
   buildHeatmap,
   buildWriting,
   dailyWords,
-  DAY_MS,
   dayStreak,
   HEATMAP_WEEKS,
   heatmapStart,
@@ -17,6 +16,7 @@ import {
   wordsIn,
   type OffsetAt,
 } from './activity'
+import { DAY_MS } from './time'
 import type { ActivityData, ActivityRevision } from './storage'
 
 function zoneOffset(timeZone: string): OffsetAt {

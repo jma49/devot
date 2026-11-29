@@ -1,7 +1,8 @@
 import { useEffect, useInsertionEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 // Imported directly (not through the core index) so the main bundle does not
 // pull in the rest of the core.
-import { ACTIVITY_LEVELS, DAY_MS, weekday, type ActivityHeatmap } from '../../core/activity'
+import { ACTIVITY_LEVELS, weekday, type ActivityHeatmap } from '../../core/activity'
+import { DAY_MS } from '../../core/time'
 import { dateOf, monthLabels } from './activityMonths'
 import { errorCode } from '../../core/errors'
 import { sheetOpen } from './commands/dispatch'

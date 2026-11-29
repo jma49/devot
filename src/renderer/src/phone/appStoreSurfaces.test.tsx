@@ -3,6 +3,7 @@ import { act, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { PRICE } from '../../../../tests/support/price'
+import { DAY_MS } from '../../../core/time'
 import { invoke } from '../ipc'
 import { readCurrentLicence, type StoreProductView } from '../licence'
 import { LicenceButton } from '../LicenceLocked'
@@ -45,7 +46,7 @@ const appStore = (trial: 'available' | 'ended' | 'running', pro = false) => ({
   plan: null,
   trial: {
     state: trial,
-    endsAt: trial === 'available' ? null : Date.now() + (trial === 'running' ? 86_400_000 : -1),
+    endsAt: trial === 'available' ? null : Date.now() + (trial === 'running' ? DAY_MS : -1),
     code: null,
     source: 'purchase',
   },

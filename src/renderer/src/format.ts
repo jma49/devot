@@ -1,3 +1,4 @@
+import { DAY_MS } from '../../core/time'
 import { currentLocale, format, t, type MessageKey } from './i18n'
 
 const sameDay = (a: Date, b: Date) =>
@@ -161,7 +162,7 @@ export function dayDate(day: number, locale: string): string {
   return kept(
     `dayDate|${locale}`,
     () => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }),
-  ).format(day * 86_400_000)
+  ).format(day * DAY_MS)
 }
 
 /** When a sync pause ends: the time today, or with the weekday when that is another day here. */
