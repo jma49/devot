@@ -106,6 +106,7 @@ it("prunes only after main's full run, with the one permission it needs", () => 
   expect(job.if).toContain("github.ref == 'refs/heads/main'")
   expect(job.if).toContain("github.event_name == 'push'")
   expect(job.if).toContain("needs.changes.outputs.docs_only != 'true'")
+  expect(job.if).toContain("needs.changes.result == 'success'")
   expect(job.needs).toEqual(
     expect.arrayContaining(['changes', 'policy', 'web', 'rust', 'unit-timings']),
   )
