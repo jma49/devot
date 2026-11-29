@@ -3,14 +3,23 @@ import { ensureSyntaxTree, syntaxTree } from '@codemirror/language'
 import { EditorSelection, EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { expectWithinBudget } from '../../../../tests/support/budget'
 import { noteMarkdown } from './markdown'
 import { parseToView } from './parseToView'
+
+// How far each slice that found the parse short of its target finished it.
+const finished = vi.hoisted((): number[] => [])
 
 vi.mock('@codemirror/language', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@codemirror/language')>()
   return {
     ...actual,
-    ensureSyntaxTree: vi.fn<typeof actual.ensureSyntaxTree>(actual.ensureSyntaxTree),
+    ensureSyntaxTree: vi.fn<typeof actual.ensureSyntaxTree>((state, upto, timeout) => {
+      const short = !actual.syntaxTreeAvailable(state, upto)
+      const tree = actual.ensureSyntaxTree(state, upto, timeout)
+      if (short && tree) finished.push(tree.length)
+      return tree
+    }),
   }
 })
 
@@ -26,6 +35,7 @@ afterEach(() => {
   views.splice(0).forEach((view) => view.destroy())
   vi.useRealTimers()
   slices.mockClear()
+  finished.splice(0)
 })
 
 function opened(doc: string): EditorView {
@@ -39,32 +49,45 @@ function opened(doc: string): EditorView {
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-/** Waits up to `ms`, well before CodeMirror's own parse worker would start, for `done`. */
-async function within(ms: number, done: () => boolean): Promise<boolean> {
+/** How long `done` took to hold, waiting at most 5 s. */
+async function timeUntil(done: () => boolean): Promise<number> {
   const start = performance.now()
-  while (!done() && performance.now() - start < ms) await pause(2)
-  return done()
+  while (!done() && performance.now() - start < 5_000) await pause(2)
+  expect(done()).toBe(true)
+  return performance.now() - start
 }
+
+// CodeMirror's own parse worker would get there too, but only after its pause: the budget holds the
+// plugin to well before that, and a slice that finished the parse shows the plugin got it there.
+const BEFORE_CODEMIRROR_MS = 400
 
 const parsedTo = (view: EditorView) => syntaxTree(view.state).length
 
+/** Whether one of the plugin's slices did the parsing that got it as far as `to`. */
+const sliceReached = (to: number) => finished.some((length) => length >= to)
+
 describe('parsing toward where the view jumped', () => {
-  it('styles a part the parser had not reached, then works as far ahead as the parser does, and no further', async () => {
+  it('styles a part the parser had not reached, then works as far ahead as the parser does, and no further', async (context) => {
     const doc = note(300_000)
     const view = opened(doc)
     view.dispatch({ selection: EditorSelection.cursor(150_000), scrollIntoView: true })
     expect(parsedTo(view)).toBeLessThan(view.viewport.to)
-    expect(await within(400, () => parsedTo(view) >= view.viewport.to + 100_000)).toBe(true)
+    const goal = view.viewport.to + 100_000
+    const took = await timeUntil(() => parsedTo(view) >= goal)
+    expect(sliceReached(goal)).toBe(true)
+    expectWithinBudget(context, took, BEFORE_CODEMIRROR_MS)
     await pause(20)
     expect(parsedTo(view)).toBeLessThan(doc.length)
   })
 
-  it('follows the view when it jumps again before the parse got there', async () => {
+  it('follows the view when it jumps again before the parse got there', async (context) => {
     const doc = note(300_000)
     const view = opened(doc)
     view.dispatch({ selection: EditorSelection.cursor(120_000), scrollIntoView: true })
     view.dispatch({ selection: EditorSelection.cursor(doc.length), scrollIntoView: true })
-    expect(await within(400, () => parsedTo(view) === doc.length)).toBe(true)
+    const took = await timeUntil(() => parsedTo(view) === doc.length)
+    expect(sliceReached(doc.length)).toBe(true)
+    expectWithinBudget(context, took, BEFORE_CODEMIRROR_MS)
   })
 
   it('leaves a note alone while its view is parsed', () => {
