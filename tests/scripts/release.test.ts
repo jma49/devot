@@ -173,7 +173,7 @@ describe('update feed', () => {
     version: '0.9.1-beta2',
     notes: '- #166 Automatic updates\n',
     date: new Date(Date.UTC(2026, 9, 18, 9)),
-    url: 'https://github.com/jma49/devot/releases/download/v0.9.1-beta2/Devot.app.tar.gz',
+    url: 'https://github.com/devot-notes/devot/releases/download/v0.9.1-beta2/Devot.app.tar.gz',
     signature: 'dW50cnVzdGVkIGNvbW1lbnQ6\n',
   }
 

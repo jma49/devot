@@ -3,6 +3,6 @@
   "description": "Search, read and edit Devot notes, only in notebooks that allow AI access. Needs Devot on this Mac.",
   "author": { "name": "Devot" },
   "homepage": "https://devot.online",
-  "repository": "https://github.com/jma49/devot",
+  "repository": "https://github.com/devot-notes/devot",
   "license": "FSL-1.1-MIT"
 }

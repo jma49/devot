@@ -121,7 +121,7 @@ mod tests {
         }
         for url in [
             "https://licence.devot.online/devices?from=app",
-            "https://github.com/jma49/devot",
+            "https://github.com/devot-notes/devot",
             "https://devot.online.example.com/",
         ] {
             assert_eq!(sold(url, Distribution::AppStore), Ok(()), "{url}");

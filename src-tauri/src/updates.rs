@@ -27,7 +27,7 @@ use tauri::{AppHandle, Emitter, Manager, Window, Wry};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 pub const STATUS_EVENT: &str = "devot://update-status";
-const FEED_BASE: &str = "https://github.com/jma49/devot/releases/download/updater";
+const FEED_BASE: &str = "https://github.com/devot-notes/devot/releases/download/updater";
 /// Betas ship several times a day.
 const CHECK_EVERY_BETA: Duration = Duration::from_secs(60 * 60);
 /// The updater sets no timeout of its own, and a hung request would keep any later check out.
@@ -636,11 +636,11 @@ mod tests {
     fn each_channel_reads_its_file_in_the_updater_release() {
         assert_eq!(
             feed_url(Channel::Beta),
-            "https://github.com/jma49/devot/releases/download/updater/beta.json"
+            "https://github.com/devot-notes/devot/releases/download/updater/beta.json"
         );
         assert_eq!(
             feed_url(Channel::Stable),
-            "https://github.com/jma49/devot/releases/download/updater/stable.json"
+            "https://github.com/devot-notes/devot/releases/download/updater/stable.json"
         );
         for channel in [Channel::Beta, Channel::Stable] {
             assert!(feed_url(channel).parse::<tauri::Url>().is_ok());
