@@ -180,9 +180,7 @@ describe('Preview', () => {
       body()
         .querySelector('a')!
         .dispatchEvent(new PointerEvent('pointerover', { bubbles: true }))
-      await new Promise((resolve) =>
-        setTimeout(resolve, Number.parseFloat(sizes['motion.delay.tooltip']) + 1),
-      )
+      await sleep(Number.parseFloat(sizes['motion.delay.tooltip']) + 1)
     })
     const card = document.querySelector('[role="tooltip"]')!
     expect(card.textContent).toContain('Other excerpt')
