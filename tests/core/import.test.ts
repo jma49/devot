@@ -4,11 +4,6 @@ import * as Y from 'yjs'
 import {
   BODY,
   buildBookTree,
-  createBookService,
-  createClock,
-  createIdGenerator,
-  createNoteService,
-  createTagService,
   EXPORT_HEADER,
   imageLinks,
   importMarkdown,
@@ -27,6 +22,7 @@ import {
   type NoteRecord,
   type StorageAdapter,
 } from '../../src/core'
+import { coreServices } from '../support/core-services'
 import { type SqliteAdapter, tempSqliteAdapter } from '../support/sqlite-adapter'
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 1])
@@ -138,14 +134,8 @@ async function setup() {
   const sqlite = tempSqliteAdapter('devot-import-')
   const writes: NoteRecord[] = []
   const storage = checked(sqlite, writes)
-  const clock = createClock('mac1')
-  const newId = createIdGenerator()
-  const services = {
-    notes: createNoteService({ storage, clock, newId, saveDelayMs: 5 }),
-    books: createBookService({ storage, clock, newId }),
-    tags: createTagService({ storage, clock, newId }),
-    newId,
-  }
+  const { notes, books, tags, newId } = coreServices(storage)
+  const services = { notes, books, tags, newId }
   const vault = await services.books.create('Vault', null)
   return { sqlite, writes, services: { ...services, destination: vault }, vault }
 }

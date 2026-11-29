@@ -5,17 +5,13 @@ import { describe, expect, it } from 'vitest'
 import {
   applyBatch,
   BASELINE,
-  createBookService,
-  createClock,
-  createIdGenerator,
-  createNoteService,
-  createTagService,
   formatHlc,
   parseSearch,
   resolveSearch,
   type NoteRecord,
   type StorageAdapter,
 } from '../../src/core'
+import { coreServices } from '../support/core-services'
 import {
   openTempSqlite,
   type SqliteAdapter,
@@ -42,11 +38,7 @@ function servicesOn(path: string) {
       }
     },
   }) as StorageAdapter
-  const clock = createClock('mac1')
-  const newId = createIdGenerator()
-  const notes = createNoteService({ storage, clock, newId, saveDelayMs: 5 })
-  const tags = createTagService({ storage, clock, newId })
-  const books = createBookService({ storage, clock, newId })
+  const { notes, books, tags } = coreServices(storage)
   return {
     sqlite,
     notes,

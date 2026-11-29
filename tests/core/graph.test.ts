@@ -2,11 +2,6 @@ import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import {
   BODY,
-  createBookService,
-  createClock,
-  createIdGenerator,
-  createNoteService,
-  createTagService,
   createTemplateService,
   graphOf,
   layoutGraph,
@@ -15,6 +10,7 @@ import {
   noteLink,
   type LinkGraph,
 } from '../../src/core'
+import { coreServices } from '../support/core-services'
 import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 const raw = (links: [string, string][], titles: Record<string, string> = {}): LinkGraph => ({
@@ -106,11 +102,7 @@ describe('layoutGraph', () => {
 describe('the link graph of a library', () => {
   it('links the live notes outside Templates, named by their titles', async () => {
     const storage = tempSqliteAdapter('devot-graph-')
-    const clock = createClock('mac1')
-    const newId = createIdGenerator()
-    const notes = createNoteService({ storage, clock, newId, saveDelayMs: 5 })
-    const books = createBookService({ storage, clock, newId })
-    const tags = createTagService({ storage, clock, newId })
+    const { clock, newId, notes, books, tags } = coreServices(storage)
     const templates = createTemplateService({ storage, notes, books, tags, clock, newId })
     const write = async (id: string, text: string) => {
       const opened = await notes.open(id)

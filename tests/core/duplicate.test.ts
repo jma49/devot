@@ -2,17 +2,13 @@ import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import {
   BODY,
-  createBookService,
-  createClock,
-  createIdGenerator,
-  createNoteService,
-  createTagService,
   duplicateNote,
   MAX_TITLE_CHARS,
   noteUri,
   UUID_V7,
   type NoteService,
 } from '../../src/core'
+import { coreServices } from '../support/core-services'
 import { openTempSqlite, tempSqlitePath } from '../support/sqlite-adapter'
 
 // Two images with different bytes, so a copy can be matched to its file.
@@ -35,14 +31,10 @@ function freshPath() {
 
 function services(path = freshPath()) {
   const storage = openTempSqlite(path)
-  const clock = createClock('mac1')
-  const newId = createIdGenerator()
   return {
     path,
     storage,
-    notes: createNoteService({ storage, clock, newId, saveDelayMs: 5 }),
-    books: createBookService({ storage, clock, newId }),
-    tags: createTagService({ storage, clock, newId }),
+    ...coreServices(storage),
   }
 }
 

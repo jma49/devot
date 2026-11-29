@@ -2,11 +2,6 @@
 // variables filled, so running it twice in a day gives the same note; a notebook or template that is gone counts as none.
 import { describe, expect, it } from 'vitest'
 import {
-  createBookService,
-  createClock,
-  createIdGenerator,
-  createNoteService,
-  createTagService,
   createTemplateService,
   dailyTitle,
   DAILY_TITLE_FORMATS,
@@ -14,6 +9,7 @@ import {
   openTodaysNote,
   type DailyNotesSettings,
 } from '../../src/core'
+import { coreServices } from '../support/core-services'
 import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 // 2026-11-02 10:00 UTC, a Monday; the clock's zone is UTC so the day is the same everywhere.
@@ -22,11 +18,7 @@ const UTC = { offsetAt: () => 0, locale: 'en-US' }
 
 function world() {
   const storage = tempSqliteAdapter('devot-daily-')
-  const clock = createClock('mac1')
-  const newId = createIdGenerator()
-  const notes = createNoteService({ storage, clock, newId, saveDelayMs: 5 })
-  const books = createBookService({ storage, clock, newId })
-  const tags = createTagService({ storage, clock, newId })
+  const { clock, newId, notes, books, tags } = coreServices(storage)
   const templates = createTemplateService({ storage, notes, books, tags, clock, newId })
   const today = (settings: Partial<DailyNotesSettings>, at = AT, create = true) =>
     openTodaysNote({

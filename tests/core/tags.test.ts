@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  createBookService,
   createClock,
   createIdGenerator,
-  createNoteService,
   createTagService,
   customTagColorProperties,
   isTagColor,
@@ -16,18 +14,13 @@ import {
   TAG_COLORS,
   tagCounts,
 } from '../../src/core'
+import { coreServices } from '../support/core-services'
 import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 function setup() {
   const storage = tempSqliteAdapter('devot-tags-')
-  const clock = createClock('mac1')
-  const newId = createIdGenerator()
-  return {
-    storage,
-    notes: createNoteService({ storage, clock, newId, saveDelayMs: 5 }),
-    books: createBookService({ storage, clock, newId }),
-    tags: createTagService({ storage, clock, newId }),
-  }
+  const { notes, books, tags } = coreServices(storage)
+  return { storage, notes, books, tags }
 }
 
 describe('tags on SQLite', () => {
