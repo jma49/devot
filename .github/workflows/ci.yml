@@ -468,8 +468,8 @@ jobs:
   # total against the cache budget (scripts/ci/cache-prune.ts).
   cache-prune:
     name: Prune caches
-    needs: [policy, web, rust, unit-timings]
-    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: [changes, policy, web, rust, unit-timings]
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     continue-on-error: true

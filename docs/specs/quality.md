@@ -127,8 +127,8 @@ Every PR must test the logic it changes, which review checks.
 - `iphone-build`'s Rust cache (`shared-key: iphone-sim`, keyed by the Xcode build that `scripts/ci/xcode.sh` reports) is saved from main only, so a pull request never writes a cache a later run builds on; the release and App Store builds use caches of their own and save none.
 - Caches stay inside a 7 GiB budget of the repository's free 10 GB, with no paid or external cache storage.
   GitHub evicts a cache only after 7 days unused or at the limit, so every new version of a cache kept its superseded one and the total sat at the limit, evicting entries jobs still restored.
-  After main's full run, `cache-prune` (`scripts/ci/cache-prune.ts`) deletes main's older versions of a cache that no run restored since the newest version was saved, and other refs' caches unused for two days; a key it does not recognise is left alone.
-  It warns with `E_CACHE_BUDGET` when what is left is over the budget.
+  After main's full run, `cache-prune` (`scripts/ci/cache-prune.ts`) deletes main's older versions of a cache that no run restored since the newest version was saved, and other refs' caches unused for two days; a key it does not recognise is left alone on every ref.
+  It warns with `E_CACHE_BUDGET` when what is left, counting any deletion that failed, is over the budget.
   pnpm checks the lockfile against its supply-chain policies with registry metadata, which the `xcode-27` image fetched in 4 to 5 minutes; the job caches pnpm's metadata folder (`pnpm cache path`), keyed by the lockfile, so an unchanged lockfile's verdict is reused.
   XcodeGen makes each test project from the package's `TestHost/project.yml`; nothing generated is committed.
   The screens package's tests read the same message fixtures as Vitest and `cargo test` (`tests/fixtures/screens/`).

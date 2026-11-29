@@ -40,12 +40,12 @@ export function prunePlan(caches: readonly Cache[], now: number) {
   const stale = new Set<number>()
   const newest = new Map<string, Cache>()
   for (const cache of caches) {
+    const family = familyOf(cache.key)
+    if (!family) continue
     if (cache.ref !== MAIN) {
       if (now - Date.parse(cache.last_accessed_at) > OTHER_REF_IDLE_MS) stale.add(cache.id)
       continue
     }
-    const family = familyOf(cache.key)
-    if (!family) continue
     const best = newest.get(family)
     if (!best || Date.parse(cache.created_at) > Date.parse(best.created_at))
       newest.set(family, cache)
@@ -94,17 +94,17 @@ const mib = (bytes: number) => `${Math.round(bytes / 1024 ** 2)}MiB`
 
 async function main() {
   const plan = prunePlan(await listCaches(), Date.now())
+  let kept = plan.kept
   for (const cache of plan.delete) {
     const response = await api(`/actions/caches/${cache.id}`, 'DELETE')
-    const outcome =
-      response.ok || response.status === 404
-        ? 'deleted'
-        : `E_CACHE_DELETE status=${response.status}`
+    const removed = response.ok || response.status === 404
+    if (!removed) kept += cache.size_in_bytes
+    const outcome = removed ? 'deleted' : `E_CACHE_DELETE status=${response.status}`
     console.log(`${outcome} id=${cache.id} ${mib(cache.size_in_bytes)} ${cache.ref} ${cache.key}`)
   }
-  console.log(`kept=${mib(plan.kept)} budget=${mib(BUDGET_BYTES)}`)
-  if (plan.overBudget)
-    console.log(`::warning::E_CACHE_BUDGET kept=${mib(plan.kept)} budget=${mib(BUDGET_BYTES)}`)
+  console.log(`kept=${mib(kept)} budget=${mib(BUDGET_BYTES)}`)
+  if (kept > BUDGET_BYTES)
+    console.log(`::warning::E_CACHE_BUDGET kept=${mib(kept)} budget=${mib(BUDGET_BYTES)}`)
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

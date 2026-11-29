@@ -77,7 +77,14 @@ it("deletes another ref's caches once unused for two days, never main's newest",
     'refs/pull/1131/merge',
   )
   const lone = cache('ci-durations-1', '2026-10-01T00:00Z', '2026-10-01T00:00Z')
-  const plan = prunePlan([idle, active, lone], now)
+  const unknown = cache(
+    'cargo-deny-0.20.2-Linux-X64',
+    '2026-11-01T00:00Z',
+    '2026-11-01T00:00Z',
+    1,
+    'refs/pull/1120/merge',
+  )
+  const plan = prunePlan([idle, active, lone, unknown], now)
   expect(plan.delete.map((c) => c.id)).toEqual([idle.id])
 })
 
@@ -98,6 +105,9 @@ it("prunes only after main's full run, with the one permission it needs", () => 
   const job = ci.jobs['cache-prune']
   expect(job.if).toContain("github.ref == 'refs/heads/main'")
   expect(job.if).toContain("github.event_name == 'push'")
-  expect(job.needs).toEqual(expect.arrayContaining(['policy', 'web', 'rust', 'unit-timings']))
+  expect(job.if).toContain("needs.changes.outputs.docs_only != 'true'")
+  expect(job.needs).toEqual(
+    expect.arrayContaining(['changes', 'policy', 'web', 'rust', 'unit-timings']),
+  )
   expect(job.permissions).toEqual({ actions: 'write' })
 })
