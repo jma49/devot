@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 
 // Importing all of Lucide, or the notebook glyphs statically, would put them in the startup bundle.
 const root = 'src/renderer/src'
