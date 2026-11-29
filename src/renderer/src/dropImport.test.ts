@@ -73,6 +73,15 @@ describe('dropped imports', () => {
     await expect(job.source.read('a.md')).rejects.toThrow('E_IMPORT_FILE_NOT_FOUND')
   })
 
+  it('reports a dropped SVG that is not UTF-8 as an unreadable SVG, storing nothing', async () => {
+    const put = vi.fn<() => Promise<void>>()
+    const svg = new File([new Uint8Array([0x3c, 0x73, 0xff, 0xfe])], 'fig.svg')
+    await expect(
+      droppedImport([svg], put).source.attach('fig.svg', { id: 'x', noteId: 'y' }),
+    ).rejects.toThrow('E_IMAGE_SVG_UNREADABLE')
+    expect(put).not.toHaveBeenCalled()
+  })
+
   it('propagates read errors and bounds the scan', async () => {
     const unreadable = file('unreadable.md')
     unreadable.arrayBuffer = () => Promise.reject(new Error('E_IMPORT_UNREADABLE'))

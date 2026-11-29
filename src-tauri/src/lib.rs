@@ -252,6 +252,7 @@ pub fn run() {
             backups::backup_restore_ready,
             import::import_read,
             import::import_attach,
+            import::import_read_svg,
             import::import_finish,
             import::import_pick,
             export::export_begin,

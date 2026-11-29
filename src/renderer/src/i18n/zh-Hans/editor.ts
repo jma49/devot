@@ -111,6 +111,7 @@ export const messages: Record<keyof typeof en, string> = {
   'images.reason.size': '图片不能为空，最大 {size} MB。',
   'images.reason.type': '图片须为 PNG、JPEG、GIF、WebP、AVIF 或 HEIC 格式。',
   'images.reason.name': '图片的文件名无法使用。',
+  'images.reason.svg': '无法读取或绘制 SVG 图片。',
   'images.reason.other': '存储失败。',
   'images.copyFailed': '无法拷贝图片。',
   'images.saveFailed': '无法存储图片。',
