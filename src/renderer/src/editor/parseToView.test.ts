@@ -7,11 +7,19 @@ import { expectWithinBudget } from '../../../../tests/support/budget'
 import { noteMarkdown } from './markdown'
 import { parseToView } from './parseToView'
 
+// How far each slice that found the parse short of its target finished it.
+const finished = vi.hoisted((): number[] => [])
+
 vi.mock('@codemirror/language', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@codemirror/language')>()
   return {
     ...actual,
-    ensureSyntaxTree: vi.fn<typeof actual.ensureSyntaxTree>(actual.ensureSyntaxTree),
+    ensureSyntaxTree: vi.fn<typeof actual.ensureSyntaxTree>((state, upto, timeout) => {
+      const short = !actual.syntaxTreeAvailable(state, upto)
+      const tree = actual.ensureSyntaxTree(state, upto, timeout)
+      if (short && tree) finished.push(tree.length)
+      return tree
+    }),
   }
 })
 
@@ -27,6 +35,7 @@ afterEach(() => {
   views.splice(0).forEach((view) => view.destroy())
   vi.useRealTimers()
   slices.mockClear()
+  finished.splice(0)
 })
 
 function opened(doc: string): EditorView {
@@ -54,11 +63,8 @@ const BEFORE_CODEMIRROR_MS = 400
 
 const parsedTo = (view: EditorView) => syntaxTree(view.state).length
 
-/** Whether one of the plugin's slices finished the parse as far as `to`. */
-const sliceReached = (to: number) =>
-  slices.mock.results.some(
-    (result) => result.type === 'return' && (result.value?.length ?? 0) >= to,
-  )
+/** Whether one of the plugin's slices did the parsing that got it as far as `to`. */
+const sliceReached = (to: number) => finished.some((length) => length >= to)
 
 describe('parsing toward where the view jumped', () => {
   it('styles a part the parser had not reached, then works as far ahead as the parser does, and no further', async (context) => {
