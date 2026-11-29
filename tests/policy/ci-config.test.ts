@@ -659,11 +659,7 @@ it('a pull request without web changes still gets the type check, lint and the V
   expect(job('unit-plan')).not.toMatch(/^ {4}if:/m)
   expect(job('unit-tests')).toMatch(/^ {4}if: needs\.unit-plan\.outputs\.unit != 'false'$/m)
   expect(job('lint')).not.toMatch(/^ {4}if:/m)
-  expect(commands(job('lint'))).toEqual([
-    'pnpm install --frozen-lockfile',
-    'pnpm format:check',
-    'pnpm lint',
-  ])
+  expect(commands(job('lint'))).toEqual(['pnpm format:check', 'pnpm lint'])
   expect(job('typecheck')).toMatch(/^ {4}if: needs\.changes\.outputs\.docs_only != 'true'$/m)
   expect(commands(job('typecheck'))).toContain('pnpm typecheck')
   expect(commands(job('unit-tests'))).toContain('pnpm test')
@@ -717,7 +713,20 @@ it('documentation-only pull requests still run the format check and the tests th
   for (const path of ['tests/policy', 'tests/tokens']) expect(policyRun).toContain(path)
 })
 
-it('uses the setup caches only where the job installs those dependencies', () => {
+const setupAction = '.github/actions/setup-node-pnpm/action.yml'
+
+it('installs Node, pnpm and the locked packages in one composite action, never inline again', () => {
+  const action = parse(read(setupAction)) as {
+    runs: { using: string; steps: { uses?: string; run?: string; shell?: string; with?: object }[] }
+  }
+  expect(action.runs.using).toBe('composite')
+  expect(action.runs.steps.map((step) => step.uses?.replace(/@.*/, '') ?? step.run)).toEqual([
+    'pnpm/action-setup',
+    'actions/setup-node',
+    'pnpm install --frozen-lockfile',
+  ])
+  expect(action.runs.steps[1]!.with).toEqual({ 'node-version': 24, cache: 'pnpm' })
+  expect(action.runs.steps[2]!.shell).toBe('bash')
   for (const name of [
     'lint',
     'typecheck',
@@ -726,8 +735,21 @@ it('uses the setup caches only where the job installs those dependencies', () =>
     'unit-tests',
     'ui-build',
     'ui',
-    'rust-check',
   ]) {
+    const body = job(name)
+    expect(body).toContain('uses: ./.github/actions/setup-node-pnpm\n')
+    expect(body).not.toMatch(/pnpm\/action-setup@|actions\/setup-node@|run: pnpm install/)
+  }
+  for (const file of ['release.yml', 'app-store.yml']) {
+    const text = read(`.github/workflows/${file}`)
+    expect(text).toContain('uses: ./.github/actions/setup-node-pnpm\n')
+    expect(text).not.toMatch(/pnpm\/action-setup@|run: pnpm install/)
+  }
+})
+
+it('uses the setup caches only where the job installs those dependencies', () => {
+  expect(read(setupAction)).toMatch(/actions\/setup-node@[^\n]*\n(?: {6,}.*\n)*? {8}cache: pnpm/)
+  for (const name of ['rust-check', 'iphone-build', 'mac-tests']) {
     expect(job(name)).toMatch(/actions\/setup-node@[^\n]*\n(?: {8,}.*\n)*? {10}cache: pnpm/)
   }
   const rust = job('rust-check')
@@ -856,10 +878,7 @@ it("builds the UI tests' bundle once per run and every UI shard tests that build
   const builder = build.jobs['ui-build']!
   const shards = build.jobs['ui']!
   expect(builder.if).toBe(shards.if)
-  expect(builder.steps.map((s) => s.run).filter(Boolean)).toEqual([
-    'pnpm install --frozen-lockfile',
-    'pnpm test:ui:build',
-  ])
+  expect(builder.steps.map((s) => s.run).filter(Boolean)).toEqual(['pnpm test:ui:build'])
   const upload = builder.steps.find((s) => s.uses?.startsWith('actions/upload-artifact@'))
   expect(upload?.with).toMatchObject({ name: 'ui-test-dist', path: 'dist-test/' })
   expect(shards.needs).toEqual(['changes', 'ui-build'])

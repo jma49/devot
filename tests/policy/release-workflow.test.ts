@@ -11,6 +11,11 @@ const workflows = readdirSync('.github/workflows')
     name,
     text: readFileSync(join('.github/workflows', name), 'utf8'),
   }))
+const localActions = readdirSync('.github/actions').map((name) => ({
+  name: `actions/${name}`,
+  text: readFileSync(join('.github/actions', name, 'action.yml'), 'utf8'),
+}))
+const pinnable = [...workflows, ...localActions]
 
 function job(name: string): string {
   const match = new RegExp(`^ {2}${name}:\\n((?: {4,}.*\\n|\\n)*)`, 'm').exec(workflow)
@@ -302,11 +307,16 @@ describe('the workflows', () => {
   })
 
   it('pin every action to a commit, with the version it is', () => {
-    const all = workflows.flatMap(({ text }) => [...text.matchAll(/^\s*(?:-\s+)?uses:/gm)])
+    const all = pinnable.flatMap(({ text }) => [...text.matchAll(/^\s*(?:-\s+)?uses:/gm)])
     expect(all.length).toBeGreaterThan(10)
-    for (const { name, text } of workflows) {
+    for (const { name, text } of pinnable) {
       const uses = [...text.matchAll(/^\s*(?:-\s+)?uses:\s*(.*)$/gm)].map((m) => m[1]!)
-      const loose = uses.filter((u) => !/^[\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+(\.\d+)*$/.test(u))
+      const loose = uses.filter(
+        (u) =>
+          !/^(?:\.\/\.github\/actions\/[\w-]+|[\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+(\.\d+)*)$/.test(
+            u,
+          ),
+      )
       expect({ name, loose }).toEqual({ name, loose: [] })
     }
   })
@@ -317,7 +327,7 @@ describe('the workflows', () => {
     ['actions/download-artifact', [7, 0, 0]],
     ['pnpm/action-setup', [4, 4, 0]],
   ] as const)('pin %s to a release that runs on Node 24', (action, first) => {
-    const versions = workflows.flatMap(({ text }) =>
+    const versions = pinnable.flatMap(({ text }) =>
       [...text.matchAll(new RegExp(`uses: ${action}@[0-9a-f]{40} # v([\\d.]+)`, 'g'))].map((m) =>
         (m[1] ?? '').split('.').map(Number),
       ),
