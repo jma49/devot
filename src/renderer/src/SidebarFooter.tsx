@@ -5,6 +5,7 @@ import { format, t } from './i18n'
 import { Chevron } from './Chevron'
 import { clockTime, useLastWrite } from './lastWrite'
 import { useMirrorStatus } from './mirror'
+import { useOutsidePress } from './outsidePress'
 
 const StatusPanel = lazy(() => import('./SidebarFooterPanel'))
 
@@ -38,22 +39,15 @@ export function SidebarFooter() {
   const panelId = useId()
   const root = useRef<HTMLDivElement>(null)
 
-  // Escape or a press outside closes the panel.
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false)
     }
-    const onDown = (e: MouseEvent) => {
-      if (e.target instanceof Node && !root.current?.contains(e.target)) setOpen(false)
-    }
     window.addEventListener('keydown', onKey)
-    window.addEventListener('mousedown', onDown)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      window.removeEventListener('mousedown', onDown)
-    }
+    return () => window.removeEventListener('keydown', onKey)
   }, [open])
+  useOutsidePress(root, () => setOpen(false), { enabled: open })
 
   return (
     <div ref={root} className="sidebar-footer">

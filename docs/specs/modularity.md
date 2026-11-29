@@ -21,6 +21,7 @@ Historical helpers, duplicate validators and one-off wrappers are migrated to th
 - Plain JSON object guards: `src/core/isRecord.ts`.
 - Binary base64 encoding and decoding: `src/core/base64.ts` (`toBase64`, `fromBase64`).
 - Web Storage access in the UI: `src/renderer/src/localStore.ts` (`localStore`, `sessionStore`).
+- Dismissing a popover or menu on a mouse press outside it: `useOutsidePress` in `src/renderer/src/outsidePress.ts`.
 - Window notice bars: `Notice` and `Notices` in `src/renderer/src/Notices.tsx`.
 - Rust state pushed to windows: `followRustState` in `src/renderer/src/rustState.ts` and `createSyncedStore` in `src/renderer/src/syncedStore.ts`.
 - Atomic file writes and JSON settings files with damaged-copy recovery: `src-tauri/src/atomic_file.rs` and `src-tauri/src/settings_file.rs` (`SettingsFile`).

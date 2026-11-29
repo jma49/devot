@@ -12,6 +12,7 @@ import { closingRef } from './closing'
 import { dropdownNotchX, placeDropdown } from './dropdownPlacement'
 import { Icon } from './icons/Icon'
 import { isImeKey } from './ime'
+import { useOutsidePress } from './outsidePress'
 
 export interface PickerOption {
   id: string
@@ -47,15 +48,7 @@ export function fieldStep(key: string, from: number, count: number): number | un
 
 export function usePickerOpen(box: RefObject<HTMLElement | null>) {
   const [open, setOpen] = useState(false)
-  useEffect(() => {
-    if (!open) return
-    const away = (e: MouseEvent) => {
-      if (e.target instanceof Node && box.current?.contains(e.target)) return
-      setOpen(false)
-    }
-    document.addEventListener('mousedown', away)
-    return () => document.removeEventListener('mousedown', away)
-  }, [open, box])
+  useOutsidePress(box, () => setOpen(false), { enabled: open })
   return [open, setOpen] as const
 }
 
