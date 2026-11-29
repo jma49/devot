@@ -31,7 +31,7 @@
 //     calls one its privacy manifest gives no reason for) and checks the manifest gives each a reason.
 //
 // Errors are GitHub annotations with a code and end the run with status 1.
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -136,6 +136,15 @@ const MARKERS = {
 }
 
 /** What is wrong with the markers the crates of a build read, from their dep-info files. */
+function depInfoFiles(folder: string): string[] {
+  if (!existsSync(folder)) return []
+  return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(folder, entry.name)
+    if (entry.isDirectory()) return entry.name === 'incremental' ? [] : depInfoFiles(path)
+    return entry.name.endsWith('.d') ? [path] : []
+  })
+}
+
 export function markerProblems(depInfos: string[]): string[] {
   const problems: string[] = []
   for (const [name, wanted] of Object.entries(MARKERS)) {
@@ -259,38 +268,44 @@ function main(args: string[]) {
     return
   }
   if ((command === 'marker-check' || command === 'marker-check-target') && rest.length === 1) {
-    let deps = rest[0]!
+    let infos: string[]
     if (command === 'marker-check-target') {
+      const target = rest[0]!
       const candidates: string[] = []
       const visit = (folder: string) => {
         for (const entry of readdirSync(folder, { withFileTypes: true })) {
-          if (!entry.isDirectory() || entry.name === 'build' || entry.name === 'incremental')
+          if (!entry.isDirectory() || ['build', 'deps', 'incremental'].includes(entry.name))
             continue
           const path = join(folder, entry.name)
-          if (path.endsWith('/aarch64-apple-ios/release/deps')) candidates.push(path)
-          else if (entry.name !== 'deps') visit(path)
+          if (path.endsWith('/aarch64-apple-ios/release')) candidates.push(path)
+          else visit(path)
         }
       }
-      visit(deps)
+      visit(target)
       candidates.sort()
-      console.log(`iPhone release build folders under ${deps}:`)
+      console.log(`iPhone release build folders under ${target}:`)
       console.log(candidates.length ? candidates.join('\n') : '(none)')
-      const direct = join(deps, 'aarch64-apple-ios/release/deps')
-      const selected = candidates.includes(direct)
+      const direct = join(target, 'aarch64-apple-ios/release')
+      const release = candidates.includes(direct)
         ? direct
         : candidates.length === 1
           ? candidates[0]
           : undefined
-      if (!selected)
+      if (!release)
         throw new Error(
           '::error::E_APP_STORE_MARKER: the build left no unambiguous iPhone release build folder.',
         )
-      deps = selected
-      console.log(`Checking Rust build markers in ${deps}`)
+      // Cargo kept rustc's dep-info in release/deps, and keeps it in one folder per unit under
+      // release/build in its newer build-dir layout.
+      const files = ['deps', 'build'].flatMap((folder) => depInfoFiles(join(release, folder)))
+      console.log(`Checking Rust build markers in ${files.length} dep-info files under ${release}`)
+      infos = files.map((file) => readFileSync(file, 'utf8'))
+    } else {
+      const deps = rest[0]!
+      infos = readdirSync(deps)
+        .filter((file) => file.endsWith('.d'))
+        .map((file) => readFileSync(join(deps, file), 'utf8'))
     }
-    const infos = readdirSync(deps)
-      .filter((file) => file.endsWith('.d'))
-      .map((file) => readFileSync(join(deps, file), 'utf8'))
     const problems = markerProblems(infos)
     if (problems.length > 0) throw new Error(problems.map((p) => `::error::${p}`).join('\n'))
     console.log('The Rust build read DEVOT_RELEASE_BUILD=1 and DEVOT_DISTRIBUTION=app-store.')
