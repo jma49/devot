@@ -49,6 +49,7 @@ Historical helpers, duplicate validators and one-off wrappers are migrated to th
 - Civil dates in Rust: `src-tauri/src/time.rs` (`days_from_civil`, `civil_from_days`).
 - Constant-time equality in Rust: the `subtle` crate's `ConstantTimeEq`.
 - Rust guards for these: `tests/policy/rust-primitives.test.ts`.
+- Waits and shared setup in tests: a fixed wait through `src/core/sleep.ts`, synced devices settled through `tests/support/sync-settle.ts`, and the Swift and Rust FFI signatures read through `tests/support/ffi-bridge.ts` (`tests/policy/canonical-primitives.test.ts`).
 - GitHub REST calls from workflow scripts: `scripts/ci/github.ts` (`github`, `githubFetch`, `repoPath`, `runJobs`).
 
 Keep a separate implementation only when an explicit runtime or deployment boundary requires it, and enforce that boundary with a test.
