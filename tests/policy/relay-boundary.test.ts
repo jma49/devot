@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 
 // The relay (relay/) deploys on its own: the app never imports it, and it takes from the app
 // only the wire format, which the Node host runs through Node's type stripping.

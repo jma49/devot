@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 import { inlineUiStrings } from '../support/inline-strings'
 
 // UI text comes from the i18n catalog by key (CLAUDE.md), never written into a component.

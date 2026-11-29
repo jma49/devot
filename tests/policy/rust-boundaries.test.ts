@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 
 const withoutInlineTests = (code: string) => code.split(/#\[cfg\(test\)\]\s*mod tests\b/)[0]!
 

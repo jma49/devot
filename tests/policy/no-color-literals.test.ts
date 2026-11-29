@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 import { hasColorLiteral, isColorChecked, isColorExempt } from '../support/policy-patterns'
 
 // UI colours come only from generated tokens; CodeMirror themes live in .ts files, so TypeScript is scanned too.

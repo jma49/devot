@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import {
   chmodSync,
   copyFileSync,
@@ -12,6 +12,7 @@ import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { verdict, waitFor } from '../../scripts/ci/wait-for-artifact'
 import { hasStarted } from '../../scripts/ci/wait-for-job-start'
+import { gitIn } from '../../scripts/git-files'
 import { tempDir } from '../support/temp-dirs'
 
 it('counts a job as started once it holds a runner, and only then', () => {
@@ -155,7 +156,7 @@ it("only CI's simulator build turns the shim on, with a file no checkout has", (
     })
   }
   expect(readFileSync('.gitignore', 'utf8')).toContain('\nscripts/shims/ci-simulator-build\n')
-  const tracked = execFileSync('git', ['ls-files', '-s', 'scripts/shims'], { encoding: 'utf8' })
+  const tracked = gitIn('.', 'ls-files', '-s', 'scripts/shims')
   expect(tracked).toMatch(/^100755 \S+ 0\tscripts\/shims\/xcodebuild$/m)
   expect(tracked).not.toContain('ci-simulator-build')
 })

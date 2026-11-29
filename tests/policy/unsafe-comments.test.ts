@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 import { undocumentedUnsafe } from '../support/policy-patterns'
 
 // clippy::undocumented_unsafe_blocks only runs where the macOS and iOS code compiles; this

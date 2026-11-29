@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join, normalize } from 'node:path'
 import { expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { gitIn, listFiles } from '../support/git-files'
+import { gitIn, listFiles } from '../../scripts/git-files'
 import { tempDir } from '../support/temp-dirs'
 
 // The documented gate must be the real one: `pnpm check` runs what CI runs.

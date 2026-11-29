@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { flatten, resolve, type TokenTree } from '../../scripts/tokens/compile'
 import { icnsArgb, icnsEntries } from '../support/icns'
 import { alphaAt, decodePng, pngSize, type Png } from '../support/png'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 
 // The app icon from its design sources (design/app-icon/) to what the bundles ship
 // (src-tauri/icons/ and the Xcode project's asset catalog). scripts/app-icon/build.sh makes the images.

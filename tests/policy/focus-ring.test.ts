@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { cssRules } from '../support/css-rules'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 
 // One `size.focus-ring` ring in `color.focus.ring` on every custom control, just inside when the control clips children;
 // the theme card's ring sits beside its selection ring. Native form controls keep the system ring.

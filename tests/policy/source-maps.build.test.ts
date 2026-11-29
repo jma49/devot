@@ -14,6 +14,7 @@ import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
+  appVersion,
   dsymPaths,
   releaseName,
   removeSourceMaps,
@@ -77,10 +78,7 @@ describe('upload settings', () => {
   })
 
   it('name the release as the app does', () => {
-    // Cargo.toml's version, as Rust reports it (tests/policy/release.test.ts).
-    const cargo = readFileSync(join(root, 'src-tauri/Cargo.toml'), 'utf8')
-    const version = /\[package\][^[]*?\nversion = "([^"]+)"/.exec(cargo)?.[1]
-    expect(releaseName(root)).toBe(`devot@${version}`)
+    expect(releaseName(root)).toBe(`devot@${appVersion(root)}`)
   })
 })
 

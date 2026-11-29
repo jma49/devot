@@ -1,8 +1,9 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
-import { gitIn, listFiles } from './git-files'
-import { tempDir } from './temp-dirs'
+import { trackedSources } from '../../scripts/ci/vitest-plan'
+import { gitIn, listFiles } from '../../scripts/git-files'
+import { tempDir } from '../support/temp-dirs'
 
 const saved = { GIT_DIR: process.env['GIT_DIR'], GIT_INDEX_FILE: process.env['GIT_INDEX_FILE'] }
 
@@ -34,4 +35,26 @@ it('works on the scratch repository even when a git hook points git elsewhere', 
   expect(gitIn(repo, 'log', '--format=%s').trim()).toBe('scratch')
   expect(readFileSync(join(decoy, '.git/config'), 'utf8')).toBe(decoyConfig)
   expect(gitIn(decoy, 'rev-list', '--all')).toBe('')
+})
+
+it('lists the scripts own sources even when a git hook points git elsewhere', () => {
+  const repo = tempDir('devot-git-sources-')
+  gitIn(repo, 'init', '-q')
+  writeFileSync(join(repo, 'a.ts'), '')
+  writeFileSync(join(repo, 'b.md'), '')
+  process.env['GIT_DIR'] = join(repo, 'bogus.git')
+  process.env['GIT_INDEX_FILE'] = join(repo, 'bogus-index')
+
+  expect(trackedSources(repo)).toEqual(['a.ts'])
+})
+
+it('leaves out a tracked file deleted from the work tree but not yet from the index', () => {
+  const repo = tempDir('devot-git-deleted-')
+  gitIn(repo, 'init', '-q')
+  writeFileSync(join(repo, 'kept.ts'), '')
+  writeFileSync(join(repo, 'gone.ts'), '')
+  gitIn(repo, 'add', '.')
+  rmSync(join(repo, 'gone.ts'))
+
+  expect(listFiles(repo)).toEqual(['kept.ts'])
 })

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 import { cssRules } from '../support/css-rules'
 
 // One glass material (design/README.md, Glass interface): every surface that floats over the

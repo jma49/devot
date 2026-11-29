@@ -8,7 +8,7 @@ import {
   MERMAID_FRAME_ENTRY,
   MERMAID_FRAME_SCRIPT,
 } from '../../scripts/vite/mermaid-frame-entry.ts'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 import { tempDir } from '../support/temp-dirs'
 
 function repo(files: Record<string, string>): string {

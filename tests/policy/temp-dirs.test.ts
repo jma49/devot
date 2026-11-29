@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 import { TEMP_FOLDER_REFERENCE } from '../support/policy-patterns'
 
 // Tests make temp folders only through tempDir (tests/support/temp-dirs.ts), which removes them

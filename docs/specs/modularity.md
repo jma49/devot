@@ -107,4 +107,4 @@ Architectural rules that rely on memory erode under parallel development; turn e
 
 - Type system coverage: every tracked `.ts` and `.tsx` file belongs to a `tsconfig` checked by `pnpm typecheck` (`tests/policy/architecture-gates.test.ts`).
 - Static lint and token checks: `.oxlintrc.json`, `scripts/tokens/swift-literals.ts`, `cargo clippy --all-targets -- -D warnings` and `cargo deny check`.
-- Structural policy suite (`pnpm test:policy`): fast repository-wide invariants under `tests/policy/` that run on every pull request, including documentation-only changes, using `listFiles` (`tests/support/git-files.ts`) so git hook environments never leak into checks.
+- Structural policy suite (`pnpm test:policy`): fast repository-wide invariants under `tests/policy/` that run on every pull request, including documentation-only changes, using `listFiles` (`scripts/git-files.ts`) so git hook environments never leak into checks.

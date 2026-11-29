@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { parseRustExterns, parseSwiftExports } from '../support/ffi-bridge'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 
 // The native screens' bridge (docs/specs/iphone-screens.md, Bridge) is linked only into the iPhone
 // app, which CI builds on macOS alone; these checks keep its sides in step on any machine first.

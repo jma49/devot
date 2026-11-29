@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 
 // Fill with `format` (core `fillPlaceholders`), never `String.replace`: its replacement string reads
 // `$$`, `$&`, `$'` and `` $` `` as patterns, which would garble a title holding them.

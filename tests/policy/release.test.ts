@@ -4,19 +4,8 @@ import { appVersion, releaseName } from '../../scripts/sentry/upload'
 
 const read = (path: string) => readFileSync(path, 'utf8')
 
-function cargoVersion(): string | undefined {
-  const lines = read('src-tauri/Cargo.toml').split('\n')
-  const start = lines.indexOf('[package]')
-  for (const line of lines.slice(start + 1)) {
-    if (line.startsWith('[')) return undefined
-    const version = /^version\s*=\s*"([^"]+)"/.exec(line)?.[1]
-    if (version) return version
-  }
-  return undefined
-}
-
 it("names the release from one version, Cargo.toml's", () => {
-  const version = cargoVersion()
+  const version = appVersion('.')
   expect(version).toMatch(/^\d+\.\d+\.\d+/)
   expect(read('src-tauri/src/crash.rs')).toContain(
     'const RELEASE: &str = concat!("devot@", env!("CARGO_PKG_VERSION"));',

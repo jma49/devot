@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 
 // The licence Worker (licence/) deploys on its own: the app never imports it, and it imports
 // nothing but its own modules, so the bundle is what docs/licensing.md describes.

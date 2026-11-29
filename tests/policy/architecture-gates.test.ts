@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
 import { expect, it } from 'vitest'
 import { NOTE_STATUSES, TAG_COLORS } from '../../src/core/storage'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 import { runtimeModuleSpecifiers } from '../support/ts-imports'
 
 const TSCONFIGS = [

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 
 // Every UI command goes through ipc.ts, which turns a rejection (Rust sends its error code as a string)
 // into an Error whose message is that code, so handlers, the log and crash reports get the code.

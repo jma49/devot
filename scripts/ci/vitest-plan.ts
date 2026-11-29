@@ -1,7 +1,7 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { listFiles } from '../git-files.ts'
 import { readDurations } from './durations.ts'
 
 export interface VitestShard {
@@ -111,12 +111,10 @@ export async function planVitest(input: PlanInput): Promise<VitestPlan> {
   }
 }
 
-function trackedSources(): string[] {
-  return execFileSync('git', ['ls-files', '-z', '--', '*.ts', '*.tsx', '*.js', '*.mjs'], {
-    encoding: 'utf8',
-  })
-    .split('\0')
-    .filter((file) => file && !file.startsWith('node_modules/'))
+export function trackedSources(root: string): string[] {
+  return listFiles(root, '*.ts', '*.tsx', '*.js', '*.mjs').filter(
+    (file) => !file.startsWith('node_modules/'),
+  )
 }
 
 // Files that read only what their callers make at run time (a test's database, the relay's data
@@ -126,7 +124,7 @@ export const RUNTIME_READERS = ['tests/support/sqlite-adapter.ts', 'relay/src/no
 // The files outside src/ whose code reads or runs other files: the app's own code reads none of the
 // repository, and the renderer's file calls go to Tauri.
 function readers(root: string): string[] {
-  return trackedSources().filter(
+  return trackedSources(root).filter(
     (file) =>
       !file.startsWith('src/') &&
       !RUNTIME_READERS.includes(file) &&

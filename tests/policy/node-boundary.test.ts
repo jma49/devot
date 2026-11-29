@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { builtinModules } from 'node:module'
 import { expect, it } from 'vitest'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 
 // The core runs in the UI worker and on iOS, and the UI in a webview: neither has Node's modules,
 // whether imported as `node:fs` or as plain `fs`.
