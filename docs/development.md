@@ -177,7 +177,7 @@ Stack only changes that depend on each other: the same tokens, the same styleshe
 
 ## README clips
 
-The animated WebP files in `docs/images/` are the website's recordings of the real app. The website repo's media pipeline ([devot-notes/devot-site](https://github.com/devot-notes/devot-site)) records them and keeps the original 2x frames (`<slot>/<light|dark>/00000.png`, 30 fps). `scripts/readme-clips.sh` converts those frames to looping, lossy WebP at 15 frames per second (needs `img2webp`, `ffprobe` and an `ffmpeg` that reads animated WebP):
+The animated WebP files in `docs/images/` are the website's recordings of the real app. The website repo's media pipeline ([jma49/devot-site](https://github.com/jma49/devot-site)) records them and keeps the original 2x frames (`<slot>/<light|dark>/00000.png`, 30 fps). `scripts/readme-clips.sh` converts those frames to looping, lossy WebP at 15 frames per second (needs `img2webp`, `ffprobe` and an `ffmpeg` that reads animated WebP):
 
 ```sh
 scripts/readme-clips.sh /path/to/devot-site/.cache/media/frames
