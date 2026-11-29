@@ -2,13 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { errorCode } from '../../core/errors'
 import { backupNow, listBackups, type BackupInfo } from './backups'
 import { ConfirmDialog } from './ConfirmDialog'
-import { fileSize } from './format'
+import { fileSize, fullDate } from './format'
 import { currentLocale, format, t, type MessageKey } from './i18n'
 import { failureText, logFailure } from './failure'
 import { useModalDialog } from './modalDialog'
-
-const backupDate = (ms: number, locale: string) =>
-  new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(ms)
 
 interface Failure {
   message: MessageKey
@@ -95,7 +92,7 @@ export function BackupsDialog(props: {
       ) : (
         <ul className="backup-list" aria-labelledby="backups-title">
           {backups.map((b) => {
-            const date = backupDate(b.createdAt, locale)
+            const date = fullDate(b.createdAt, locale)
             return (
               <li key={b.id} className="backup-row">
                 <span className="backup-date">{date}</span>
@@ -149,7 +146,7 @@ export function BackupsDialog(props: {
       {confirm ? (
         <ConfirmDialog
           message={format(t('backups.confirmRestore'), {
-            date: backupDate(confirm.createdAt, locale),
+            date: fullDate(confirm.createdAt, locale),
           })}
           detail={t('backups.confirmRestoreDetail')}
           confirm={t('backups.confirm')}

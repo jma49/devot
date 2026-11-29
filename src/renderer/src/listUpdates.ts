@@ -2,6 +2,7 @@
 // Each keeps the objects of the notes that did not change (their rows then
 // do not render again) and returns the same list when nothing changed.
 import type { BookRecord, NoteSummary } from '../../core'
+import { sameItems } from '../../core/arrays'
 import { TEMPLATES_BOOK_ID } from '../../core/books'
 import { filterNotes, type NoteFilter } from '../../core/tags'
 import type { Selection } from './Sidebar'
@@ -25,9 +26,6 @@ export function withWrites<T extends NoteSummary>(
   return changed ? next : list
 }
 
-const sameIds = (a: readonly string[], b: readonly string[]) =>
-  a.length === b.length && a.every((id, i) => id === b[i])
-
 function sameNote(a: NoteSummary, b: NoteSummary): boolean {
   return (
     a.id === b.id &&
@@ -39,7 +37,7 @@ function sameNote(a: NoteSummary, b: NoteSummary): boolean {
     a.status === b.status &&
     a.pinned === b.pinned &&
     a.excerpt === b.excerpt &&
-    sameIds(a.tagIds, b.tagIds)
+    sameItems(a.tagIds, b.tagIds)
   )
 }
 
@@ -66,7 +64,7 @@ export const countsAlike = (a: NoteSummary, b: NoteSummary) =>
   a.bookId === b.bookId &&
   a.status === b.status &&
   a.pinned === b.pinned &&
-  sameIds(a.tagIds, b.tagIds)
+  sameItems(a.tagIds, b.tagIds)
 
 /**
  * `sorted` with each changed note in the place `compare` gives it, or in the

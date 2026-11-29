@@ -12,7 +12,7 @@ import {
   type FindResult,
   type FindText,
 } from './find'
-import { escapeRegExp } from './search'
+import { escapeRegExp } from './escapeRegExp'
 
 const plain = (query: string, caseSensitive = false): FindOptions => ({
   query,

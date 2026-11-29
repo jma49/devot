@@ -2,6 +2,8 @@
 //
 // Encoding: `<16-digit wall ms>-<4 hex counter>-<node>`. The fixed-width prefix makes plain string comparison match HLC order.
 
+import { toHex } from './hex'
+
 export interface Hlc {
   wall: number
   counter: number
@@ -32,13 +34,9 @@ export function isHlcText(text: unknown): text is string {
   return match !== null && Number(match[1]) <= MAX_WALL
 }
 
-export const compareHlc = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
-
 /** New at every start and never stored, so no two processes, whatever storage they share, stamp a write alike. */
 export function newNodeId(): string {
-  return Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) =>
-    byte.toString(16).padStart(2, '0'),
-  ).join('')
+  return toHex(crypto.getRandomValues(new Uint8Array(8)))
 }
 
 export interface Clock {

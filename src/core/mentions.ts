@@ -4,7 +4,8 @@
 // in Chinese, Japanese or Thai, which run words together, anywhere in the text.
 import { frontMatterEnd } from './extract'
 import { readFence, type Fence } from './fences'
-import { escapeRegExp, indexable } from './search'
+import { escapeRegExp } from './escapeRegExp'
+import { indexable } from './search'
 
 export interface Mention {
   from: number

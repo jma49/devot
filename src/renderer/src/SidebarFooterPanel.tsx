@@ -3,12 +3,10 @@ import { errorCode } from '../../core/errors'
 import { SHOW_BACKUPS, listBackups, type BackupStatus } from './backups'
 import { closingRef } from './closing'
 import { failureText, logFailure } from './failure'
+import { fullDate } from './format'
 import { currentLocale, format, t } from './i18n'
 import { Icon } from './icons/Icon'
 import { pausedMessage, useMirrorStatus } from './mirror'
-
-const dateTime = (ms: number) =>
-  new Intl.DateTimeFormat(currentLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(ms)
 
 const panelRef = closingRef('scale', 'footer-panel')
 
@@ -69,7 +67,9 @@ export default function StatusPanel(props: { id: string; onClose: () => void }) 
               : backups.kind === 'loading'
                 ? ''
                 : last
-                  ? format(t('sidebar.lastBackup'), { date: dateTime(last.createdAt) })
+                  ? format(t('sidebar.lastBackup'), {
+                      date: fullDate(last.createdAt, currentLocale()),
+                    })
                   : t('backups.empty')}
           </p>
           {backups.kind === 'ready' && backups.status.lastError !== null ? (

@@ -21,6 +21,12 @@ Historical helpers, duplicate validators and one-off wrappers are migrated to th
 - Plain JSON object guards: `src/core/isRecord.ts`.
 - Binary base64 encoding and decoding: `src/core/base64.ts` (`toBase64`, `fromBase64`).
 - Millisecond time units: `src/core/time.ts` (`MINUTE_MS`, `HOUR_MS`, `DAY_MS`, `WEEK_MS`).
+- Hex encoding of bytes: `src/core/hex.ts` (`toHex`).
+- Escaping text for a regular expression: `src/core/escapeRegExp.ts`.
+- Waiting a fixed time: `src/core/sleep.ts`.
+- Plain (never locale-aware) string order: `compareKeys` in `src/core/order.ts`; HLC stamps sort with it too.
+- Ordered list equality: `sameItems` in `src/core/arrays.ts`.
+- A date with a short time in the UI: `fullDate` in `src/renderer/src/format.ts`, which caches the formatter per locale and time zone.
 - Web Storage access in the UI: `src/renderer/src/localStore.ts` (`localStore`, `sessionStore`).
 - Dismissing a popover or menu on a mouse press outside it: `useOutsidePress` in `src/renderer/src/outsidePress.ts`.
 - Window notice bars: `Notice` and `Notices` in `src/renderer/src/Notices.tsx`.

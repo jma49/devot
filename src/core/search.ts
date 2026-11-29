@@ -32,6 +32,7 @@ import {
 import { wellFormed } from './text'
 import { MAX_TAG_NAME_CHARS, sameName } from './tagNames'
 import type { NoteFilter } from './tags'
+import { escapeRegExp } from './escapeRegExp'
 
 export const MAX_SEARCH_TERMS = 10
 /** Notebook and tag names resolve to IDs before storage, so they keep up to the longest name a notebook or tag can have. */
@@ -295,8 +296,6 @@ export function highlightTerms(
     positive.filter((c) => fields.includes(c.field)).map((c) => c.value)
   return { title: of(['any', 'title']), body: of(['any', 'body']) }
 }
-
-export const escapeRegExp = (text: string) => text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')
 
 /** Longest terms first; null for none. */
 export function searchPattern(terms: readonly string[]): RegExp | null {

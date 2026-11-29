@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { escapeRegExp } from '../../core/escapeRegExp'
 import { closingRef } from './closing'
 import { t } from './i18n'
 import { sizes } from './theme/tokens'
@@ -19,11 +20,10 @@ const LIMITS = {
  * wrote it ("New Note (⌘N)"); a title with no key is a name alone.
  */
 export function splitTip(title: string): { name: string; key: string | undefined } {
-  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const template = t('shortcut.titleWithKey')
-  const pattern = escape(template)
-    .replace(escape('{title}'), '(?<name>.+)')
-    .replace(escape('{key}'), '(?<key>.+?)')
+  const pattern = escapeRegExp(template)
+    .replace(escapeRegExp('{title}'), '(?<name>.+)')
+    .replace(escapeRegExp('{key}'), '(?<key>.+?)')
   const found = new RegExp(`^${pattern}$`, 's').exec(title)
   const name = found?.groups?.['name']
   const key = found?.groups?.['key']

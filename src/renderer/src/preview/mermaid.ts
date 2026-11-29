@@ -14,6 +14,7 @@ import { allowsSvgAttribute, allowsSvgElement, foreignObjectText } from '../../.
 import { format as fill, t } from '../i18n'
 import { dark, light, sizes, type ThemeColor } from '../theme/tokens'
 import { withoutRemoteCss } from '../../../core/diagramCss'
+import { escapeRegExp } from '../../../core/escapeRegExp'
 import { FRAME_IDLE_MS, frameLifetime } from './frameLifetime'
 import type { IslandContent, IslandContext, PreviewIsland } from './islands'
 import { keptAnswers } from './kept'
@@ -278,7 +279,7 @@ function withOwnIds(markup: string): string {
   const root = /^\s*(?:<\?[^>]*>\s*)?<svg\b[^>]*?\sid="([^"]+)"/.exec(markup)?.[1]
   if (root === undefined) return markup
   const own = `${root}_${++imports}`
-  const escaped = root.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const escaped = escapeRegExp(root)
   return markup.replace(new RegExp(`(["'#])${escaped}(?![A-Za-z0-9])`, 'g'), `$1${own}`)
 }
 

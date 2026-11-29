@@ -136,3 +136,73 @@ it('keeps a value with subscribers in createStore, not in a hand-made listener s
     .filter((file) => /new Set<\(\) => void>\(\)/.test(readFileSync(file, 'utf8')))
   expect(offenders).toEqual([])
 })
+
+const sourcesMatching = (pattern: RegExp, allowed: readonly string[], ...roots: string[]) =>
+  nonTestSources(...roots)
+    .filter((file) => !allowed.includes(file))
+    .filter((file) => pattern.test(readFileSync(file, 'utf8')))
+
+it('escapes regular expression text only through src/core/escapeRegExp.ts', () => {
+  expect(
+    sourcesMatching(
+      /\.replace\(\/\[[^\]\n]*\][^\n]*'\\\\\$&'\)/,
+      ['src/core/escapeRegExp.ts'],
+      'src',
+      'clipper',
+    ),
+  ).toEqual([])
+})
+
+it('hex-encodes bytes in src/ and clipper/ only through src/core/hex.ts', () => {
+  expect(
+    sourcesMatching(
+      /\.toString\(16\)\.padStart\(2, '0'\)/,
+      ['src/core/hex.ts', 'src/renderer/src/theme/contrast.ts'],
+      'src',
+      'clipper',
+    ),
+  ).toEqual([])
+})
+
+it('waits a while only through src/core/sleep.ts', () => {
+  expect(
+    sourcesMatching(
+      /new Promise(?:<void>)?\(\(?\w+\)? => setTimeout\(\w+, [^)]+\)\)/,
+      ['src/core/sleep.ts'],
+      'src',
+      'clipper',
+    ),
+  ).toEqual([])
+})
+
+it('formats a medium date with a short time only through fullDate in format.ts', () => {
+  expect(
+    sourcesMatching(
+      /dateStyle: 'medium',\s*timeStyle: 'short'/,
+      ['src/renderer/src/format.ts'],
+      'src',
+    ),
+  ).toEqual([])
+})
+
+it('orders plain strings through compareKeys in src/core/order.ts', () => {
+  expect(
+    sourcesMatching(
+      /\(\w+ < \w+ \? -1 : \w+ > \w+ \? 1 : 0\)/,
+      ['src/core/order.ts'],
+      'src',
+      'clipper',
+    ),
+  ).toEqual([])
+})
+
+it('compares lists item by item through sameItems in src/core/arrays.ts', () => {
+  expect(
+    sourcesMatching(
+      /\.length === \w+\.length && \w+\.every\(\(\w+, \w+\) => \w+ === \w+\[\w+\]\)/,
+      ['src/core/arrays.ts'],
+      'src',
+      'clipper',
+    ),
+  ).toEqual([])
+})

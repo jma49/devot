@@ -23,6 +23,7 @@
 // hand, or a later Devot with a new default), a key the user set wins over a
 // default one, and between two keys the user set, the command declared
 // first keeps it.
+import { sameItems } from '../../../core/arrays'
 import { isShortcut, normalizeShortcut, parseShortcut, pressedKey } from './keys'
 import {
   COMMANDS,
@@ -141,12 +142,9 @@ export function keyClashes(id: CommandId, key: string, keymap: Keymap): CommandI
   )
 }
 
-const sameKeys = (a: readonly string[], b: readonly string[]) =>
-  a.length === b.length && a.every((key, i) => key === b[i])
-
 function patchFor(changes: ReadonlyMap<CommandId, readonly string[]>): ShortcutPatch {
   const out: Record<string, readonly string[] | null> = {}
-  for (const [id, keys] of changes) out[id] = sameKeys(keys, command(id).keys) ? null : [...keys]
+  for (const [id, keys] of changes) out[id] = sameItems(keys, command(id).keys) ? null : [...keys]
   return out
 }
 

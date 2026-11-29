@@ -1,7 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import {
-  compareHlc,
   createClock,
   formatHlc,
   isHlcText,
@@ -10,6 +9,7 @@ import {
   parseHlc,
   receiveStored,
 } from './hlc'
+import { compareKeys } from './order'
 
 describe('hybrid logical clock', () => {
   it('formats and parses round-trip', () => {
@@ -41,7 +41,7 @@ describe('hybrid logical clock', () => {
           const clock = createClock('a', () => times[i++] ?? 0)
           const stamps = times.map(() => clock.tick())
           for (let k = 1; k < stamps.length; k += 1)
-            expect(compareHlc(stamps[k]!, stamps[k - 1]!)).toBe(1)
+            expect(compareKeys(stamps[k]!, stamps[k - 1]!)).toBe(1)
         },
       ),
     )
@@ -69,7 +69,7 @@ describe('hybrid logical clock', () => {
           receiveStored(clock, texts)
           const next = clock.tick()
           const valid = stored.filter((s) => s.valid).map((s) => s.text ?? '')
-          expect(valid.filter((s) => compareHlc(next, s) !== 1)).toEqual([])
+          expect(valid.filter((s) => compareKeys(next, s) !== 1)).toEqual([])
         },
       ),
     )
@@ -117,8 +117,8 @@ describe('hybrid logical clock', () => {
           const clock = createClock('a', () => local)
           const remote = formatHlc({ wall: remoteWall, counter: remoteCounter, node: 'b' })
           const merged = clock.receive(remote)
-          expect(compareHlc(merged, remote)).toBe(1)
-          expect(compareHlc(clock.tick(), merged)).toBe(1)
+          expect(compareKeys(merged, remote)).toBe(1)
+          expect(compareKeys(clock.tick(), merged)).toBe(1)
         },
       ),
     )

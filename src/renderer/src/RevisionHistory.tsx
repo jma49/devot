@@ -4,14 +4,11 @@ import { NOTE_STATUSES, type NoteStatus } from '../../core/storage'
 import { errorCode } from '../../core/errors'
 import { describeChange } from './historyChange'
 import type { Core } from './core-client'
-import { countOf } from './format'
+import { countOf, fullDate } from './format'
 import { displayTitle, displayTitles } from './headlines'
 import { currentLocale, format, t } from './i18n'
 import { failureText, logFailure } from './failure'
 import { useModalDialog } from './modalDialog'
-
-const when = (at: number, locale: string) =>
-  new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(at)
 
 function describe(entry: HistoryEntry, books: BookRecord[], locale: string): string {
   if (entry.kind === 'body' && entry.merge) {
@@ -249,7 +246,7 @@ export function RevisionHistory(props: {
               data-kind={entry.kind === 'body' ? 'version' : 'event'}
               onClick={() => pick(i)}
             >
-              <span className="history-when">{when(entry.at, locale)}</span>
+              <span className="history-when">{fullDate(entry.at, locale)}</span>
               <span className="history-what">{describe(entry, props.books, locale)}</span>
             </li>
           ))}

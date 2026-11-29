@@ -33,6 +33,7 @@ import { MAX_HEAD_CHARS } from '../../../core/storage'
 import { checkUpload, fileUri, type FileMeta } from '../../../core/files'
 import { noteLinks } from '../../../core/links'
 import { checkNote } from '../../../core/noteLimits'
+import { sleep } from '../../../core/sleep'
 import { bodyExcerpt, excerptTerms } from '../../../core/search'
 import { savedSearchOrder } from '../../../core/savedSearches'
 import { checkDrawings, type NoteDrawingsRecord } from '../../../core/plugins/drawings'
@@ -58,10 +59,10 @@ const MEANINGS = 'devot.test.meanings'
 
 async function slowWrite(key: string) {
   while (localStorage.getItem(key) === 'hold') {
-    await new Promise((resolve) => setTimeout(resolve, 10))
+    await sleep(10)
   }
   const ms = Number(localStorage.getItem(key))
-  if (ms > 0) await new Promise((resolve) => setTimeout(resolve, ms))
+  if (ms > 0) await sleep(ms)
 }
 
 function failWith(key: string) {

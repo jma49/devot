@@ -44,6 +44,7 @@ import {
   type MirrorLifecycle,
   type MirrorPassKind,
 } from './mirrorLifecycle'
+import { compareKeys } from './order'
 import { sha256Hex } from './sha256'
 import { sleep } from './sleep'
 import type { NoteStatus, NoteSummary, StorageAdapter, TagRecord, BookRecord } from './storage'
@@ -250,7 +251,7 @@ export function noteSource(
 
 /** A note's tag names as its file lists them. */
 function tagNamesOf(note: NoteSummary, names: ReadonlyMap<string, string>): string[] {
-  return note.tagIds.flatMap((t) => names.get(t) ?? []).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+  return note.tagIds.flatMap((t) => names.get(t) ?? []).sort(compareKeys)
 }
 
 const joinPath = (folder: string, name: string) => (folder ? `${folder}/${name}` : name)
