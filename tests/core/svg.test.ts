@@ -38,11 +38,22 @@ describe('svgOwnSize', () => {
     )
     expect(svgOwnSize({})).toEqual(SVG_FALLBACK_SIZE)
   })
+
+  it('takes the fallback only for a side it does not state', () => {
+    expect(svgOwnSize({ width: '500' })).toEqual({ width: 500, height: 150 })
+    expect(svgOwnSize({ height: '40' })).toEqual({ width: 300, height: 40 })
+  })
 })
 
 describe('svgRasterSize', () => {
   it('doubles the size', () => {
     expect(svgRasterSize({ width: 120, height: 60 })).toEqual({ width: 240, height: 120 })
+  })
+
+  it('stays finite for a vast stated size', () => {
+    const size = svgRasterSize({ width: 1e308, height: 1e308 })
+    expect(Number.isInteger(size.width) && Number.isInteger(size.height)).toBe(true)
+    expect(size.width * size.height).toBeLessThanOrEqual(SVG_MAX_PIXELS)
   })
 
   it('keeps a huge drawing inside the pixel budget and side limit', () => {

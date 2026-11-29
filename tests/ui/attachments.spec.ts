@@ -298,6 +298,11 @@ test('an SVG that cannot be drawn is reported by its reason and the others still
   await newNote(page)
   await sendFiles(page, 'paste', [
     { name: 'Broken.svg', type: 'image/svg+xml', bytes: [...new TextEncoder().encode('<svg')] },
+    {
+      name: 'Unclosed.svg',
+      type: 'image/svg+xml',
+      bytes: [...new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><rect></svg>')],
+    },
     { name: 'Shot.png', type: 'image/png', bytes: PNG },
   ])
   await expect.poll(async () => (await stored(page)).length).toBe(1)

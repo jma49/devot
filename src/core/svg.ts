@@ -2,11 +2,9 @@
 // (src/renderer/src/svgImage.ts draws it). These are the pure rules for that size and name.
 
 export const SVG_SCALE = 2
-/** The size, before scaling, of an SVG that states none. */
+// The size a browser gives an image that states none.
 export const SVG_FALLBACK_SIZE = { width: 300, height: 150 }
-/** The most pixels a rasterized SVG may have; a larger drawing is scaled down to fit. */
 export const SVG_MAX_PIXELS = 16 * 1024 * 1024
-/** The longest side a rasterized SVG may have. */
 export const SVG_MAX_SIDE = 8192
 
 export interface SvgSizeAttributes {
@@ -48,7 +46,7 @@ function viewBoxSize(value: string | null | undefined): PixelSize | null {
   return Number.isFinite(width) && Number.isFinite(height) ? { width, height } : null
 }
 
-/** The SVG's own size: its width and height, else its viewBox (one side alone keeps the viewBox's shape), else the fallback. */
+/** The SVG's own size: its width and height, else its viewBox (one side alone keeps the viewBox's shape), else the fallback for each missing side. */
 export function svgOwnSize(attributes: SvgSizeAttributes): PixelSize {
   const width = length(attributes.width)
   const height = length(attributes.height)
@@ -56,13 +54,15 @@ export function svgOwnSize(attributes: SvgSizeAttributes): PixelSize {
   if (width && height) return { width, height }
   if (box && width) return { width, height: (width * box.height) / box.width }
   if (box && height) return { width: (height * box.width) / box.height, height }
-  return box ?? SVG_FALLBACK_SIZE
+  if (box) return box
+  return { width: width ?? SVG_FALLBACK_SIZE.width, height: height ?? SVG_FALLBACK_SIZE.height }
 }
 
 /** The PNG's size: twice `own`, scaled down to the pixel budget and side limit, never under 1 pixel a side. */
 export function svgRasterSize(own: PixelSize): PixelSize {
-  let width = own.width * SVG_SCALE
-  let height = own.height * SVG_SCALE
+  // Clamped first, so a vast stated size cannot overflow to Infinity and give a NaN canvas.
+  let width = Math.min(own.width, SVG_MAX_PIXELS) * SVG_SCALE
+  let height = Math.min(own.height, SVG_MAX_PIXELS) * SVG_SCALE
   const shrink = Math.min(
     1,
     Math.sqrt(SVG_MAX_PIXELS / (width * height)),
@@ -75,5 +75,4 @@ export function svgRasterSize(own: PixelSize): PixelSize {
 
 export const isSvgName = (name: string) => /\.svg$/i.test(name)
 
-/** `fig.svg` becomes `fig.png`. */
 export const svgPngName = (name: string) => name.replace(/\.svg$/i, '') + '.png'

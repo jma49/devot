@@ -51,6 +51,7 @@ export async function runImport(
         const png = await svgAsPng(path.slice(path.lastIndexOf('/') + 1), svg)
         const meta = { ...file, name: png.name }
         checkUpload(meta, png.data)
+        // Loaded here: core-client reads build-time globals that this module's unit tests lack.
         const { storage } = await import('./core-client')
         await storage.putFile(meta, png.data)
         return

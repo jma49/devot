@@ -6,8 +6,11 @@ const SVG_NS = 'http://www.w3.org/2000/svg'
 const UNREADABLE = 'E_IMAGE_SVG_UNREADABLE'
 
 function parse(text: string): Element {
-  const root = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement
+  const doc = new DOMParser().parseFromString(text, 'image/svg+xml')
+  const root = doc.documentElement
   if (root.namespaceURI !== SVG_NS || root.localName !== 'svg') throw new Error(UNREADABLE)
+  // A parse error part-way can keep the partial root and add a `parsererror` element to it.
+  if (doc.getElementsByTagName('parsererror').length > 0) throw new Error(UNREADABLE)
   return root
 }
 
@@ -31,11 +34,16 @@ export async function rasterizeSvg(text: string): Promise<Uint8Array> {
     await image.decode().catch(() => {
       throw new Error(UNREADABLE)
     })
-    const canvas = document.createElement('canvas')
-    canvas.width = width
-    canvas.height = height
-    canvas.getContext('2d')?.drawImage(image, 0, 0, width, height)
-    const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+    // A drawing WebKit will not export (a tainted canvas, one too large) throws here or gives no blob.
+    const png = await new Promise<Blob | null>((resolve, reject) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+      const context = canvas.getContext('2d')
+      if (!context) return reject(new Error(UNREADABLE))
+      context.drawImage(image, 0, 0, width, height)
+      canvas.toBlob(resolve, 'image/png')
+    }).catch(() => null)
     if (!png) throw new Error(UNREADABLE)
     return new Uint8Array(await png.arrayBuffer())
   } finally {

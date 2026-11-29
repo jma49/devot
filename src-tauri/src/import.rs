@@ -902,10 +902,7 @@ pub async fn import_read_svg(
         return Err("E_IMPORT_PATH_INVALID".into());
     }
     let (root, rel, shallow) = imports.place(id, &path, false)?;
-    crate::task::blocking("E_IMPORT_FAILED", move || {
-        read_session_svg(&root, &rel, shallow)
-    })
-    .await
+    crate::task::blocking("E_IMPORT_FAILED", move || read_session_svg(&root, &rel, shallow)).await
 }
 
 #[tauri::command]
@@ -1871,10 +1868,7 @@ mod tests {
         let found = super::scan(root).unwrap();
         let mut images = paths(&found.images);
         images.sort_unstable();
-        assert_eq!(
-            images,
-            ["deep/er/c.svg", "fig/a.SVG", "fig/b.png", "fig/bad.svg"]
-        );
+        assert_eq!(images, ["deep/er/c.svg", "fig/a.SVG", "fig/b.png", "fig/bad.svg"]);
         let svg = |rel: &str, shallow| read_session_svg(root, rel, shallow);
         assert_eq!(
             svg("fig/a.SVG", false).as_deref(),
