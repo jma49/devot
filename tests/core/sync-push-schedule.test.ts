@@ -1,7 +1,6 @@
 // When a write's push goes, against the engine's one-at-a-time queue: the idle and max waits, a
 // flush and a stop around them, a write or a flush during a push, a large note's pace and a failed
 // push (docs/specs/sync-and-encryption.md, Push timing). The clock is Vitest's.
-import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import {
@@ -20,17 +19,15 @@ import {
 import { decodeRecord } from '../../src/core/sync/records'
 import { createPushSchedule } from '../../src/core/sync/schedule'
 import { pushOneByOne, type PushResult, type SyncTransport } from '../../src/core/sync/transport'
-import { openSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
-import { tempDir } from '../support/temp-dirs'
+import { tempSqliteAdapter, type SqliteAdapter } from '../support/sqlite-adapter'
 
 let storage: SqliteAdapter
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-  storage = openSqliteAdapter(join(tempDir('devot-sync-push-schedule-'), 'db.sqlite'))
+  storage = tempSqliteAdapter('devot-sync-push-schedule-')
 })
 afterEach(() => {
   vi.useRealTimers()
-  storage.close()
 })
 
 interface Held {
