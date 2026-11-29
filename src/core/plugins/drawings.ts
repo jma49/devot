@@ -8,6 +8,7 @@ import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import type { Clock } from '../hlc'
 import { sha256Hex } from '../sha256'
+import { compareKeys } from '../order'
 import type { StorageAdapter } from '../storage'
 import { isPluginId, isPluginLanguage } from './manifest'
 
@@ -107,11 +108,7 @@ function withinCaps(list: readonly KeptDrawing[]): KeptDrawing[] {
   return kept
 }
 
-const byKey = (a: KeptDrawing, b: KeptDrawing) => {
-  const x = keyOf(a)
-  const y = keyOf(b)
-  return x < y ? -1 : x > y ? 1 : 0
-}
+const byKey = (a: KeptDrawing, b: KeptDrawing) => compareKeys(keyOf(a), keyOf(b))
 
 /** Whether two lists hold the same drawings, in any order. */
 export function sameDrawings(a: readonly KeptDrawing[], b: readonly KeptDrawing[]): boolean {

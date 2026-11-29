@@ -21,7 +21,8 @@ import { UUID_V7 } from './ids'
 import { MAX_NOTE_LINKS, noteLinks } from './links'
 import { MAX_BODY_BYTES, MAX_TITLE_CHARS } from './noteLimits'
 import { createNoteService } from './notes'
-import { escapeRegExp, highlightTerms, parseSearch, resolveSearch } from './search'
+import { escapeRegExp } from './escapeRegExp'
+import { highlightTerms, parseSearch, resolveSearch } from './search'
 import {
   MAX_BODY_IDS,
   NOTE_STATUSES,

@@ -11,6 +11,7 @@ import { prepareImportFile, resolveImagePath } from './import'
 import { splitImageSize, withImageSize } from './images'
 import type { DiskState, MirrorManifest } from './mirror'
 import { MAX_BODY_BYTES, overBytes } from './noteLimits'
+import { compareKeys } from './order'
 import type { NoteService } from './notes'
 import { MAX_BODY_IDS, type NoteStatus, type NoteSummary, type StorageAdapter } from './storage'
 import { sameName, type TagService } from './tags'
@@ -45,7 +46,7 @@ export function readMirrorFile(
   return {
     title: file.title,
     bodyMd: replaceRanges(file.text, edits),
-    tags: [...new Set(file.meta.tags)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+    tags: [...new Set(file.meta.tags)].sort(compareKeys),
     status: file.meta.status ?? 'none',
   }
 }

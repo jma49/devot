@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useReducer, useRef, useState } from 'react'
 import { errorCode } from '../../../core/errors'
 import { QUOTA } from '../../../core/sync/transport'
-import { countOf, untilTime, uploadCounts } from '../format'
+import { countOf, fullDate, untilTime, uploadCounts } from '../format'
 import { currentLocale, format, sentences, t, type MessageKey } from '../i18n'
 import { licenceEntitlements, startLicence, useLicence, useTrialOver } from '../licence'
 import { LicenceButton } from '../LicenceLocked'
@@ -47,9 +47,6 @@ const STATES: Readonly<Record<SyncStateName, MessageKey>> = {
   paused: 'syncSettings.state.paused',
   stopped: 'syncSettings.state.stopped',
 }
-
-const when = (at: number, locale: string) =>
-  new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(at)
 
 function pauseText(pausedUntil: number, pauseOver: boolean, locale: string, code: string | null) {
   const full = code === STORAGE_FULL
@@ -104,7 +101,7 @@ function statusDetails(snapshot: SyncSnapshot, locale: string): string[] {
   parts.push(
     lastSync === null
       ? t('syncSettings.neverSynced')
-      : format(t('syncSettings.lastSync'), { time: when(lastSync, locale) }),
+      : format(t('syncSettings.lastSync'), { time: fullDate(lastSync, locale) }),
   )
   return parts
 }

@@ -16,7 +16,7 @@ import {
 import { inlineDiff, type TextSegment } from '../../core/diff'
 import { errorCode } from '../../core/errors'
 import type { Core } from './core-client'
-import { countOf } from './format'
+import { countOf, fullDate } from './format'
 import {
   axisAt,
   compactionLimited,
@@ -37,14 +37,11 @@ import { failureText, logFailure } from './failure'
 // A press that moves less than this is a click: it keeps the version it picked on screen.
 const CLICK_SLOP_PX = 4
 
-const when = (at: number, locale: string) =>
-  new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(at)
-
 function stepText(step: HistoryStep | undefined, locale: string): string {
   if (!step) return t('historyBar.now')
   const rewrite = step.chars !== null && step.change !== null && step.chars > Math.abs(step.change)
   return format(t('activity.day'), {
-    date: when(step.at, locale),
+    date: fullDate(step.at, locale),
     totals: rewrite
       ? countOf(step.chars ?? 0, locale, 'historyBar.changedOne', 'historyBar.changedOther')
       : describeChange({ ...step, kind: 'body', merge: false }, locale),
@@ -165,7 +162,7 @@ function HistoryOverlay(props: {
       ref={box}
       className="history-overlay"
       role="region"
-      aria-label={format(t('historyBar.overlay'), { date: when(props.past.at, props.locale) })}
+      aria-label={format(t('historyBar.overlay'), { date: fullDate(props.past.at, props.locale) })}
       tabIndex={0}
       onKeyDown={props.onKeyDown}
     >
@@ -471,7 +468,9 @@ export function useHistoryBar(props: {
           style={{ left: `${handleAt * 100}%`, '--history-at': handleAt } as CSSProperties}
           onKeyDown={onKeyDown}
         >
-          {showing ? <span className="history-handle-date">{when(step.at, locale)}</span> : null}
+          {showing ? (
+            <span className="history-handle-date">{fullDate(step.at, locale)}</span>
+          ) : null}
         </div>
       </div>
       <div className="history-bar-row">

@@ -15,6 +15,7 @@ import type { RemoteImageWait } from '../../../core'
 import { previewLabels } from './labels'
 import { PreviewFrameContent } from './PreviewFrame'
 import { loadedAny, NOTES_LOADED } from '../externalChanges'
+import { sameItems } from '../../../core/arrays'
 import { fragmentId } from '../../../core/preview/headingIds'
 import { attachmentId, parseImageMarkdown } from '../../../core/images'
 import { useContextMenu, type MenuPoint } from '../contextMenu'
@@ -136,9 +137,6 @@ function previewImageTarget(
     size: parsed?.size ?? 'auto',
   }
 }
-
-const sameList = (a: readonly HTMLElement[], b: readonly HTMLElement[]) =>
-  a.length === b.length && a.every((el, i) => el === b[i])
 
 /**
  * How long a restored scroll position is kept up while images and diagrams
@@ -267,7 +265,7 @@ export function Preview({
         } finally {
           if (release) opening.release(release)
         }
-        setCodes((now) => (sameList(now, blocks) ? now : blocks))
+        setCodes((now) => (sameItems(now, blocks) ? now : blocks))
       }),
     )
   }, [mounter, opening])

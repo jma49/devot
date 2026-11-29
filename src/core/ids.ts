@@ -1,15 +1,14 @@
 // UUIDv7 note IDs: time-ordered, so new notes sort after old ones, with a
 // counter that keeps IDs from one generator strictly increasing.
 
+import { toHex } from './hex'
+
 export type RandomBytes = (length: number) => Uint8Array
 
 export interface IdGeneratorOptions {
   now?: () => number
   random?: RandomBytes
 }
-
-const hex = (bytes: Uint8Array) =>
-  Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
 
 export function createIdGenerator(options: IdGeneratorOptions = {}): () => string {
   const now = options.now ?? Date.now
@@ -43,7 +42,7 @@ export function createIdGenerator(options: IdGeneratorOptions = {}): () => strin
     bytes[8] = 0x80 | ((tail[0] ?? 0) & 0x3f)
     bytes.set(tail.subarray(1, 8), 9)
 
-    const h = hex(bytes)
+    const h = toHex(bytes)
     return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
   }
 }

@@ -1,5 +1,6 @@
 import { toBase64 } from '../src/core/base64'
 import { detectImage } from '../src/core/files'
+import { sleep } from '../src/core/sleep'
 import { hasRemoteImages, storeImageLinks } from './images'
 import { mayDownload } from './network'
 
@@ -140,7 +141,7 @@ export class ApiClient {
         async (url) => {
           if (!mayDownload(url, imagesFrom)) throw new Error('E_CLIP_LOCAL_IMAGE')
           const image = await downloadImage(url)
-          await new Promise((resolve) => setTimeout(resolve, 120))
+          await sleep(120)
           const file = (await this.request(
             `notes/${encodeURIComponent(made.id)}/files`,
             image,

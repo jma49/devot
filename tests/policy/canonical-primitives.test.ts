@@ -136,3 +136,77 @@ it('keeps a value with subscribers in createStore, not in a hand-made listener s
     .filter((file) => /new Set<\(\) => void>\(\)/.test(readFileSync(file, 'utf8')))
   expect(offenders).toEqual([])
 })
+
+const sourcesMatching = (pattern: RegExp, allowed: readonly string[], ...roots: string[]) =>
+  nonTestSources(...roots)
+    .filter((file) => !allowed.includes(file))
+    .filter((file) => pattern.test(readFileSync(file, 'utf8')))
+
+it('escapes regular expression text only through src/core/escapeRegExp.ts', () => {
+  expect(
+    sourcesMatching(
+      /\.replace\(\/\[[^\]\n]*\][^\n]*'\\\\\$&'\)/,
+      ['src/core/escapeRegExp.ts'],
+      'src',
+      'clipper',
+    ),
+  ).toEqual([])
+})
+
+it('hex-encodes bytes in src/ and clipper/ only through src/core/hex.ts', () => {
+  expect(
+    sourcesMatching(
+      /\.toString\(16\)\.padStart\(2, '0'\)/,
+      ['src/core/hex.ts', 'src/renderer/src/theme/contrast.ts'],
+      'src',
+      'clipper',
+    ),
+  ).toEqual([])
+})
+
+it('waits a while only through src/core/sleep.ts', () => {
+  expect(
+    sourcesMatching(
+      /new Promise(?:<void>)?\(\(?\w+\)? => \{?\s*setTimeout\(\w+, [^)]+\)\s*\}?\)/,
+      ['src/core/sleep.ts'],
+      'src',
+      'clipper',
+    ),
+  ).toEqual([])
+})
+
+it('formats a medium date with a short time only through fullDate in format.ts', () => {
+  expect(
+    sourcesMatching(
+      /dateStyle: 'medium',\s*timeStyle: 'short'|timeStyle: 'short',\s*dateStyle: 'medium'/,
+      ['src/renderer/src/format.ts'],
+      'src',
+    ),
+  ).toEqual([])
+})
+
+it('orders plain strings through compareKeys in src/core/order.ts', () => {
+  expect(
+    sourcesMatching(
+      /\b\w+ < \w+ \? -1 : \w+ > \w+ \? 1 : 0\b/,
+      ['src/core/order.ts'],
+      'src',
+      'clipper',
+    ),
+  ).toEqual([])
+})
+
+const LIST_EQUALITY =
+  /\.length\s*===\s*\w+\.length\s*&&\s*\w+\.every\(\s*\(\w+,\s*\w+\)\s*=>\s*\w+\s*===\s*\w+\[\w+\]\s*,?\s*\)/
+
+it('compares lists item by item through sameItems in src/core/arrays.ts', () => {
+  expect(sourcesMatching(LIST_EQUALITY, ['src/core/arrays.ts'], 'src', 'clipper')).toEqual([])
+})
+
+it('recognises a list comparison on one line or split across lines', () => {
+  expect(LIST_EQUALITY.test('a.length === b.length && a.every((x, i) => x === b[i])')).toBe(true)
+  expect(
+    LIST_EQUALITY.test('a.length === b.length &&\n  a.every((x, i) =>\n    x === b[i],\n  )'),
+  ).toBe(true)
+  expect(LIST_EQUALITY.test('a.length === b.length && a.every((x) => x > 0)')).toBe(false)
+})

@@ -30,6 +30,7 @@ import {
 import { EditorView, keymap } from '@codemirror/view'
 import type { SyntaxNode } from '@lezer/common'
 import { noteIdOf } from '../../../core/links'
+import { compareKeys } from '../../../core/order'
 import { editorCommandKeys, type CommandId } from '../commands/registry'
 import { editorComposes } from '../ime'
 import { indentListItems } from './blocks'
@@ -52,10 +53,7 @@ export interface SortOptions {
 
 export function sortedLines(lines: readonly string[], { caseSensitive, reverse }: SortOptions) {
   const key = (line: string) => (caseSensitive ? line : line.toLowerCase())
-  const out = [...lines].sort((a, b) => {
-    const [x, y] = [key(a), key(b)]
-    return x < y ? -1 : x > y ? 1 : 0
-  })
+  const out = [...lines].sort((a, b) => compareKeys(key(a), key(b)))
   return reverse ? out.reverse() : out
 }
 

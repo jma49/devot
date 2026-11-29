@@ -4,6 +4,7 @@
 // (core/htmlExport.ts); this module draws the diagrams, styles the page and
 // hands everything to Rust (src-tauri/src/export.rs), which shows the
 // panels, writes the files and prints.
+import { toHex } from '../../core/hex'
 import { invoke } from './ipc'
 import * as Comlink from 'comlink'
 import type { Element, Root, RootContent } from 'hast'
@@ -61,9 +62,7 @@ function pageLook() {
 }
 
 function nonce(): string {
-  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
-    b.toString(16).padStart(2, '0'),
-  ).join('')
+  return toHex(crypto.getRandomValues(new Uint8Array(16)))
 }
 
 function diagramSources(tree: Root): Map<string, { kind: DiagramKind; source: string }> {

@@ -1,7 +1,7 @@
 // Find and replace inside one note: the matching rules shared by the editor
 // (the Markdown source) and the preview (the rendered text). Offsets are
 // UTF-16 code units, like CodeMirror's and the DOM's.
-import { escapeRegExp } from './search'
+import { escapeRegExp } from './escapeRegExp'
 
 export interface FindOptions {
   query: string

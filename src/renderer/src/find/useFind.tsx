@@ -14,7 +14,7 @@ import {
   type ReactNode,
 } from 'react'
 import { findMatches, type FindOptions } from '../../../core/find'
-import { escapeRegExp } from '../../../core/search'
+import { escapeRegExp } from '../../../core/escapeRegExp'
 import { sheetOpen } from '../commands/dispatch'
 import type { CommandHandlers } from '../commands/registry'
 import { isImeKey } from '../ime'
