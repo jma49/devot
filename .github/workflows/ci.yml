@@ -897,7 +897,8 @@ jobs:
 
   # Marks a run that tested everything and passed, which a release requires on the tagged commit
   # (scripts/ci/full-run.ts): a nightly or manual run, main's full run, and the merge queue's run of
-  # a release pull request.
+  # a release pull request. Main's full run leaves out the tests of a Swift package nothing touched
+  # since main's last passing run, which that run passed.
   full-run:
     name: Full run
     needs: [changes, policy, web, rust]

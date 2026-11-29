@@ -49,9 +49,13 @@ export function rerunSightings(before: readonly Job[], now: readonly Job[]): Sig
     .map((name) => ({ test: name, kind: JOB_KIND, job: name }))
 }
 
+// Main's own runs: its pushes, and the nightly run of every test.
+const MAIN_EVENTS = ['push', 'schedule']
+
 /** What a finished run asks for: its failed jobs once more, a report that main is red, or nothing. */
 export function verdict(event: string, conclusion: string, attempt: number) {
-  if (event !== 'push' || (conclusion !== 'failure' && conclusion !== 'timed_out')) return 'none'
+  if (!MAIN_EVENTS.includes(event) || (conclusion !== 'failure' && conclusion !== 'timed_out'))
+    return 'none'
   return attempt < MAX_ATTEMPTS ? 'rerun' : 'red'
 }
 
@@ -191,10 +195,11 @@ async function main() {
     console.log(`flaky-tracker: run ${run} has its failed jobs run again`)
     return
   }
-  if (event !== 'push') return
-  const last = await api<{ workflow_runs: Run[] }>(
-    `/repos/${repo}/actions/workflows/ci.yml/runs?branch=main&event=push&status=completed&per_page=${HEALTH_RUNS}`,
+  if (!MAIN_EVENTS.includes(event)) return
+  const last = await api<{ workflow_runs: (Run & { event: string })[] }>(
+    `/repos/${repo}/actions/workflows/ci.yml/runs?branch=main&status=completed&per_page=${HEALTH_RUNS}`,
   )
+  last.workflow_runs = last.workflow_runs.filter((r) => MAIN_EVENTS.includes(r.event))
   const tracked = withOpened(
     await api<Issue[]>(`${issues}?labels=${LABEL}&state=open&per_page=100`),
     opened,
