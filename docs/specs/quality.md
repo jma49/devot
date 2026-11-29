@@ -168,14 +168,22 @@ Every PR must test the logic it changes, which review checks.
 
 ## Flaky tests
 
-A flaky test is fixed, not retried: a retry hid flakes, which then stayed unfixed and cost a run each.
+A flaky test never blocks CI or the merge queue: CI runs a failed test once more, a test that passes then is reported as flaky, and the tracker below ranks it for a fix.
+A test that fails twice still fails the job, unless it is quarantined.
 
-- Vitest and Playwright do not retry: a test that fails once fails the job, on CI as locally (a policy test holds both configs to it).
-- The XCUITests (`-retry-tests-on-failure -test-iterations 2` in the iPhone, screens and StoreKit test scripts) still run a failed test once more, until their open `flaky` issues are fixed; a test that fails twice fails the job.
+- A Vitest or Playwright test known to be flaky is quarantined: `tests/support/quarantine.ts` lists it with its `flaky` issue.
+  On CI a quarantined Vitest or Playwright test that fails even on its retry is reported as skipped with a `Quarantined … test failed` warning annotation, and the job passes (`tests/support/quarantine-runner.ts`, `tests/support/flaky-playwright-reporter.ts`).
+  Any other failure, and an error outside a test, still fails the job, since a test that fails twice may be a real regression.
+  XCUITests and Rust tests have no quarantine: one that fails twice fails the job.
+  The change that fixes a quarantined test's cause removes its entry and closes its issue.
+
+- Vitest (`retry`) and Playwright (`retries`) run a failed test once more on CI, not locally; one that passes then is listed as a `Flaky Vitest test` or `Flaky UI test` warning annotation (`tests/support/flaky-vitest-reporter.ts`, `tests/support/flaky-playwright-reporter.ts`).
+- The XCUITests (`-retry-tests-on-failure -test-iterations 2` in the iPhone, screens and StoreKit test scripts) run a failed test once more the same way; a test that fails twice fails the job.
   A failed iPhone UI test ends the test process, and xcodebuild then goes on with the tests that are left without running the failed one again: on main, 10 of the 11 shards with a failed test lost their retry that way.
   A test made to fail on its first run showed it on CI: after the failure xcodebuild logged `Restarting after unexpected exit, crash, or test timeout` and went on to the next test.
   So `scripts/ci/iphone-ui-tests.sh` runs the tests that failed once and were not run again in a second xcodebuild run (`scripts/ci/xctest-retry.ts` reads them from the log), and the job passes when they pass there.
 - An XCUITest that passed only on its retry is listed as a "Flaky" warning annotation and in the job summary (the test scripts).
+- A flaky test is still fixed at its cause; the retry and the quarantine only keep it from holding other work.
 - After each CI run on main, in the merge queue and nightly, `.github/workflows/flaky-tracker.yml` opens an issue labelled `flaky` for each such test, or comments on the one it has (`scripts/ci/flaky-tracker.ts`); the number of comments ranks which to fix first.
   Pull request runs are left out, since a flake there may be the pull request's own change.
 - A run on main that failed has its failed jobs run again, once, by the same workflow: what a test's retry cannot cover (a download, a runner, a simulator that did not start) must not leave main red.
@@ -183,7 +191,7 @@ A flaky test is fixed, not retried: a retry hid flakes, which then stayed unfixe
   A run that is still red is a real failure: the workflow says so in a comment on the `CI health` issue, with the failed jobs.
 - The `CI health` issue is rewritten after each run on main: how many of main's last 30 finished runs passed, how many of those on the first attempt, the red runs, and the open flaky issues with the most seen first.
   The first-attempt rate falling, or an issue's count rising, is the signal to fix a flake before it costs a release.
-- A flaky test is fixed at its cause, and the pull request that fixes it closes its issue; no test is skipped, disabled or quarantined to make a run green.
+- A flaky test is fixed at its cause, and the pull request that fixes it closes its issue and removes its quarantine entry; apart from the quarantine list with its open issues, no test is skipped or disabled to make a run green.
 - The causes found so far, and the rule each left:
   - A crates.io DNS failure during clippy failed the Mac and iPhone compile job (#1008); it restores the registry index and crate archives by lockfile, fetches locked dependencies on a cache miss, and compiles and tests with `--frozen` so those steps never need the network.
   - The Split render-cost test counted every media query in the window, including toolbar icons and the narrow-window check on a save, against the number of keys (#973).

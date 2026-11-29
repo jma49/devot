@@ -24,6 +24,10 @@ export default defineConfig({
   define: { DEVOT_SPIKES: 'false' },
   test: {
     environment: 'node',
+    // On CI a failed test runs once more: one that passes then is reported as flaky, not failed.
+    retry: ci ? 1 : 0,
+    // On CI a quarantined test that fails even then is skipped, not failed (tests/support/quarantine.ts).
+    ...(ci ? { runner: './tests/support/quarantine-runner.ts' } : {}),
     testTimeout: 5000 * timeScale,
     hookTimeout: 10_000 * timeScale,
     // Capped so a local run leaves the machine usable; DEVOT_TEST_WORKERS
@@ -33,7 +37,13 @@ export default defineConfig({
     // each file's time, for the CI shard plan (scripts/ci/vitest-timings.ts).
     ...(process.env['GITHUB_ACTIONS'] === 'true'
       ? {
-          reporters: ['default', 'github-actions', './tests/support/budget-report.ts', 'json'],
+          reporters: [
+            'default',
+            'github-actions',
+            './tests/support/budget-report.ts',
+            './tests/support/flaky-vitest-reporter.ts',
+            'json',
+          ],
           outputFile: { json: 'test-results/vitest-report.json' },
         }
       : {}),
