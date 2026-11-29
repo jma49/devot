@@ -1,7 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useInsertionEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -14,6 +13,7 @@ import { closingRef } from './closing'
 import { ColorPicker } from './ColorPicker'
 import { useOutsidePress } from './outsidePress'
 import { CustomSwatch } from './ColorSwatches'
+import { clampIntoView } from './dropdownPlacement'
 import { commandKeys } from './commands/registry'
 import { shortcutLabel } from './commands/keys'
 import { labelFor, shownGroups, type MenuPoint } from './contextMenu'
@@ -23,6 +23,7 @@ import { isImeKey } from './ime'
 import { editingAllowed } from './licence'
 import { TagDot } from './TagDot'
 import { TAG_COMMANDS, TAG_MENU, tagShortcut, type TagAction, type TagMenuTarget } from './tagMenu'
+import { useStable } from './stable'
 
 const menuRef = closingRef('scale', 'tag-menu')
 const ITEM = '[role^="menuitem"]'
@@ -76,10 +77,7 @@ export function TagMenu(props: {
     onClose()
     if (giveBack && returnTo.current instanceof HTMLElement) returnTo.current.focus()
   }
-  const closeRef = useRef(close)
-  useInsertionEffect(() => {
-    closeRef.current = close
-  })
+  const closeStable = useStable(close)
 
   useLayoutEffect(() => {
     const el = panel.current
@@ -87,8 +85,9 @@ export function TagMenu(props: {
     const css = getComputedStyle(el)
     const margin = Number.parseFloat(css.getPropertyValue('--size-popover-margin')) || 8
     const box = el.getBoundingClientRect()
-    el.style.left = `${Math.max(margin, Math.min(props.at.x, innerWidth - box.width - margin))}px`
-    el.style.top = `${Math.max(margin, Math.min(props.at.y, innerHeight - box.height - margin))}px`
+    const place = clampIntoView(props.at, box, { width: innerWidth, height: innerHeight }, margin)
+    el.style.left = `${place.left}px`
+    el.style.top = `${place.top}px`
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Opening or closing the colour picker changes the panel's size, so it is placed again.
   }, [props.at, picking])
 
@@ -99,15 +98,15 @@ export function TagMenu(props: {
   }, [picking])
 
   useEffect(() => {
-    const gone = () => closeRef.current(false)
+    const gone = () => closeStable(false)
     window.addEventListener('resize', gone)
     window.addEventListener('blur', gone)
     return () => {
       window.removeEventListener('resize', gone)
       window.removeEventListener('blur', gone)
     }
-  }, [])
-  useOutsidePress(panel, () => closeRef.current(false), { capture: true })
+  }, [closeStable])
+  useOutsidePress(panel, () => closeStable(false), { capture: true })
 
   const run = (action: TagAction) => {
     close(action !== 'settings' && action !== 'delete')

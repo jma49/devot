@@ -14,10 +14,11 @@
 // place and is not touched, and nothing happens while another element has
 // the keyboard or a sheet is open (sheets give the keyboard back themselves,
 // see sheet.ts; the hook covers what they cannot).
-import { useEffect, useInsertionEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { sheetOpen } from './commands/dispatch'
 import { areaOf, areaTargets, type Area } from './areas'
 import { earlyKeysWaiting } from './editor/earlyKeys'
+import { useStable } from './stable'
 
 interface Last {
   element: Element
@@ -67,10 +68,7 @@ function rowElement(key: string): HTMLElement | undefined {
 
 /** `editor` gives the open editor, for the editor area's target (`areaTargets`). */
 export function useFocusRescue(editor: () => { focus: () => void } | null): void {
-  const latest = useRef(editor)
-  useInsertionEffect(() => {
-    latest.current = editor
-  })
+  const openEditor = useStable(editor)
   useEffect(() => {
     let last: Last | undefined
     // The keyboard is in a sheet; it was somewhere else (`last`) before.
@@ -106,7 +104,7 @@ export function useFocusRescue(editor: () => { focus: () => void } | null): void
           if (el && usable(el)) return el.focus()
         }
       }
-      const targets = areaTargets(latest.current())
+      const targets = areaTargets(openEditor())
       const order: Area[] =
         from.area === 'sidebar'
           ? ['sidebar', 'list', 'editor']
@@ -179,5 +177,5 @@ export function useFocusRescue(editor: () => { focus: () => void } | null): void
       observer.disconnect()
       if (frame) cancelAnimationFrame(frame)
     }
-  }, [])
+  }, [openEditor])
 }

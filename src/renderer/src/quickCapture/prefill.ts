@@ -4,6 +4,7 @@
 import { useEffect, useInsertionEffect, useRef } from 'react'
 import { invoke } from '../ipc'
 import { bridgeEvent } from '../windowEvents'
+import { useStable } from '../stable'
 
 export interface Prefill {
   readonly title: string
@@ -62,11 +63,10 @@ export async function takePrefills(): Promise<Prefill[]> {
  * the pause ends; a save that succeeds takes it itself before the window closes.
  */
 export function usePrefills(apply: (prefills: Prefill[]) => void, paused: boolean): void {
-  const latest = useRef(apply)
+  const applyPrefills = useStable(apply)
   const pausedRef = useRef(paused)
   const missed = useRef(false)
   useInsertionEffect(() => {
-    latest.current = apply
     pausedRef.current = paused
   })
 
@@ -79,7 +79,7 @@ export function usePrefills(apply: (prefills: Prefill[]) => void, paused: boolea
         return
       }
       void takePrefills().then((prefills) => {
-        if (!stopped && prefills.length > 0) latest.current(prefills)
+        if (!stopped && prefills.length > 0) applyPrefills(prefills)
       })
     }
     takeRef.current = take
@@ -95,7 +95,7 @@ export function usePrefills(apply: (prefills: Prefill[]) => void, paused: boolea
       takeRef.current = undefined
       listening.stop()
     }
-  }, [])
+  }, [applyPrefills])
 
   useEffect(() => {
     if (paused || !missed.current) return

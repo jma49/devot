@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dropdownNotchX, placeDropdown } from './dropdownPlacement'
+import { clampIntoView, dropdownNotchX, placeDropdown } from './dropdownPlacement'
 
 const view = { width: 800, height: 600 }
 const limits = { gap: 4, margin: 8 }
@@ -63,5 +63,25 @@ describe('dropdownNotchX', () => {
   it('stays on the straight part of the edge', () => {
     expect(dropdownNotchX({ anchorWidth: 20, shift: 0, panelWidth: 280, clear })).toBe(28)
     expect(dropdownNotchX({ anchorWidth: 900, shift: 0, panelWidth: 280, clear })).toBe(252)
+  })
+})
+
+describe('clampIntoView', () => {
+  const panel = { width: 200, height: 100 }
+
+  it('leaves a point that fits', () => {
+    expect(clampIntoView({ x: 50, y: 60 }, panel, view, 8)).toEqual({ left: 50, top: 60 })
+  })
+
+  it('keeps the panel the margin inside every edge', () => {
+    expect(clampIntoView({ x: -30, y: -5 }, panel, view, 8)).toEqual({ left: 8, top: 8 })
+    expect(clampIntoView({ x: 790, y: 590 }, panel, view, 8)).toEqual({ left: 592, top: 492 })
+  })
+
+  it('keeps the near edge when the panel is larger than the window', () => {
+    expect(clampIntoView({ x: 40, y: 40 }, { width: 900, height: 700 }, view, 8)).toEqual({
+      left: 8,
+      top: 8,
+    })
   })
 })

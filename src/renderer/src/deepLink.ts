@@ -6,7 +6,7 @@
 // asks for, as a link (`src-tauri/src/deep_link.rs`); the window reads it
 // again here and takes nothing else. Links run one at a time, each once the
 // window has shown what the one before did, and wait while a sheet is up.
-import { useEffect, useInsertionEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { ImportItem, ImportProblem, ImportScan } from '../../core'
 import { UUID_V7 } from '../../core/ids'
 import { isPluginId } from '../../core/plugins'
@@ -17,6 +17,7 @@ import { invoke } from './ipc'
 import { isLicenceId, isLicenceState } from './licence'
 import type { LicenceOffer } from './licenceView'
 import { bridgeEvent } from './windowEvents'
+import { useStable } from './stable'
 
 /**
  * The commands a URL may run: each one only shows something; none makes,
@@ -302,15 +303,10 @@ export function useDeepLinks(
   ready: boolean,
   handle: (link: DeepLink) => void | Promise<unknown>,
 ): void {
-  const latest = useRef(handle)
+  const handleLink = useStable(handle)
   const queueRef = useRef<LinkQueue>(undefined)
   // Links that came while the window was not ready, oldest first.
   const early = useRef<DeepLink[]>([])
-  // At commit, not after paint: a link landing in between would act on the
-  // state of the render before (a trashed note still listed, say).
-  useInsertionEffect(() => {
-    latest.current = handle
-  })
   useEffect(() => {
     queueRef.current?.settled()
   })
@@ -337,7 +333,7 @@ export function useDeepLinks(
   }, [])
   useEffect(() => {
     if (!ready) return
-    const queue = new LinkQueue((link) => latest.current(link), sheetOpen, every, after)
+    const queue = new LinkQueue(handleLink, sheetOpen, every, after)
     queueRef.current = queue
     for (const link of early.current.splice(0)) queue.push(link)
     return () => {
@@ -345,5 +341,5 @@ export function useDeepLinks(
       early.current = queue.stop()
       queueRef.current = undefined
     }
-  }, [ready])
+  }, [ready, handleLink])
 }

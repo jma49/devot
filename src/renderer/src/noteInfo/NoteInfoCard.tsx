@@ -2,6 +2,7 @@ import { useId, useCallback, useLayoutEffect, useRef, useState, type ReactNode }
 import { createPortal } from 'react-dom'
 import type { NoteFacts } from '../../../core/noteFacts'
 import type { PropertyRow } from '../../../core/preview/frontMatterView'
+import { clampIntoView } from '../dropdownPlacement'
 import { closingRef } from '../closing'
 import { exactDate, formatNumber, fullDate, taskCount } from '../format'
 import { currentLocale, format, t } from '../i18n'
@@ -261,16 +262,14 @@ export function NoteInfoCard(props: {
       panel.dataset['side'] = below ? 'below' : 'above'
       if (props.inline) {
         panel.dataset['fixed'] = ''
-        const top = Math.max(
+        const at = clampIntoView(
+          { x: anchor.left, y: below ? anchor.bottom : anchor.top - height },
+          { width, height },
+          { width: window.innerWidth, height: window.innerHeight },
           margin,
-          Math.min(
-            below ? anchor.bottom : anchor.top - height,
-            window.innerHeight - height - margin,
-          ),
         )
-        const left = Math.max(margin, Math.min(anchor.left, window.innerWidth - width - margin))
-        panel.style.top = `${top}px`
-        panel.style.left = `${left}px`
+        panel.style.top = `${at.top}px`
+        panel.style.left = `${at.left}px`
         return
       }
       const box = card.current.getBoundingClientRect()

@@ -2,7 +2,6 @@ import {
   useCallback,
   useEffect,
   useId,
-  useInsertionEffect,
   useLayoutEffect,
   useReducer,
   useRef,
@@ -24,6 +23,7 @@ import { localStore } from './localStore'
 import { dotCase, TagDot } from './TagDot'
 import { tagDotClass } from './tagColorStyle'
 import type { TagRow } from './tagRows'
+import { useStable } from './stable'
 
 const panelRef = closingRef('scale', 'quick-tag')
 
@@ -73,7 +73,7 @@ export function QuickTag(props: {
   const panel = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLInputElement>(null)
   const returnTo = useRef<Element | null>(document.activeElement)
-  const onCloseRef = useRef(props.onClose)
+  const onClose = useStable(props.onClose)
   const listId = useId()
   const [{ text: draft, active, color, making }, send] = useReducer(draftStep, EMPTY)
   const setActive = (next: number) => send({ kind: 'step', active: next })
@@ -85,9 +85,6 @@ export function QuickTag(props: {
   const changeDraft = (next: string) => send({ kind: 'type', text: next })
   const limit = useNameLimit(draft, MAX_TAG_NAME_CHARS, changeDraft)
 
-  useInsertionEffect(() => {
-    onCloseRef.current = props.onClose
-  })
   useLayoutEffect(() => {
     if (panel.current) placePickerPanel(panel.current)
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Opening or closing the colour picker changes the panel's size, so it is placed again.
@@ -95,7 +92,7 @@ export function QuickTag(props: {
   useEffect(() => {
     if (!picking) field.current?.focus()
   }, [picking])
-  useOutsidePress(panel, () => onCloseRef.current(), { capture: true })
+  useOutsidePress(panel, onClose, { capture: true })
 
   const remember = (id: string) => {
     rememberTag(localStore(), id)

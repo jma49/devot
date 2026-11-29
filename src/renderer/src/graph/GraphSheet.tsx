@@ -24,6 +24,7 @@ import {
   type Camera,
 } from './view'
 import { useModalDialog } from '../modalDialog'
+import { useStable } from '../stable'
 
 const SHOW_GRAPH = 'devot:show-graph'
 
@@ -33,15 +34,12 @@ export function requestGraph(): void {
 }
 
 export function useGraphCommand(open: () => void): void {
-  const latest = useRef(open)
-  useLayoutEffect(() => {
-    latest.current = open
-  })
+  const showGraph = useStable(open)
   useEffect(() => {
-    const show = () => latest.current()
+    const show = () => showGraph()
     window.addEventListener(SHOW_GRAPH, show)
     return () => window.removeEventListener(SHOW_GRAPH, show)
-  }, [])
+  }, [showGraph])
 }
 
 type Scope = 'note' | 'all'

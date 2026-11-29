@@ -22,6 +22,7 @@ import { editorOnly, type Mode } from '../viewModes'
 import { FindBar } from './FindBar'
 import { FIND_COMMANDS, findShortcut, type FindAction } from './keys'
 import { NO_MATCHES, type FindStatus, type FindStep, type FindTarget } from './target'
+import { useStable } from '../stable'
 
 type Pane = 'editor' | 'preview'
 
@@ -69,16 +70,13 @@ export function useFind({ mode, noteOpen, editing, editor, preview }: Input): {
     target?.focus()
   }, [target])
 
-  const closeRef = useRef(close)
-  useInsertionEffect(() => {
-    closeRef.current = close
-  })
+  const closeFind = useStable(close)
   // While the bar is open: listen to the pane, and take its marks away when
   // the bar closes or moves to the other pane.
   useLayoutEffect(() => {
     if (!open || !target) return
     const stop = target.subscribe((change) => {
-      if (change === 'close') closeRef.current()
+      if (change === 'close') closeFind()
       else if (change === 'next') target.next()
       else if (change === 'previous') target.previous()
       else setChanges((n) => n + 1)
@@ -87,7 +85,7 @@ export function useFind({ mode, noteOpen, editing, editor, preview }: Input): {
       stop()
       target.clear()
     }
-  }, [open, target])
+  }, [open, target, closeFind])
   // Searches as the query changes (before paint, so the count never shows
   // the previous query).
   useLayoutEffect(() => {
@@ -172,7 +170,7 @@ export function useFind({ mode, noteOpen, editing, editor, preview }: Input): {
       const node = e.target instanceof Node ? e.target : null
       if (!bar.current?.contains(node) && !latest.current.target?.owns(node)) return
       e.preventDefault()
-      closeRef.current()
+      closeFind()
     }
     window.addEventListener('keydown', onKey, true)
     window.addEventListener('keydown', onEscape)
@@ -180,7 +178,7 @@ export function useFind({ mode, noteOpen, editing, editor, preview }: Input): {
       window.removeEventListener('keydown', onKey, true)
       window.removeEventListener('keydown', onEscape)
     }
-  }, [])
+  }, [closeFind])
 
   const commands: CommandHandlers = {}
   if (noteOpen) {

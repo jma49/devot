@@ -6,10 +6,11 @@
 // editor Tab indents and moves between table cells. Escape then Tab (or
 // Shift+Tab) in the editor works too: CodeMirror leaves the next Tab alone
 // for two seconds after Escape, and it moves on like a pane's Tab.
-import { useEffect, useInsertionEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { sheetOpen } from './commands/dispatch'
 import { commandMatches } from './commands/registry'
 import { isImeKey } from './ime'
+import { useStable } from './stable'
 
 export type Area = 'sidebar' | 'list' | 'editor' | 'history'
 
@@ -98,10 +99,7 @@ function paneOf(e: KeyboardEvent): Area | undefined {
  * alone).
  */
 export function usePaneTab(move: (step: 1 | -1, from: Area) => void) {
-  const latest = useRef(move)
-  useInsertionEffect(() => {
-    latest.current = move
-  })
+  const moveArea = useStable(move)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || isImeKey(e) || sheetOpen()) return
@@ -113,9 +111,9 @@ export function usePaneTab(move: (step: 1 | -1, from: Area) => void) {
       const from = step === 0 ? undefined : paneOf(e)
       if (!step || !from) return
       e.preventDefault()
-      latest.current(step, from)
+      moveArea(step, from)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [moveArea])
 }
