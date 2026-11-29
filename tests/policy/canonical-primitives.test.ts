@@ -167,7 +167,7 @@ it('hex-encodes bytes in src/ and clipper/ only through src/core/hex.ts', () => 
 it('waits a while only through src/core/sleep.ts', () => {
   expect(
     sourcesMatching(
-      /new Promise(?:<void>)?\(\(?\w+\)? => setTimeout\(\w+, [^)]+\)\)/,
+      /new Promise(?:<void>)?\(\(?\w+\)? => \{?\s*setTimeout\(\w+, [^)]+\)\s*\}?\)/,
       ['src/core/sleep.ts'],
       'src',
       'clipper',
@@ -178,7 +178,7 @@ it('waits a while only through src/core/sleep.ts', () => {
 it('formats a medium date with a short time only through fullDate in format.ts', () => {
   expect(
     sourcesMatching(
-      /dateStyle: 'medium',\s*timeStyle: 'short'/,
+      /dateStyle: 'medium',\s*timeStyle: 'short'|timeStyle: 'short',\s*dateStyle: 'medium'/,
       ['src/renderer/src/format.ts'],
       'src',
     ),
