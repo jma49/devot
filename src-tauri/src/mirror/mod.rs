@@ -16,13 +16,14 @@
 
 mod folder;
 
+use crate::hash::sha256_hex;
 use crate::settings_file::{Codes, SettingsFile};
 use crate::storage::{Db, valid_note_id, valid_uuid};
 #[cfg(desktop)]
 use crate::strings;
 use folder::{
     Manifest, OpResult, Root, Seen, create_manifest, disk_state, has_entries, parse_manifest,
-    probe_writable, read_manifest, read_note, save_manifest, sha256_hex,
+    probe_writable, read_manifest, read_note, save_manifest,
 };
 use serde::Serialize;
 use serde_json::{Map, Value};

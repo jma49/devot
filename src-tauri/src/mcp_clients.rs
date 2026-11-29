@@ -451,15 +451,9 @@ fn real_path(path: &Path) -> Result<PathBuf, &'static str> {
 
 /// What the file held when Settings showed it: `missing`, or its SHA-256.
 fn revision_of(text: Option<&str>) -> String {
-    use sha2::Digest as _;
     text.map_or_else(
         || MISSING.to_owned(),
-        |text| {
-            sha2::Sha256::digest(text.as_bytes())
-                .iter()
-                .map(|byte| format!("{byte:02x}"))
-                .collect()
-        },
+        |text| crate::hash::sha256_hex(text.as_bytes()),
     )
 }
 

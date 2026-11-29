@@ -38,6 +38,7 @@ mod external;
 mod fonts;
 #[cfg(desktop)]
 mod format_menu;
+mod hash;
 #[cfg(desktop)]
 mod http_api;
 mod image_text;

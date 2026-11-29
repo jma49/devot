@@ -20,7 +20,7 @@
 use crate::atomic_file::{self, Folder, Place, TempDir};
 use crate::editor_settings::EditorSettingsStore;
 use crate::page_setup::{PageLayout, PageLook};
-use crate::storage::{Db, valid_note_id};
+use crate::storage::{Db, MAX_TITLE_CHARS, valid_note_id};
 use crate::strings;
 use base64::Engine;
 use serde::{Deserialize, Serialize};
@@ -37,7 +37,6 @@ pub const MAX_IMAGES: usize = 10_000;
 /// A file or folder name's stem, in UTF-8 bytes (a name may take 255; the
 /// extension and numbering come on top).
 pub const MAX_NAME_BYTES: usize = 200;
-const MAX_TITLE_CHARS: usize = 1_000;
 const MAX_PATH_BYTES: usize = 4096;
 pub const ATTACHMENTS: &str = "attachments";
 const PLACEHOLDER_PREFIX: &str = "devot-image-";

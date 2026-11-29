@@ -24,6 +24,11 @@ Historical helpers, duplicate validators and one-off wrappers are migrated to th
 - Window notice bars: `Notice` and `Notices` in `src/renderer/src/Notices.tsx`.
 - Rust state pushed to windows: `followRustState` in `src/renderer/src/rustState.ts` and `createSyncedStore` in `src/renderer/src/syncedStore.ts`.
 - Atomic file writes and JSON settings files with damaged-copy recovery: `src-tauri/src/atomic_file.rs` and `src-tauri/src/settings_file.rs` (`SettingsFile`).
+- Hex digests in Rust: `src-tauri/src/hash.rs` (`hex`, `sha256_hex`).
+- Rust locks whose value survives a panicking holder: `crate::locks::lock`.
+- Log and error codes a window hands back to Rust: `logs::is_error_code` and `logs::is_error_or_warn_code`, never a local length and character check.
+- Shortcut key names in Rust: `keyboard_shortcuts::known_key`; the Format menu adds Escape on top.
+- Rust guards for these: `tests/policy/rust-primitives.test.ts`.
 
 Keep a separate implementation only when an explicit runtime or deployment boundary requires it, and enforce that boundary with a test.
 For example, `src/core/sync/protocol.ts` and `share/src/envelope.ts` import nothing so Node's native type-stripping and the standalone share viewer page can run them directly (`tests/policy/relay-boundary.test.ts`, `tests/policy/architecture-gates.test.ts`).

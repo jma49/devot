@@ -24,6 +24,7 @@
 
 use crate::atomic_file::{self, Folder, Place, Stamp};
 use crate::export::{plain_rel_path, valid_rel_path};
+use crate::hash::{hex, sha256_hex};
 use crate::storage::{valid_note_id, valid_uuid};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -164,14 +165,6 @@ pub fn manifest_bytes(manifest: &Manifest) -> Vec<u8> {
         manifest,
     })
     .unwrap_or_default()
-}
-
-pub fn sha256_hex(bytes: &[u8]) -> String {
-    hex(&Sha256::digest(bytes))
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// A handle to the folder, from which every path in it is found folder by folder, never through a

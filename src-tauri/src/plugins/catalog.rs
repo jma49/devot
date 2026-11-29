@@ -8,7 +8,6 @@ use super::manifest::{self, PERMISSIONS};
 use super::package::MAX_TOTAL_BYTES;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 use tauri::Url;
 
 pub const INDEX_URL: &str = "https://devot.online/plugins/index.json";
@@ -133,10 +132,7 @@ pub fn archive_url(index: &Url, listing: &Listing) -> Result<Url, &'static str> 
 }
 
 pub fn check_archive(listing: &Listing, bytes: &[u8]) -> Result<(), &'static str> {
-    let digest: String = Sha256::digest(bytes)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
+    let digest = crate::hash::sha256_hex(bytes);
     if bytes.len() as u64 == listing.bytes && digest == listing.sha256 {
         Ok(())
     } else {

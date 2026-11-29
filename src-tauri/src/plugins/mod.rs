@@ -1111,7 +1111,6 @@ mod tests {
     }
 
     fn listing_of(archive: &[u8], version: &str) -> catalog::Listing {
-        use sha2::Digest;
         catalog::Listing {
             id: "com.example.hello".into(),
             name: "Hello".into(),
@@ -1123,10 +1122,7 @@ mod tests {
             permissions: vec!["commands".into(), "import".into()],
             archive: "/plugins/hello.zip".into(),
             bytes: archive.len() as u64,
-            sha256: sha2::Sha256::digest(archive)
-                .iter()
-                .map(|b| format!("{b:02x}"))
-                .collect(),
+            sha256: crate::hash::sha256_hex(archive),
             source: "https://example.com/hello".into(),
         }
     }

@@ -157,37 +157,10 @@ const MOD_SHIFT: u8 = 2;
 const MOD_ALT: u8 = 4;
 const MOD_CMD: u8 = 8;
 
-/// Spelled as `shortcutAccelerator` does (src/renderer/src/commands/keys.ts).
+/// Spelled as `shortcutAccelerator` does (src/renderer/src/commands/keys.ts). Unlike a stored
+/// shortcut (`keyboard_shortcuts`), an accelerator may also be on Escape.
 fn known_key(key: &str) -> bool {
-    const NAMED: &[&str] = &[
-        "Enter",
-        "Backspace",
-        "Delete",
-        "Escape",
-        "Tab",
-        "Space",
-        "ArrowUp",
-        "ArrowDown",
-        "ArrowLeft",
-        "ArrowRight",
-        "Home",
-        "End",
-        "PageUp",
-        "PageDown",
-    ];
-    let mut chars = key.chars();
-    match (chars.next(), chars.next()) {
-        (Some(c), None) => {
-            c.is_ascii_uppercase() || c.is_ascii_digit() || ".,/;'[]\\-=`".contains(c)
-        }
-        _ => {
-            NAMED.contains(&key)
-                || key
-                    .strip_prefix('F')
-                    .and_then(|n| n.parse::<u8>().ok())
-                    .is_some_and(|n| (1..=12).contains(&n) && !key.starts_with("F0"))
-        }
-    }
+    key == "Escape" || crate::keyboard_shortcuts::known_key(key)
 }
 
 /// It needs Command or Control, so it can never take a key that types text.

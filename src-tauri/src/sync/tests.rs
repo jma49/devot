@@ -76,7 +76,7 @@ fn hex<const N: usize>(text: &str) -> [u8; N] {
 }
 
 pub(super) fn to_hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
+    crate::hash::hex(bytes)
 }
 
 fn sample(len: usize) -> Vec<u8> {
