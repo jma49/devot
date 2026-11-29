@@ -1,4 +1,4 @@
-import { useContext, useId, useMemo, useState, type KeyboardEvent } from 'react'
+import { useContext, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { errorCode } from '../../../core/errors'
 import { useKeyLayout } from '../commands/dispatch'
@@ -77,6 +77,7 @@ export function KeyboardSection() {
   const [resettingAll, setResettingAll] = useState(false)
   const [query, setQuery] = useState('')
   const [error, setError] = useState<string>()
+  const filterInput = useRef<HTMLInputElement>(null)
   useKeyLayout()
   const ids = useId()
   const locale = useLocale()
@@ -160,16 +161,37 @@ export function KeyboardSection() {
       <div className="settings-search shortcuts-filter">
         <Icon name="search" size="sm" />
         <input
+          ref={filterInput}
           type="search"
           className="settings-search-field"
           aria-label={t('shortcuts.search')}
           placeholder={t('shortcuts.search')}
           value={query}
           onChange={(e) => setQuery(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && query && !isImeKey(e.nativeEvent)) {
+              e.preventDefault()
+              setQuery('')
+            }
+          }}
         />
+        {query ? (
+          <button
+            type="button"
+            className="search-clear"
+            aria-label={t('search.clear')}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setQuery('')
+              filterInput.current?.focus()
+            }}
+          >
+            <Icon name="tag.remove" size="sm" />
+          </button>
+        ) : null}
       </div>
       <p>{t('shortcuts.detail')}</p>
-      {groups.length === 0 ? <p>{t('shortcuts.noMatch')}</p> : null}
+      {groups.length === 0 ? <p className="settings-empty">{t('shortcuts.noMatch')}</p> : null}
       {groups.map(({ group, commands }) => (
         <SettingsSection key={group} title={GROUP_LABELS[group]}>
           <ul className="shortcut-list">

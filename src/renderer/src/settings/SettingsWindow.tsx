@@ -137,9 +137,39 @@ export function SettingsWindow() {
   }, [target])
 
   const latestShow = useRef(show)
+  const latestHistory = useRef({ goBack, goForward })
   useInsertionEffect(() => {
     latestShow.current = show
+    latestHistory.current = { goBack, goForward }
   })
+
+  useEffect(() => {
+    const onWindowKey = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented || isImeKey(event)) return
+      const active = document.activeElement
+      if (active?.matches('.shortcut-key[aria-pressed="true"]')) return
+      if (event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey) {
+        const key = event.key.toLowerCase()
+        if (key === 'f') {
+          event.preventDefault()
+          searchInput.current?.focus()
+          searchInput.current?.select()
+          return
+        }
+        const editable =
+          active instanceof HTMLInputElement ||
+          active instanceof HTMLTextAreaElement ||
+          (active instanceof HTMLElement && active.isContentEditable)
+        if (!editable && (event.key === '[' || event.key === ']')) {
+          event.preventDefault()
+          if (event.key === '[') latestHistory.current.goBack()
+          else latestHistory.current.goForward()
+        }
+      }
+    }
+    window.addEventListener('keydown', onWindowKey)
+    return () => window.removeEventListener('keydown', onWindowKey)
+  }, [])
 
   useEffect(() => {
     const asked = (e: Event) => {
@@ -261,82 +291,86 @@ export function SettingsWindow() {
             </button>
           ) : null}
         </div>
-        {searching ? (
-          <div
-            id="settings-results"
-            className="settings-results"
-            role="listbox"
-            aria-label={t('settings.results')}
-            onKeyDown={onSearchKey}
-          >
-            {results.length === 0 ? (
-              <p className="settings-no-results">{t('settings.noResults')}</p>
-            ) : (
-              results.map((result, index) => {
-                const tile = PANE_TILES[result.pane]
-                return (
-                  <button
-                    key={`${result.pane}:${result.label}`}
-                    type="button"
-                    id={`settings-result-${index}`}
-                    role="option"
-                    aria-selected={index === resultIndex}
-                    onFocus={() => setResultIndex(index)}
-                    className="settings-nav-row settings-result"
-                    onClick={() => openResult(result)}
-                  >
-                    <span
-                      className="settings-nav-tile"
-                      style={{
-                        background: tile.color,
-                        color: tile.foreground ?? 'var(--color-icon-tile-foreground)',
-                      }}
+        <div className="settings-nav-list">
+          {searching ? (
+            <div
+              id="settings-results"
+              className="settings-results"
+              role="listbox"
+              aria-label={t('settings.results')}
+              onKeyDown={onSearchKey}
+            >
+              {results.length === 0 ? (
+                <p className="settings-no-results">{t('settings.noResults')}</p>
+              ) : (
+                results.map((result, index) => {
+                  const tile = PANE_TILES[result.pane]
+                  return (
+                    <button
+                      key={`${result.pane}:${result.label}`}
+                      type="button"
+                      id={`settings-result-${index}`}
+                      role="option"
+                      aria-selected={index === resultIndex}
+                      onFocus={() => setResultIndex(index)}
+                      className="settings-nav-row settings-result"
+                      onClick={() => openResult(result)}
                     >
-                      <Icon name={tile.icon} size="sm" weight="semibold" />
-                    </span>
-                    <span className="settings-nav-label">{t(result.label)}</span>
-                    {result.paneLabel ? (
-                      <span className="settings-result-pane">{t(result.paneLabel)}</span>
-                    ) : null}
-                  </button>
-                )
-              })
-            )}
-          </div>
-        ) : (
-          PANES.map((id) => {
-            const selected = id === pane
-            const tile = PANE_TILES[id]
-            return (
-              <button
-                key={id}
-                ref={(button) => {
-                  if (button) tabs.current.set(id, button)
-                  else tabs.current.delete(id)
-                }}
-                id={tabId(id)}
-                type="button"
-                role="tab"
-                className="settings-nav-row"
-                aria-selected={selected}
-                aria-controls={selected ? PANEL_ID : undefined}
-                tabIndex={selected ? 0 : -1}
-                onClick={() => show(id)}
-              >
-                <span
-                  className="settings-nav-tile"
-                  style={{
-                    background: tile.color,
-                    color: tile.foreground ?? 'var(--color-icon-tile-foreground)',
+                      <span
+                        className="settings-nav-tile"
+                        style={{
+                          background: tile.color,
+                          color: tile.foreground ?? 'var(--color-icon-tile-foreground)',
+                        }}
+                      >
+                        <Icon name={tile.icon} size="sm" weight="semibold" />
+                      </span>
+                      <span className="settings-result-text">
+                        <span className="settings-nav-label">{t(result.label)}</span>
+                        {result.paneLabel ? (
+                          <span className="settings-result-pane">{t(result.paneLabel)}</span>
+                        ) : null}
+                      </span>
+                    </button>
+                  )
+                })
+              )}
+            </div>
+          ) : (
+            PANES.map((id) => {
+              const selected = id === pane
+              const tile = PANE_TILES[id]
+              return (
+                <button
+                  key={id}
+                  ref={(button) => {
+                    if (button) tabs.current.set(id, button)
+                    else tabs.current.delete(id)
                   }}
+                  id={tabId(id)}
+                  type="button"
+                  role="tab"
+                  className="settings-nav-row"
+                  aria-selected={selected}
+                  aria-controls={selected ? PANEL_ID : undefined}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => show(id)}
                 >
-                  <Icon name={tile.icon} size="sm" weight="semibold" />
-                </span>
-                <span className="settings-nav-label">{t(PANE_TABS[id].label)}</span>
-              </button>
-            )
-          })
-        )}
+                  <span
+                    className="settings-nav-tile"
+                    style={{
+                      background: tile.color,
+                      color: tile.foreground ?? 'var(--color-icon-tile-foreground)',
+                    }}
+                  >
+                    <Icon name={tile.icon} size="sm" weight="semibold" />
+                  </span>
+                  <span className="settings-nav-label">{t(PANE_TABS[id].label)}</span>
+                </button>
+              )
+            })
+          )}
+        </div>
       </nav>
       <div className="settings-main">
         <header

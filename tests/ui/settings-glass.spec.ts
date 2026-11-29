@@ -96,6 +96,16 @@ test('the Settings window adjusts how see-through Glass is with a slider', async
   await expect
     .poll(() => calls(page, 'editor_settings_set'))
     .toEqual([{ patch: { windowTransparency: 40 } }, { patch: { windowTransparency: 35 } }])
+
+  await sliderValue(page, 0).dblclick()
+  await expect(sliderValue(page, 0)).toHaveText('0')
+  await expect
+    .poll(() => calls(page, 'editor_settings_set'))
+    .toEqual([
+      { patch: { windowTransparency: 40 } },
+      { patch: { windowTransparency: 35 } },
+      { patch: { windowTransparency: 0 } },
+    ])
 })
 
 test('the Settings window adjusts the glass material with its own slider', async ({ page }) => {
