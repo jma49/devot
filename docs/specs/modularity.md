@@ -22,6 +22,7 @@ Historical helpers, duplicate validators and one-off wrappers are migrated to th
 - Binary base64 encoding and decoding: `src/core/base64.ts` (`toBase64`, `fromBase64`).
 - Web Storage access in the UI: `src/renderer/src/localStore.ts` (`localStore`, `sessionStore`).
 - Window notice bars: `Notice` and `Notices` in `src/renderer/src/Notices.tsx`.
+- Modal dialogs in the UI (opening, Escape, the web view's own close, focus on leaving): `useModalDialog` in `src/renderer/src/modalDialog.ts`.
 - Rust state pushed to windows: `followRustState` in `src/renderer/src/rustState.ts` and `createSyncedStore` in `src/renderer/src/syncedStore.ts`.
 - Atomic file writes and JSON settings files with damaged-copy recovery: `src-tauri/src/atomic_file.rs` and `src-tauri/src/settings_file.rs` (`SettingsFile`).
 

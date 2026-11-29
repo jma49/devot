@@ -8,6 +8,7 @@ import { countOf } from './format'
 import { displayTitle, displayTitles } from './headlines'
 import { currentLocale, format, t } from './i18n'
 import { failureText, logFailure } from './failure'
+import { useModalDialog } from './modalDialog'
 
 const when = (at: number, locale: string) =>
   new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(at)
@@ -68,7 +69,6 @@ export function RevisionHistory(props: {
   const restoreRequest = useRef({ sequence: 0 })
   const listRequest = useRef({ sequence: 0 })
   const diffRequest = useRef({ sequence: 0 })
-  const dialog = useRef<HTMLDialogElement>(null)
   const list = useRef<HTMLUListElement>(null)
   const [versions, setVersions] = useState<Load<HistoryEntry[]>>()
   const entries = versions?.kind === 'ready' ? versions.value : undefined
@@ -93,14 +93,16 @@ export function RevisionHistory(props: {
     }
   }, [core, noteId, props.title])
 
+  const dialog = useModalDialog({
+    onCancel: () => props.onClose?.(),
+    busy,
+    followClose: true,
+    onOpen: () => list.current?.focus(),
+  })
   useLayoutEffect(() => {
     const restoreGuard = restoreRequest.current
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    if (el) list.current?.focus()
     return () => {
       restoreGuard.sequence++
-      el?.close()
     }
   }, [])
 
@@ -307,23 +309,7 @@ export function RevisionHistory(props: {
   )
   if (props.inline) return <div className="inspector-history">{content}</div>
   return (
-    <dialog
-      ref={dialog}
-      className="sheet history"
-      aria-labelledby={prefix}
-      onCancel={(e) => {
-        e.preventDefault()
-        if (!busy) props.onClose?.()
-      }}
-      // WebKit stops honouring preventDefault after a few Escapes in a row
-      // and closes the dialog itself: reopen it while busy, else tell App.
-      // (A close queued before the dialog was shown again is stale.)
-      onClose={(e) => {
-        if (e.target !== e.currentTarget || dialog.current?.open) return
-        if (busy) dialog.current?.showModal()
-        else props.onClose?.()
-      }}
-    >
+    <dialog {...dialog} className="sheet history" aria-labelledby={prefix}>
       {content}
     </dialog>
   )

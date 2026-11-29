@@ -1,11 +1,12 @@
 import { fieldStep } from './Picker'
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
 import type { BookNode } from '../../core/books'
 import { bookOptions, currentBookOption, filterBooks, firstBookMatch, NO_BOOK } from './BookPicker'
 import { format, t } from './i18n'
 import { Icon } from './icons/Icon'
 import { BookIcon } from './BookIcon'
 import { isImeKey } from './ime'
+import { useModalDialog } from './modalDialog'
 
 const optionId = (i: number) => `move-note-option-${i}`
 
@@ -21,14 +22,9 @@ export function MoveNoteDialog(props: {
   onMove: (bookId: string | null) => void
   onCancel: () => void
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
+  const dialog = useModalDialog({ onCancel: props.onCancel })
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
-  useLayoutEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    return () => el?.close()
-  }, [])
 
   const all = [
     {
@@ -71,14 +67,10 @@ export function MoveNoteDialog(props: {
 
   return (
     <dialog
-      ref={dialog}
+      {...dialog}
       className="sheet move-note"
       aria-labelledby="move-note-title"
       aria-describedby="move-note-detail"
-      onCancel={(e) => {
-        e.preventDefault()
-        props.onCancel()
-      }}
     >
       <h2 id="move-note-title" className="sheet-title">
         {t('moveNote.title')}

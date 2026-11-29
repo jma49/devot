@@ -1,5 +1,5 @@
 import { fieldStep } from './Picker'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import type { BookRecord, NoteSummary, TemplateDraft } from '../../core'
 import { headline } from '../../core/extract'
 import type { Core } from './core-client'
@@ -8,6 +8,7 @@ import { format, t } from './i18n'
 import { isImeKey } from './ime'
 import { starterTemplates } from './starterTemplates'
 import { templateGroups } from './templates'
+import { useModalDialog } from './modalDialog'
 
 const optionId = (i: number) => `template-option-${i}`
 
@@ -37,15 +38,10 @@ export function TemplatePicker(props: {
 }) {
   const { core, bookId } = props
   const headlines = useHeadlines(props.headlines, props.templates)
-  const dialog = useRef<HTMLDialogElement>(null)
+  const dialog = useModalDialog({ onCancel: props.onCancel })
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const [draft, setDraft] = useState<{ id: string; draft: Draft | null }>()
-  useLayoutEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    return () => el?.close()
-  }, [])
 
   const groups = useMemo(
     () => templateGroups(props.templates, props.recent, query, props.locales),
@@ -111,15 +107,7 @@ export function TemplatePicker(props: {
   const bookName = (id: string | null) => props.books.find((b) => b.id === id)?.name
 
   return (
-    <dialog
-      ref={dialog}
-      className="sheet templates"
-      aria-labelledby="templates-title"
-      onCancel={(e) => {
-        e.preventDefault()
-        props.onCancel()
-      }}
-    >
+    <dialog {...dialog} className="sheet templates" aria-labelledby="templates-title">
       <h2 id="templates-title" className="sheet-title">
         {t(props.intoOpenNote ? 'templates.chooseTitle' : 'templates.pickTitle')}
       </h2>

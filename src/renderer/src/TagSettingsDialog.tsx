@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { isCustomTagColor, MAX_TAG_NAME_CHARS } from '../../core/tags'
 import type { TagColorValue, TagRecord } from '../../core/storage'
 import { trimWhitespace } from '../../core/text'
@@ -7,6 +7,7 @@ import { isImeKey } from './ime'
 import { useNameLimit } from './nameLimit'
 import { ColorPicker } from './ColorPicker'
 import { ColorSwatches } from './ColorSwatches'
+import { useModalDialog } from './modalDialog'
 
 export function TagSettingsDialog(props: {
   tag: Pick<TagRecord, 'id' | 'name' | 'color'>
@@ -14,16 +15,11 @@ export function TagSettingsDialog(props: {
   onCancel: () => void
 }) {
   const { tag } = props
-  const dialog = useRef<HTMLDialogElement>(null)
+  const dialog = useModalDialog({ onCancel: props.onCancel })
   const [name, setName] = useState(tag.name)
   const [color, setColor] = useState<TagColorValue | null>(tag.color)
   const [picking, setPicking] = useState(false)
   const limit = useNameLimit(name, MAX_TAG_NAME_CHARS, setName)
-  useLayoutEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    return () => el?.close()
-  }, [])
 
   const clean = trimWhitespace(name)
   const save = () => {
@@ -32,15 +28,7 @@ export function TagSettingsDialog(props: {
   }
 
   return (
-    <dialog
-      ref={dialog}
-      className="sheet tag-settings"
-      aria-labelledby="tag-settings-title"
-      onCancel={(e) => {
-        e.preventDefault()
-        props.onCancel()
-      }}
-    >
+    <dialog {...dialog} className="sheet tag-settings" aria-labelledby="tag-settings-title">
       <h2 id="tag-settings-title" className="sheet-title">
         {t('tagSettings.title')}
       </h2>
