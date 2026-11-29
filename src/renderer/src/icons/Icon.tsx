@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../../core/escapeHtml'
 import { invoke } from '../ipc'
 import { localStore } from '../localStore'
 import { version } from '../../../../package.json'
@@ -412,9 +413,6 @@ interface LucideData {
   node: [tag: string, attributes: Record<string, string>][]
 }
 
-const attributeText = (value: string) =>
-  value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-
 /**
  * The markup React's server renderer gives `<Glyph size={size} className={className} />`, without
  * that renderer in the startup bundle (issue 742).
@@ -428,7 +426,7 @@ export function lucideMarkup(Glyph: LucideIcon, size: number, className: string)
     .map(([tag, attributes]) => {
       const text = Object.entries(attributes)
         .filter(([key]) => key !== 'key')
-        .map(([key, value]) => ` ${key}="${attributeText(String(value))}"`)
+        .map(([key, value]) => ` ${key}="${escapeHtml(String(value))}"`)
         .join('')
       return `<${tag}${text}></${tag}>`
     })

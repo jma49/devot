@@ -47,6 +47,7 @@ import { scrollRowIntoView } from './listScroll'
 import { ListHeader } from './ListHeader'
 import { usePendingFocus } from './pendingFocus'
 import { useLocale } from './liveLocale'
+import { useNow } from './useNow'
 
 interface Props {
   /**
@@ -105,8 +106,6 @@ interface Props {
   capped?: boolean | undefined
 }
 
-const MINUTE = 60_000
-
 /** Lists longer than this render only the rows near the part that shows (listWindow.ts); with thousands of rows, every change anywhere in the window costs more. */
 const WINDOW_FROM = 200
 const OVERSCAN_PX = 600
@@ -125,15 +124,6 @@ type Entry =
   | { kind: 'row'; key: string; note: NoteSummary; index: number }
 
 /** The current time, refreshed every minute so relative times stay right. */
-export function useNow(): number {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), MINUTE)
-    return () => clearInterval(timer)
-  }, [])
-  return now
-}
-
 function spacer(key: string, height: number) {
   return <li key={key} className="rows-spacer" role="presentation" style={{ height }} />
 }

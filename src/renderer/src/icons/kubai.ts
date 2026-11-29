@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../../core/escapeHtml'
 import catalog from '../../../../design/icons/kubai.json'
 import type { IconName } from './symbols'
 
@@ -50,11 +51,8 @@ let instances = 0
 /** An id for one drawn glyph, so its gradients and filters never resolve to another's. */
 export const kubaiInstanceId = () => `kd${(instances++).toString(36)}`
 
-const attributeText = (value: string) =>
-  value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
-
 export const kubaiContent = (content: string, id: string) => content.replaceAll('__K__', id)
 
 export function kubaiMarkup(content: string, box: number, className: string, id: string): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${KUBAI_VIEWBOX}" width="${box}" height="${box}" fill="none" overflow="visible" class="${attributeText(className)}" aria-hidden="true">${kubaiContent(content, id)}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${KUBAI_VIEWBOX}" width="${box}" height="${box}" fill="none" overflow="visible" class="${escapeHtml(className)}" aria-hidden="true">${kubaiContent(content, id)}</svg>`
 }

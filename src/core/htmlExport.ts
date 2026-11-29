@@ -15,6 +15,7 @@
 // - Simple HTML (Copy as Simple HTML) also leaves out every class and style, heading ids, front matter, swatches, code block headers and highlighting, and diagram
 //   drawings; alerts become block quotes with a bold title. A sized image gets no `width` either (Half has no pixel width to give).
 
+import { escapeHtml } from './escapeHtml'
 import type { Element, ElementContent, Properties, Root, RootContent } from 'hast'
 import { textOf } from './hastText'
 import { fromHtml } from 'hast-util-from-html'
@@ -220,9 +221,6 @@ export function pageBody(tree: Root, options: PageOptions): PageBody {
   }
 }
 
-const escapeText = (text: string) =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-
 export const PAGE_CSP = "default-src 'none'; img-src data: https: http:; style-src 'unsafe-inline'"
 
 export const PRINT_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'"
@@ -238,13 +236,13 @@ export function htmlDocument(page: {
   const csp = page.print ? PRINT_CSP : PAGE_CSP
   return [
     '<!doctype html>',
-    `<html lang="${escapeText(page.lang).replace(/"/g, '&quot;')}">`,
+    `<html lang="${escapeHtml(page.lang).replace(/"/g, '&quot;')}">`,
     '<head>',
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<meta http-equiv="Content-Security-Policy" content="${csp}">`,
     '<meta name="generator" content="Devot">',
-    `<title>${escapeText(page.title)}</title>`,
+    `<title>${escapeHtml(page.title)}</title>`,
     // `</style` cannot appear inside the style element.
     `<style>${page.css.replace(/<\/style/gi, '<\\/style')}</style>`,
     '</head>',
