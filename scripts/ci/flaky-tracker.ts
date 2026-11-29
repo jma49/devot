@@ -1,5 +1,6 @@
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { github } from './github.ts'
 
 // CI helper for .github/workflows/flaky-tracker.yml: after a CI run on main or in the merge queue,
 // every test that passed only on its retry (a "Flaky" warning annotation from the iPhone test
@@ -130,20 +131,7 @@ export function plan(found: readonly Sighting[], open: readonly Issue[]) {
     }))
 }
 
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`https://api.github.com${path}`, {
-    ...init,
-    headers: {
-      accept: 'application/vnd.github+json',
-      authorization: `Bearer ${process.env['GITHUB_TOKEN'] ?? ''}`,
-      'x-github-api-version': '2022-11-28',
-      ...(init?.body ? { 'content-type': 'application/json' } : {}),
-    },
-  })
-  if (!response.ok) throw new Error(`E_FLAKY_TRACKER_API status=${response.status} path=${path}`)
-  const text = await response.text()
-  return (text ? JSON.parse(text) : undefined) as T
-}
+const api = <T>(path: string, init?: RequestInit) => github<T>(path, 'E_FLAKY_TRACKER_API', init)
 
 async function main() {
   const repo = process.env['GITHUB_REPOSITORY']

@@ -1,5 +1,6 @@
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { githubFetch, repoPath } from './github.ts'
 
 // CI helper for the `cache-prune` job of .github/workflows/ci.yml (docs/specs/quality.md, CI caches).
 // GitHub evicts a cache only after 7 days unused or at the 10 GB limit, so each new version of a
@@ -68,21 +69,10 @@ export function prunePlan(caches: readonly Cache[], now: number) {
   }
 }
 
-async function api(path: string, method = 'GET') {
-  return fetch(`https://api.github.com/repos/${process.env['GITHUB_REPOSITORY']}${path}`, {
-    method,
-    headers: {
-      accept: 'application/vnd.github+json',
-      authorization: `Bearer ${process.env['GITHUB_TOKEN'] ?? ''}`,
-      'x-github-api-version': '2022-11-28',
-    },
-  })
-}
-
 async function listCaches() {
   const caches: Cache[] = []
   for (let page = 1; ; page++) {
-    const response = await api(`/actions/caches?per_page=100&page=${page}`)
+    const response = await githubFetch(repoPath(`/actions/caches?per_page=100&page=${page}`))
     if (!response.ok) throw new Error(`E_CACHE_LIST status=${response.status}`)
     const { actions_caches } = (await response.json()) as { actions_caches: Cache[] }
     caches.push(...actions_caches)
@@ -96,7 +86,9 @@ async function main() {
   const plan = prunePlan(await listCaches(), Date.now())
   let kept = plan.kept
   for (const cache of plan.delete) {
-    const response = await api(`/actions/caches/${cache.id}`, 'DELETE')
+    const response = await githubFetch(repoPath(`/actions/caches/${cache.id}`), {
+      method: 'DELETE',
+    })
     const removed = response.ok || response.status === 404
     if (!removed) kept += cache.size_in_bytes
     const outcome = removed ? 'deleted' : `E_CACHE_DELETE status=${response.status}`
