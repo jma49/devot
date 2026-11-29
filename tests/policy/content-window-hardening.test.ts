@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { listFiles } from '../support/git-files'
 
 const SRC = 'src-tauri/src'
 
@@ -9,13 +10,8 @@ const SRC = 'src-tauri/src'
 const CONTENT_WINDOWS = ['main_windows.rs', 'note_window.rs']
 const APP_UI_WINDOWS = ['cli_export.rs', 'menu_bar.rs', 'settings.rs']
 
-function rustFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name)
-    if (entry.isDirectory()) return rustFiles(path)
-    return entry.name.endsWith('.rs') ? [path] : []
-  })
-}
+const rustFiles = (dir: string): string[] =>
+  listFiles('.', dir).filter((file) => file.endsWith('.rs'))
 
 function relative(path: string): string {
   return path.slice(SRC.length + 1)
