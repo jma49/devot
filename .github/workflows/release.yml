@@ -92,18 +92,11 @@ jobs:
       # The documented gate, checked rather than remembered: the tag is a
       # merged pull request's merge commit, and a full CI run passed on that
       # commit (docs/releasing.md).
-      # release-version is the one source of the version: a tag must name it.
+      # release-version is the one source of the version; the gate below checks a tag names it.
       - name: Read the version
         id: version
-        env:
-          REF: ${{ github.ref }}
-          TAG: ${{ github.ref_name }}
         run: |
           named="v$(tr -d '[:space:]' < release-version)"
-          if [ "${REF#refs/tags/}" != "$REF" ] && [ "$TAG" != "$named" ]; then
-            echo "::error::E_RELEASE_VERSION_FILE: $TAG is not the version release-version names ($named); tag a release pull request's commit (docs/releasing.md)."
-            exit 1
-          fi
           echo "tag=$named" >> "$GITHUB_OUTPUT"
           node scripts/release/release.ts set-version "$named" >> "$GITHUB_OUTPUT"
       - name: Check the merged pull request passed CI
@@ -112,6 +105,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
+          named="v$(tr -d '[:space:]' < release-version)"
+          if [ "$TAG" != "$named" ]; then
+            echo "::error::E_RELEASE_VERSION_FILE: $TAG is not the version release-version names ($named); tag a release pull request's commit (docs/releasing.md)."
+            exit 1
+          fi
           sha=$(git rev-parse HEAD)
           prs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls")
           pr=$(jq -r --arg sha "$sha" \

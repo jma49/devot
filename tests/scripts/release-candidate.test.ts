@@ -65,4 +65,12 @@ it('builds the candidate when a release pull request reaches main, and a tag onl
     )
   }
   expect(readFileSync('.github/workflows/release.yml', 'utf8')).not.toContain('needs.build.outputs')
+  // A tag must name release-version, for the App Store build too.
+  for (const workflow of ['release.yml', 'app-store.yml'])
+    expect({
+      workflow,
+      checked: readFileSync(`.github/workflows/${workflow}`, 'utf8').includes(
+        'if [ "$TAG" != "$named" ]; then',
+      ),
+    }).toEqual({ workflow, checked: true })
 })
