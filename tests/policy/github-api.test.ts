@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { listFiles } from '../support/git-files'
+import { listFiles } from '../../scripts/git-files'
 
 it('calls the GitHub REST API from scripts only through scripts/ci/github.ts', () => {
   const offenders = listFiles('.', 'scripts')
