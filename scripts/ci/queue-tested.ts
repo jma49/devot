@@ -12,7 +12,9 @@ const GATES = ['policy', 'web', 'rust']
 // Only main saves the caches every run restores, so a change that could alter a cache key still
 // runs main, which saves the new caches.
 const CACHE_INPUTS = [
+  'src-tauri/Cargo.toml',
   'src-tauri/Cargo.lock',
+  'src-tauri/.cargo/config.toml',
   'src-tauri/rust-toolchain.toml',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
@@ -51,6 +53,15 @@ async function api<T>(path: string) {
   return (await response.json()) as T
 }
 
+async function jobsOf(run: number) {
+  const jobs: Job[] = []
+  for (let page = 1; ; page++) {
+    const batch = await api<{ jobs: Job[] }>(`/actions/runs/${run}/jobs?per_page=100&page=${page}`)
+    jobs.push(...batch.jobs)
+    if (batch.jobs.length < 100) return jobs
+  }
+}
+
 async function main() {
   const files = readFileSync(0, 'utf8').split('\n').filter(Boolean)
   if (touchesCacheInputs(files)) return
@@ -60,7 +71,7 @@ async function main() {
   )
   const runs = []
   for (const { id } of workflow_runs) {
-    const { jobs } = await api<{ jobs: Job[] }>(`/actions/runs/${id}/jobs?per_page=100`)
+    const jobs = await jobsOf(id)
     runs.push({ id, jobs })
   }
   const id = testedRun(runs)
