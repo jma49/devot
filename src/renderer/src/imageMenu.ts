@@ -5,7 +5,8 @@
 // the palette and any keys the user gives them act on the image at the
 // cursor too.
 import { invoke } from './ipc'
-import { useCallback, useSyncExternalStore } from 'react'
+import { useCallback } from 'react'
+import { createStore } from './store'
 import { errorCode } from '../../core/errors'
 import { IMAGE_SIZES, type ImageSize } from '../../core/images'
 import { editorCommandKeys, type CommandId } from './commands/registry'
@@ -114,26 +115,12 @@ export interface ImageActionFailure {
 }
 
 // Per window: the window that ran the action shows its notice.
-let failure: ImageActionFailure | null = null
-const failureListeners = new Set<() => void>()
-
-function setImageActionFailure(next: ImageActionFailure | null): void {
-  failure = next
-  failureListeners.forEach((listener) => listener())
-}
+const failure = createStore<ImageActionFailure | null>(null)
+const setImageActionFailure = failure.set
 
 export const dismissImageActionFailure = (): void => setImageActionFailure(null)
 
-export function useImageActionFailure(): ImageActionFailure | null {
-  return useSyncExternalStore(
-    (listener) => {
-      failureListeners.add(listener)
-      return () => failureListeners.delete(listener)
-    },
-    () => failure,
-    () => failure,
-  )
-}
+export const useImageActionFailure = failure.use
 
 const reportFailure = (action: 'copy' | 'save', fileId: string) => (error: unknown) => {
   const code = errorCode(error, 'E_COMMAND_FAILED')

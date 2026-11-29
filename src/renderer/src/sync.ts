@@ -3,7 +3,8 @@
 // here. After every change Rust sends `devot://sync-changed` with its snapshot to every window,
 // which re-sends it in the page as `devot:sync-changed` (the UI tests send that one).
 import { RESTORE_CHOICE } from '../../core/sync/restore'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState } from 'react'
+import { createStore } from './store'
 import * as Comlink from 'comlink'
 import { isErrorCode } from '../../core/errors'
 import { MAX_WALL } from '../../core/hlc'
@@ -194,12 +195,9 @@ export function readSnapshot(value: unknown): SyncSnapshot | undefined {
   }
 }
 
-let snapshot = SYNC_OFF
-const listeners = new Set<() => void>()
+const snapshot = createStore(SYNC_OFF)
 const publish = (next: SyncSnapshot | undefined) => {
-  if (!next) return
-  snapshot = next
-  for (const listener of listeners) listener()
+  if (next) snapshot.set(next)
 }
 
 /** Reads and shows a snapshot a command answered with. */
@@ -230,17 +228,9 @@ export function startSyncStatus(): void {
   })
 }
 
-export const syncSnapshot = (): SyncSnapshot => snapshot
+export const syncSnapshot = (): SyncSnapshot => snapshot.get()
 
-export function useSyncSnapshot(): SyncSnapshot {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
-    () => snapshot,
-  )
-}
+export const useSyncSnapshot = snapshot.use
 
 // A timer falls behind while the machine sleeps, so a pause is looked at again at least once a minute.
 const PAUSE_RECHECK_MS = 60_000
@@ -580,12 +570,12 @@ export function runSync(core: Core): () => void {
       })
       .catch(() => console.warn('W_SYNC_START_FAILED'))
   }
-  const listener = () => follow(snapshot)
-  listeners.add(listener)
+  const listener = () => follow(snapshot.get())
+  const unsubscribeSnapshot = snapshot.subscribe(listener)
   const unsubscribeLicence = subscribeLicence(listener)
   startLicence()
   startSyncStatus()
-  follow(snapshot)
+  follow(snapshot.get())
   const touched = () => void core.syncTouch().catch(() => undefined)
   window.addEventListener(DB_CHANGED, touched)
   const focused = () => void core.syncFocused().catch(() => undefined)
@@ -608,13 +598,13 @@ export function runSync(core: Core): () => void {
   socket.ready.catch(() => console.warn('W_SYNC_LISTEN_FAILED'))
   return () => {
     stopped = true
-    listeners.delete(listener)
+    unsubscribeSnapshot()
     unsubscribeLicence()
     window.removeEventListener(DB_CHANGED, touched)
     window.removeEventListener('focus', focused)
     document.removeEventListener('visibilitychange', shown)
     window.removeEventListener('pagehide', gone)
     socket.stop()
-    follow(snapshot)
+    follow(snapshot.get())
   }
 }

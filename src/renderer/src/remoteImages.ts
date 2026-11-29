@@ -1,30 +1,21 @@
 // The sites whose images the user loaded while Settings > Preview > Load Images from the Web is
 // off. Kept for this window's session only, so a restart asks again.
-import { useSyncExternalStore } from 'react'
+import { createStore } from './store'
 
-let loaded: readonly string[] = []
-const listeners = new Set<() => void>()
+const loaded = createStore<readonly string[]>([])
 
-export function loadedImageHosts(): readonly string[] {
-  return loaded
-}
+export const loadedImageHosts = loaded.get
 
 export function loadImagesFrom(host: string): void {
-  if (loaded.includes(host)) return
-  loaded = [...loaded, host]
-  for (const listener of listeners) listener()
+  if (loaded.get().includes(host)) return
+  loaded.set([...loaded.get(), host])
 }
 
-export function onLoadedImageHosts(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
-}
+export const onLoadedImageHosts = loaded.subscribe
 
-export const useLoadedImageHosts = (): readonly string[] =>
-  useSyncExternalStore(onLoadedImageHosts, loadedImageHosts)
+export const useLoadedImageHosts = loaded.use
 
 /** For tests: forgets every site, as a new session does. */
 export function forgetLoadedImageHosts(): void {
-  loaded = []
-  for (const listener of listeners) listener()
+  loaded.set([])
 }

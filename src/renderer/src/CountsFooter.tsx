@@ -3,6 +3,7 @@ import type { EditorCounts } from './editor/counts'
 import type { VimEditingMode } from './editor/vim'
 import { formatNumber } from './format'
 import { currentLocale, format, t } from './i18n'
+import { createStore } from './store'
 
 /** `12 of 340` for a selection, `340` for the note. */
 export function countText(whole: number, selected: number | undefined, locale: string): string {
@@ -66,23 +67,20 @@ export interface CountsStore {
 
 /** Holds the counts outside React state, so a new count renders the footer and not the window. */
 export function countsStore(): CountsStore {
-  let current: EditorCounts | null = null
-  let vimMode: VimEditingMode = null
-  const listeners = new Set<() => void>()
+  const counts = createStore<EditorCounts | null>(null)
+  const vimMode = createStore<VimEditingMode>(null)
   return {
-    getVimMode: () => vimMode,
-    setVimMode(mode) {
-      vimMode = mode
-      for (const listener of [...listeners]) listener()
-    },
-    get: () => current,
-    set(counts) {
-      current = counts
-      for (const listener of [...listeners]) listener()
-    },
+    getVimMode: vimMode.get,
+    setVimMode: vimMode.set,
+    get: counts.get,
+    set: counts.set,
     subscribe(listener) {
-      listeners.add(listener)
-      return () => void listeners.delete(listener)
+      const stopCounts = counts.subscribe(listener)
+      const stopVimMode = vimMode.subscribe(listener)
+      return () => {
+        stopCounts()
+        stopVimMode()
+      }
     },
   }
 }

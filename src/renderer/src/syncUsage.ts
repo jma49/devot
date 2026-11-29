@@ -1,6 +1,7 @@
 // What the relay holds and may hold, for Settings > Sync and the notice (docs/sync-relay.md,
 // Quota). Rust asks the relay (`sync_usage`); the figures and bands are src/core/sync/usage.ts.
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState } from 'react'
+import { createStore } from './store'
 import {
   NOTHING_SEEN,
   noticeFor,
@@ -137,21 +138,16 @@ function remember(relay: string, seen: Seen) {
   }
 }
 
-const noticeListeners = new Set<() => void>()
-let shownNotice: UsageNotice | null = null
-const setNotice = (next: UsageNotice | null) => {
-  if (next === shownNotice) return
-  shownNotice = next
-  for (const listener of noticeListeners) listener()
-}
+const shownNotice = createStore<UsageNotice | null>(null)
+const setNotice = shownNotice.set
 
-export const shownUsageNotice = (): UsageNotice | null => shownNotice
+export const shownUsageNotice = shownNotice.get
 
 const atCap = (notice: UsageNotice | null) => notice === 'storageFull' || notice === 'imagesFull'
 
 /** A reading's notice replaces the shown one unless it only nears a cap while the shown one is at it. */
 const raise = (next: UsageNotice | null) => {
-  if (next === null || (atCap(shownNotice) && !atCap(next))) return
+  if (next === null || (atCap(shownNotice.get()) && !atCap(next))) return
   setNotice(next)
 }
 
@@ -204,11 +200,5 @@ export function resetUsageWatch(): void {
 /** The notice a settled sync pass called for, kept until `dismissUsageNotice` or a change of relay. */
 export function useUsageNotice(snapshot: SyncSnapshot): UsageNotice | null {
   useEffect(() => watchUsage(snapshot), [snapshot])
-  return useSyncExternalStore(
-    (listener) => {
-      noticeListeners.add(listener)
-      return () => noticeListeners.delete(listener)
-    },
-    () => shownNotice,
-  )
+  return shownNotice.use()
 }

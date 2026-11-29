@@ -27,6 +27,8 @@ Historical helpers, duplicate validators and one-off wrappers are migrated to th
 - A clock that ticks every minute in the UI: `useNow` in `src/renderer/src/useNow.ts`.
 - Modal dialogs in the UI (opening, Escape, the web view's own close, focus on leaving): `useModalDialog` in `src/renderer/src/modalDialog.ts`.
 - Rust state pushed to windows: `followRustState` in `src/renderer/src/rustState.ts` and `createSyncedStore` in `src/renderer/src/syncedStore.ts`.
+- A UI value kept outside React state, with subscribers and a hook: `createStore` in `src/renderer/src/store.ts`, which tells subscribers only when the value changes by `Object.is`.
+  A module that is an event, has its own subscription lifecycle, batches its notices or shares one listener set across values keeps its own, only where `tests/policy/canonical-primitives.test.ts` lists it.
 - Tauri events heard in the UI: `listen`, `listenHere` (this window only) and `bridgeEvent` (re-sent as the page event the UI tests send) in `src/renderer/src/windowEvents.ts`, the only module that imports the event modules (`tests/policy/ipc.test.ts`).
 - Atomic file writes and JSON settings files with damaged-copy recovery: `src-tauri/src/atomic_file.rs` and `src-tauri/src/settings_file.rs` (`SettingsFile`).
 - Hex digests in Rust: `src-tauri/src/hash.rs` (`hex`, `sha256_hex`).

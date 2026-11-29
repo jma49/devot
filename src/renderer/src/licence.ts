@@ -16,6 +16,7 @@ import { isErrorCode } from '../../core/errors'
 import { invoke } from './ipc'
 import { openPurchase } from './purchaseSheet'
 import { followRustState } from './rustState'
+import { createStore } from './store'
 
 const LICENCE_CHANGED = 'devot:licence-changed'
 /** What Rust and the core refuse sync and AI with when the licence does not include them. */
@@ -187,15 +188,10 @@ export function readLicence(value: unknown): LicenceSnapshot | undefined {
   }
 }
 
-let snapshot = LICENCE_UNKNOWN
-const listeners = new Set<() => void>()
+const snapshot = createStore(LICENCE_UNKNOWN)
 let trialEnd: ReturnType<typeof setTimeout> | undefined
 /** The longest delay a timer takes; a later end is looked at again then. */
 const MAX_DELAY_MS = 2 ** 31 - 1
-
-const notify = () => {
-  for (const listener of listeners) listener()
-}
 
 /** Tells the windows when the trial ends; Rust's own look at the trial comes within a minute. */
 const watchTrialEnd = (endsAt: number) => {
@@ -205,8 +201,7 @@ const watchTrialEnd = (endsAt: number) => {
     () => {
       if (left > MAX_DELAY_MS) watchTrialEnd(endsAt)
       else {
-        snapshot = { ...snapshot }
-        notify()
+        snapshot.set({ ...snapshot.get() })
       }
     },
     Math.min(left, MAX_DELAY_MS),
@@ -215,11 +210,10 @@ const watchTrialEnd = (endsAt: number) => {
 
 const publish = (next: LicenceSnapshot | undefined) => {
   if (!next) return
-  snapshot = next
   clearTimeout(trialEnd)
   if (next.trial?.state === 'running' && next.trial.endsAt !== null)
     watchTrialEnd(next.trial.endsAt)
-  notify()
+  snapshot.set(next)
 }
 
 let started = false
@@ -239,42 +233,42 @@ export function startLicence(): void {
   })
 }
 
-export const licenceSnapshot = (): LicenceSnapshot => snapshot
+export const licenceSnapshot = snapshot.get
 
 /** Asks Rust again, for a decision that must not rest on a state that may be stale. */
 export async function readCurrentLicence(): Promise<LicenceSnapshot> {
   const next = readLicence(await invoke<unknown>('licence_get'))
   publish(next)
-  return next ?? snapshot
+  return next ?? snapshot.get()
 }
 
-export function subscribeLicence(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
-}
+export const subscribeLicence = snapshot.subscribe
 
 export function useLicence(): LicenceSnapshot {
-  return useSyncExternalStore(subscribeLicence, () => snapshot)
+  return snapshot.use()
 }
 
 /** What the window may offer, from the state Rust reported last. */
 export const licenceEntitlements: Entitlements = createEntitlements({
   source: {
-    read: () => ({
-      enforced: snapshot.gated,
-      state: snapshot.state,
-      plan: snapshot.plan,
-      trial: trialRunning(snapshot, Date.now()) ? 'running' : 'ended',
-      trialSource: snapshot.trial?.source ?? null,
-      activation: snapshot.activation?.state ?? null,
-      purchase: snapshot.appStore?.pro ? 'pro' : null,
-    }),
+    read: () => {
+      const now = snapshot.get()
+      return {
+        enforced: now.gated,
+        state: now.state,
+        plan: now.plan,
+        trial: trialRunning(now, Date.now()) ? 'running' : 'ended',
+        trialSource: now.trial?.source ?? null,
+        activation: now.activation?.state ?? null,
+        purchase: now.appStore?.pro ? 'pro' : null,
+      }
+    },
   },
 })
 
 /** Re-renders when the trial ends or a licence or the trial's state changes. */
 export function useTrialOver(): boolean {
-  return useSyncExternalStore(subscribeLicence, () => trialOver(snapshot, Date.now()))
+  return useSyncExternalStore(subscribeLicence, () => trialOver(snapshot.get(), Date.now()))
 }
 
 /** Whether notes may be changed in this window now. */
@@ -289,13 +283,13 @@ export function useEditing(): boolean {
 export async function addLicence(key: string): Promise<LicenceSnapshot> {
   const next = readLicence(await invoke<unknown>('licence_set', { key }))
   publish(next)
-  return next ?? snapshot
+  return next ?? snapshot.get()
 }
 
 export async function removeLicence(): Promise<LicenceSnapshot> {
   const next = readLicence(await invoke<unknown>('licence_remove'))
   publish(next)
-  return next ?? snapshot
+  return next ?? snapshot.get()
 }
 
 const open = (url: string) =>
@@ -305,20 +299,21 @@ const open = (url: string) =>
 export async function refreshLicence(): Promise<LicenceSnapshot> {
   const next = readLicence(await invoke<unknown>('licence_refresh'))
   publish(next)
-  return next ?? snapshot
+  return next ?? snapshot.get()
 }
 
 /** The page where a buyer frees a seat on a device they no longer have. */
 export const DEVICES_URL = `${LICENCE_SITE}/devices`
 /** The same page for an App Store build: it manages seats and sells nothing. */
 export const APP_DEVICES_URL = `${DEVICES_URL}?from=app`
-export const openDevices = () => open(soldOnAppStore(snapshot) ? APP_DEVICES_URL : DEVICES_URL)
+export const openDevices = () =>
+  open(soldOnAppStore(snapshot.get()) ? APP_DEVICES_URL : DEVICES_URL)
 
 /** Retry Activation, from the notice: a failure changes nothing and the seat sentence says why. */
 export const retryLicence = () =>
   void refreshLicence().catch(() => console.warn('W_LICENCE_REFRESH_FAILED'))
 /** Buy: the App Store's purchase sheet in an App Store build, the licence site elsewhere. */
-export const openBuy = () => (soldOnAppStore(snapshot) ? openPurchase() : open(BUY_URL))
+export const openBuy = () => (soldOnAppStore(snapshot.get()) ? openPurchase() : open(BUY_URL))
 
 export type StoreProduct = 'pro' | 'trial'
 
@@ -364,7 +359,7 @@ export async function purchase(product: StoreProduct): Promise<Bought> {
 export async function restorePurchases(): Promise<LicenceSnapshot> {
   const next = readLicence(await invoke<unknown>('store_restore'))
   publish(next)
-  return next ?? snapshot
+  return next ?? snapshot.get()
 }
 
 export type RefundRequest = 'requested' | 'cancelled'
