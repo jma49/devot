@@ -8898,11 +8898,6 @@ button.popup:focus-visible {
   cursor: default;
 }
 
-.picker-option:hover,
-.tag-suggestion:hover {
-  background: var(--color-fill-hover);
-}
-
 .picker-option[aria-selected='true'],
 .tag-suggestion[aria-selected='true'] {
   background: var(--color-fill-row-selected);
@@ -10339,7 +10334,7 @@ dialog[open].sheet.import {
   border-radius: var(--radius-glass-menu-row);
 }
 
-:is(.picker-option, .tag-suggestion):is(:hover, [aria-selected='true']) {
+:is(.picker-option, .tag-suggestion)[aria-selected='true'] {
   background: color-mix(
     in srgb,
     var(--color-accent-fill) calc(var(--opacity-list-selected) * 100%),
