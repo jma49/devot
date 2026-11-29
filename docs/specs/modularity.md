@@ -25,6 +25,7 @@ Historical helpers, duplicate validators and one-off wrappers are migrated to th
 - Window notice bars: `Notice` and `Notices` in `src/renderer/src/Notices.tsx`.
 - Escaping text for HTML, in element text or a double-quoted attribute: `src/core/escapeHtml.ts`.
 - A clock that ticks every minute in the UI: `useNow` in `src/renderer/src/useNow.ts`.
+- Modal dialogs in the UI (opening, Escape, the web view's own close, focus on leaving): `useModalDialog` in `src/renderer/src/modalDialog.ts`.
 - Rust state pushed to windows: `followRustState` in `src/renderer/src/rustState.ts` and `createSyncedStore` in `src/renderer/src/syncedStore.ts`.
 - Tauri events heard in the UI: `listen`, `listenHere` (this window only) and `bridgeEvent` (re-sent as the page event the UI tests send) in `src/renderer/src/windowEvents.ts`, the only module that imports the event modules (`tests/policy/ipc.test.ts`).
 - Atomic file writes and JSON settings files with damaged-copy recovery: `src-tauri/src/atomic_file.rs` and `src-tauri/src/settings_file.rs` (`SettingsFile`).

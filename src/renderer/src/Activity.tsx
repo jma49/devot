@@ -1,12 +1,4 @@
-import {
-  useEffect,
-  useInsertionEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from 'react'
+import { useEffect, useInsertionEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 // Imported directly (not through the core index) so the main bundle does not
 // pull in the rest of the core.
 import { ACTIVITY_LEVELS, DAY_MS, weekday, type ActivityHeatmap } from '../../core/activity'
@@ -18,6 +10,7 @@ import { countOf } from './format'
 import { currentLocale, format, t } from './i18n'
 import { bridgeEvent } from './windowEvents'
 import { failureText, logFailure } from './failure'
+import { useModalDialog } from './modalDialog'
 
 const SHOW_ACTIVITY = 'devot:show-activity'
 
@@ -72,7 +65,6 @@ const WEEKDAYS = 7
  */
 export function Activity(props: { core: Core; onClose: () => void }) {
   const { core } = props
-  const dialog = useRef<HTMLDialogElement>(null)
   const grid = useRef<HTMLDivElement>(null)
   const [heatmap, setHeatmap] = useState<ActivityHeatmap>()
   const [error, setError] = useState<string>()
@@ -80,12 +72,7 @@ export function Activity(props: { core: Core; onClose: () => void }) {
   const [hovered, setHovered] = useState<number>()
   const locale = currentLocale()
 
-  useLayoutEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    // Closing (rather than only removing) the dialog gives the keyboard back.
-    return () => el?.close()
-  }, [])
+  const dialog = useModalDialog({ onCancel: props.onClose, followClose: true })
 
   useEffect(() => {
     let current = true
@@ -157,18 +144,7 @@ export function Activity(props: { core: Core; onClose: () => void }) {
     : ''
 
   return (
-    <dialog
-      ref={dialog}
-      className="sheet activity"
-      aria-labelledby="activity-title"
-      onCancel={(e) => {
-        e.preventDefault()
-        props.onClose()
-      }}
-      onClose={(e) => {
-        if (e.target === e.currentTarget && !dialog.current?.open) props.onClose()
-      }}
-    >
+    <dialog {...dialog} className="sheet activity" aria-labelledby="activity-title">
       <h2 id="activity-title" className="sheet-title">
         {t('activity.title')}
       </h2>

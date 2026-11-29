@@ -36,6 +36,7 @@ import {
   type StagedPlugin,
 } from '../plugins/api'
 import { failureText, logFailure } from '../failure'
+import { useModalDialog } from '../modalDialog'
 
 const PERMISSION_TEXT: Readonly<Record<PluginPermission, MessageKey>> = {
   'note.read': 'plugins.permission.note.read',
@@ -74,21 +75,13 @@ function Permissions(props: { list: readonly PluginPermission[]; label: MessageK
  */
 function Review(props: { staged: StagedPlugin; onInstall: () => void; onCancel: () => void }) {
   const { manifest, replaces } = props.staged
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-  }, [])
+  const dialog = useModalDialog({ onCancel: props.onCancel })
   return (
     <dialog
-      ref={dialog}
+      {...dialog}
       className="confirm plugin-review"
       aria-labelledby="plugin-review-title"
       aria-describedby="plugin-review-detail"
-      onCancel={(e) => {
-        e.preventDefault()
-        props.onCancel()
-      }}
     >
       <p id="plugin-review-title" className="confirm-message">
         {format(t('plugins.reviewTitle'), { name: manifest.name })}

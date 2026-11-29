@@ -1,7 +1,6 @@
 import {
   useEffect,
   useEffectEvent,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -24,6 +23,7 @@ import { useScanFound } from './importProgress'
 import { importReason } from './importReasons'
 import { fieldStep } from './Picker'
 import { failureText, logFailure } from './failure'
+import { useModalDialog } from './modalDialog'
 
 export interface ImportJob {
   id: number | null
@@ -300,7 +300,6 @@ export function ImportDialog(props: {
   ) => Promise<ImportReport | null>
   onClose: (cancelled: boolean) => void
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
   const { job } = props
   const locale = currentLocale()
   const [stage, setStage] = useState<Stage>({ kind: 'review' })
@@ -334,13 +333,6 @@ export function ImportDialog(props: {
   const finished = stage.kind === 'done' || stage.kind === 'failed'
   const cancel = () => close(!finished)
 
-  // Closing it (not only removing it) gives the keyboard back to what had it.
-  useLayoutEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    return () => el?.close()
-  }, [])
-
   const scan = job.scan
   const files = scan?.files.length ?? 0
   // Started from a notebook's menu: it goes there, with no notebook to
@@ -365,6 +357,7 @@ export function ImportDialog(props: {
         : ({ kind: 'destination' } as const)
       : stage
   const running = step.kind === 'running'
+  const dialog = useModalDialog({ onCancel: () => cancel(), busy: running, followClose: true })
 
   const started = useRef(false)
   const launch = (from: ImportScan, chosen: string | null) => {
@@ -583,25 +576,13 @@ export function ImportDialog(props: {
 
   return (
     <dialog
-      ref={dialog}
+      {...dialog}
       className="sheet import"
       aria-labelledby="import-title"
       // What the import did, read as the dialog's description once it is done
       // (focus lands on Done, so the summary is otherwise never read).
       aria-describedby={step.kind === 'done' && step.report !== null ? 'import-summary' : undefined}
       aria-busy={running || !scan}
-      onCancel={(e) => {
-        e.preventDefault()
-        if (!running) cancel()
-      }}
-      // WebKit stops honouring preventDefault after a few Escapes in a row
-      // and closes the dialog itself: reopen it while importing.
-      onClose={() => {
-        // Closed by the window going away (see the layout effect): it is gone.
-        if (!dialog.current || dialog.current.open) return
-        if (running) dialog.current.showModal()
-        else cancel()
-      }}
     >
       <h2 id="import-title" className="sheet-title">
         {t(titleKey(job))}

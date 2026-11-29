@@ -3,36 +3,29 @@
 // place of the selection as one undo step; Escape or Cancel leaves the note
 // as it was. Focus goes back to the editor either way.
 import type { EditorView } from '@codemirror/view'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { t } from '../i18n'
 import { Icon } from '../icons/Icon'
 import { insertLink } from './formats'
+import { useModalDialog } from '../modalDialog'
 
 function LinkDialog(props: {
   text: string
   onInsert: (text: string, url: string) => void
   onCancel: () => void
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
   const urlField = useRef<HTMLInputElement>(null)
   const [text, setText] = useState(props.text)
   const [url, setUrl] = useState('')
-  useEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    urlField.current?.focus()
-  }, [])
+  // Only removed when it goes: openLinkDialog gives the editor the keyboard back itself.
+  const dialog = useModalDialog({
+    onCancel: props.onCancel,
+    returnFocus: 'none',
+    onOpen: () => urlField.current?.focus(),
+  })
   return (
-    <dialog
-      ref={dialog}
-      className="link-dialog"
-      aria-labelledby="link-dialog-title"
-      onCancel={(e) => {
-        e.preventDefault()
-        props.onCancel()
-      }}
-    >
+    <dialog {...dialog} className="link-dialog" aria-labelledby="link-dialog-title">
       <form
         onSubmit={(e) => {
           e.preventDefault()

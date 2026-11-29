@@ -1,5 +1,5 @@
 import { fieldStep } from './Picker'
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
 import type { TagRecord } from '../../core/storage'
 import { MAX_TAG_NAME_CHARS, sameName } from '../../core/tags'
 import { trimWhitespace } from '../../core/text'
@@ -8,6 +8,7 @@ import { currentLocale, format, t } from './i18n'
 import { isImeKey } from './ime'
 import { useNameLimit } from './nameLimit'
 import { TagDot } from './TagDot'
+import { useModalDialog } from './modalDialog'
 
 const optionId = (i: number) => `tag-pick-option-${i}`
 
@@ -31,14 +32,9 @@ export function TagPickDialog(props: {
   onPick: (pick: TagPick) => void
   onCancel: () => void
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
+  const dialog = useModalDialog({ onCancel: props.onCancel })
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
-  useLayoutEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    return () => el?.close()
-  }, [])
 
   // The filter is a new tag's name too: it stops at a tag name's limit.
   const limit = useNameLimit(query, MAX_TAG_NAME_CHARS, (next) => {
@@ -78,14 +74,10 @@ export function TagPickDialog(props: {
   const adding = props.mode === 'add'
   return (
     <dialog
-      ref={dialog}
+      {...dialog}
       className="sheet move-note"
       aria-labelledby="tag-pick-title"
       aria-describedby="tag-pick-detail"
-      onCancel={(e) => {
-        e.preventDefault()
-        props.onCancel()
-      }}
     >
       <h2 id="tag-pick-title" className="sheet-title">
         {t(adding ? 'tagPick.addTitle' : 'tagPick.removeTitle')}

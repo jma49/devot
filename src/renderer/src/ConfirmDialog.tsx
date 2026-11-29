@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef } from 'react'
 import { t } from './i18n'
 import { Icon } from './icons/Icon'
+import { useModalDialog } from './modalDialog'
 
 /**
  * A modal confirmation. Escape or Cancel declines. Cancel takes the keyboard,
@@ -23,38 +24,22 @@ export function ConfirmDialog(props: {
   onConfirm: () => void
   onCancel: () => void
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
   const confirmButton = useRef<HTMLButtonElement>(null)
   const { confirmFirst } = props
-  // Read during the first render, before showModal moves focus into the dialog.
-  const [opener] = useState(() =>
-    document.activeElement instanceof HTMLElement ? document.activeElement : null,
-  )
-  useEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
+  const dialog = useModalDialog({
+    onCancel: props.onCancel,
+    returnFocus: 'opener',
     // showModal focuses the first button, Cancel.
-    if (confirmFirst) confirmButton.current?.focus()
-    return () => {
-      // Deferred: a dialog still on the page was only remounted (StrictMode).
-      queueMicrotask(() => {
-        if (!el || el.isConnected || !opener?.isConnected) return
-        const active = document.activeElement
-        if (active && active !== document.body) return
-        opener.focus()
-      })
-    }
-  }, [opener, confirmFirst])
+    onOpen: () => {
+      if (confirmFirst) confirmButton.current?.focus()
+    },
+  })
   return (
     <dialog
-      ref={dialog}
+      {...dialog}
       className={props.destructive ? 'confirm confirm-destructive' : 'confirm'}
       aria-labelledby="confirm-message"
       aria-describedby="confirm-detail"
-      onCancel={(e) => {
-        e.preventDefault()
-        props.onCancel()
-      }}
     >
       {props.destructive ? (
         <span className="confirm-icon">

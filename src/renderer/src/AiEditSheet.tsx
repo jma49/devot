@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   MAX_AI_PROMPT_CHARS,
   proposalText,
@@ -17,6 +17,7 @@ import { isImeKey } from './ime'
 import { LICENCE_REQUIRED } from './licence'
 import { LicenceButton } from './LicenceLocked'
 import { logFailure } from './failure'
+import { useModalDialog } from './modalDialog'
 
 /** The instruction field grows with its lines up to its CSS cap, then scrolls. */
 function fitToText(field: HTMLTextAreaElement) {
@@ -48,7 +49,6 @@ export function AiEditSheet(props: {
   onAllowAccess?: (bookId: string) => Promise<boolean>
 }) {
   const { core, generator, noteId, start, locked = false } = props
-  const dialog = useRef<HTMLDialogElement>(null)
   const [phase, setPhase] = useState<Phase>(
     locked
       ? { kind: 'failed', code: LICENCE_REQUIRED }
@@ -71,11 +71,7 @@ export function AiEditSheet(props: {
     activeAbort.current = null
   }, [])
 
-  useLayoutEffect(() => {
-    const el = dialog.current
-    if (el && !el.open) el.showModal()
-    return () => el?.close()
-  }, [])
+  const dialog = useModalDialog({ onCancel: () => close(), busy, followClose: true })
 
   useEffect(() => {
     mounted.current = true
@@ -209,21 +205,10 @@ export function AiEditSheet(props: {
 
   return (
     <dialog
-      ref={dialog}
+      {...dialog}
       className="sheet ai-edit"
       aria-labelledby="ai-edit-title"
       aria-busy={phase.kind === 'asking' || busy}
-      onCancel={(e) => {
-        e.preventDefault()
-        if (!busy) close()
-      }}
-      // WebKit stops honouring preventDefault after a few Escapes in a row and closes the dialog itself: reopen it while
-      // busy, else tell App.
-      onClose={(e) => {
-        if (e.target !== e.currentTarget || dialog.current?.open) return
-        if (busy) dialog.current?.showModal()
-        else close()
-      }}
     >
       <h2 id="ai-edit-title" className="sheet-title">
         {title}
