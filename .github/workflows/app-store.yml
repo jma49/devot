@@ -188,14 +188,6 @@ jobs:
           # ditto keeps the bundle's symlinks and extended attributes, which an artifact of the bare folder would lose.
           mkdir handover
           ditto -c -k --keepParent "$archive" handover/archive.zip
-      # Where Cargo put the iPhone build's dep-info, for E_APP_STORE_MARKER (no note content).
-      - name: Show Cargo's build folders
-        if: failure()
-        run: |
-          env | grep -E '^CARGO' || true
-          cat ~/.cargo/config.toml ~/.cargo/config 2>/dev/null || true
-          find / -xdev \( -name 'libapp.a' -o -name 'devot-*.d' -o -name 'libdevot*.d' \) -newer "$GITHUB_WORKSPACE/package.json" 2>/dev/null | head -20
-          ls -la src-tauri/target/aarch64-apple-ios/release | head -20
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: archive

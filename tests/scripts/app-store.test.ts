@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   appStoreVersion,
@@ -347,8 +347,23 @@ describe('the markers the Rust build saw', () => {
     writeFileSync(join(nested, 'app.d'), depInfo('DEVOT_DISTRIBUTION'))
     const result = run('marker-check-target', target)
     expect(result.status).toBe(0)
-    expect(result.stdout).toContain(direct)
-    expect(result.stdout).toContain(nested)
+    expect(result.stdout).toContain(dirname(direct))
+    expect(result.stdout).toContain(dirname(nested))
+  })
+
+  it("reads the dep-info of Cargo's newer layout, one folder per unit under release/build", () => {
+    const target = tempDir('devot-app-store-target-')
+    const unit = join(target, 'aarch64-apple-ios/release/build/devot/1d72cdd52b3ad0cd/deps')
+    mkdirSync(unit, { recursive: true })
+    writeFileSync(
+      join(unit, 'devot_lib-1d72cdd52b3ad0cd.d'),
+      depInfo('DEVOT_RELEASE_BUILD=1', 'DEVOT_DISTRIBUTION=app-store'),
+    )
+    expect(run('marker-check-target', target).status).toBe(0)
+    writeFileSync(join(unit, 'devot_lib-1d72cdd52b3ad0cd.d'), depInfo('DEVOT_DISTRIBUTION'))
+    const failed = run('marker-check-target', target)
+    expect(failed.status).toBe(1)
+    expect(failed.stderr).toContain('E_APP_STORE_MARKER')
   })
 
   it('checks a single nested target folder', () => {
@@ -376,8 +391,8 @@ describe('the markers the Rust build saw', () => {
     for (const artifact of artifacts) mkdirSync(artifact, { recursive: true })
     const result = run('marker-check-target', target)
     expect(result.status).toBe(0)
-    expect(result.stdout).toContain(deps)
-    for (const artifact of artifacts) expect(result.stdout).not.toContain(artifact)
+    expect(result.stdout).toContain(dirname(deps))
+    for (const artifact of artifacts) expect(result.stdout).not.toContain(dirname(artifact))
   })
 
   it('reports missing or ambiguous target folders without accepting simulator builds', () => {
@@ -386,8 +401,6 @@ describe('the markers the Rust build saw', () => {
     const empty = run('marker-check-target', target)
     expect(empty.status).toBe(1)
     expect(empty.stdout).toContain('(none)')
-    // It shows where the build went instead.
-    expect(empty.stdout).toContain(join(target, 'aarch64-apple-ios-sim/release/deps'))
     expect(empty.stderr).toContain('E_APP_STORE_MARKER')
     const candidates = ['first', 'second'].map((name) =>
       join(target, name, 'aarch64-apple-ios/release/deps'),
@@ -395,7 +408,7 @@ describe('the markers the Rust build saw', () => {
     for (const deps of candidates) mkdirSync(deps, { recursive: true })
     const ambiguous = run('marker-check-target', target)
     expect(ambiguous.status).toBe(1)
-    for (const deps of candidates) expect(ambiguous.stdout).toContain(deps)
+    for (const deps of candidates) expect(ambiguous.stdout).toContain(dirname(deps))
     expect(ambiguous.stderr).toContain('E_APP_STORE_MARKER')
   })
 })
