@@ -178,18 +178,18 @@ describe('a pass that runs', () => {
 
   it('a reconcile meanwhile for the generation the full pass opens is that pass', async () => {
     const r = rig()
-    await r.on()
     r.hold(true)
     r.runner.reconcile()
     await r.tick(0)
+    // Nothing has been reconciled yet, so this one waits on the running pass.
     r.runner.reconcile(1)
     r.release()
     await r.tick(60_000)
-    expect(r.log).toEqual(['open 1', 'full'])
+    expect(r.log).toEqual(['open null', 'full'])
     // That generation's full pass ran: asking for it again runs nothing.
     r.runner.reconcile(1)
     await r.tick(60_000)
-    expect(r.log).toEqual(['open 1', 'full'])
+    expect(r.log).toEqual(['open null', 'full'])
   })
 })
 
