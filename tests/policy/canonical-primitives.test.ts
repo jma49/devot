@@ -211,36 +211,42 @@ it('recognises a list comparison on one line or split across lines', () => {
   expect(LIST_EQUALITY.test('a.length === b.length && a.every((x) => x > 0)')).toBe(false)
 })
 
-const NESTED_CLAMP = /Math\.min\([^)]*Math\.max\(|Math\.max\([^)]*Math\.min\(/
+// Spans line breaks: `[^)]` matches a newline, and the whole file is searched.
+const NESTED_CLAMP = /Math\.min\([^)]*Math\.max\(|Math\.max\([^)]*Math\.min\(/g
 
-const NESTED_CLAMP_ALLOWED = new Set([
-  'src/core/clamp.ts',
+// How many nested min/max calls each file may keep, so a new one in a listed file still fails.
+const NESTED_CLAMP_ALLOWED = new Map([
+  ['src/core/clamp.ts', 1],
   // The low bound wins here: the high bound can fall below it, which `clamp` resolves the other way.
-  'src/core/mentions.ts',
-  'src/core/mirror.ts',
-  'src/core/sync/engine.ts',
-  'src/renderer/src/AuthorshipNotice.tsx',
-  'src/renderer/src/NoteTable.tsx',
-  'src/renderer/src/TagMenuPanel.tsx',
-  'src/renderer/src/dropdownPlacement.ts',
-  'src/renderer/src/editor/floating.tsx',
-  'src/renderer/src/gallery.ts',
-  'src/renderer/src/noteInfo/NoteInfoCard.tsx',
+  ['src/core/mentions.ts', 1],
+  ['src/core/mirror.ts', 1],
+  ['src/core/sync/engine.ts', 1],
+  ['src/renderer/src/AuthorshipNotice.tsx', 2],
+  ['src/renderer/src/NoteTable.tsx', 3],
+  ['src/renderer/src/TagMenuPanel.tsx', 2],
+  ['src/renderer/src/dropdownPlacement.ts', 2],
+  ['src/renderer/src/editor/floating.tsx', 1],
+  ['src/renderer/src/gallery.ts', 1],
+  ['src/renderer/src/icons/symbols.ts', 1],
+  ['src/renderer/src/noteInfo/NoteInfoCard.tsx', 3],
   // Not a clamp: a min or max over more arguments or a spread, or one bound only.
-  'src/core/diff.ts',
-  'src/renderer/src/SearchField.tsx',
-  'src/renderer/src/editor/authorship.ts',
-  'src/renderer/src/editor/blocks.ts',
-  'src/renderer/src/theme/hsv.ts',
+  ['src/core/diff.ts', 1],
+  ['src/renderer/src/SearchField.tsx', 1],
+  ['src/renderer/src/editor/authorship.ts', 2],
+  ['src/renderer/src/editor/blocks.ts', 1],
+  ['src/renderer/src/theme/hsv.ts', 1],
 ])
 
+const nestedClamps = (text: string) => text.match(NESTED_CLAMP)?.length ?? 0
+
+it('finds a nested clamp split over lines', () => {
+  expect(nestedClamps('Math.min(\n  high,\n  Math.max(low, value),\n)')).toBe(1)
+})
+
 it('clamps numbers in src/ only through src/core/clamp.ts', () => {
-  const offenders = nonTestSources('src')
-    .filter((file) => !NESTED_CLAMP_ALLOWED.has(file))
-    .filter((file) =>
-      readFileSync(file, 'utf8')
-        .split('\n')
-        .some((line) => NESTED_CLAMP.test(line)),
-    )
+  const offenders = nonTestSources('src').flatMap((file) => {
+    const found = nestedClamps(readFileSync(file, 'utf8'))
+    return found > (NESTED_CLAMP_ALLOWED.get(file) ?? 0) ? [`${file}: ${found}`] : []
+  })
   expect(offenders).toEqual([])
 })
