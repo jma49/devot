@@ -9,15 +9,15 @@ export interface MirrorDue {
 export type MirrorPassKind = 'full' | 'writes' | 'scan'
 
 /**
- * The mirror runner's lifecycle. `waiting` and a `paused` that is `retrying` have a timer armed. A
- * `running` pass ends `then`: on, paused without a retry (it failed before it reached the folder),
- * paused with a retry, or off; `cancelled` ends it after its current step.
+ * The mirror runner's lifecycle. `waiting` and `paused` have a timer armed: a paused mirror retries
+ * its folder until it opens. A `running` pass ends `then`: on, paused (a retry that failed before it
+ * reached the folder, or a pass the folder paused), or off; `cancelled` ends it after its current step.
  */
 export type MirrorLifecycle =
   | { phase: 'off' }
   | { phase: 'idle' }
   | { phase: 'waiting'; due: MirrorDue }
-  | { phase: 'paused'; retrying: boolean }
+  | { phase: 'paused' }
   | {
       phase: 'running'
       due: MirrorDue
@@ -72,7 +72,7 @@ export function takesWrites(lifecycle: MirrorLifecycle): lifecycle is Following 
 }
 
 export function timerArmed(lifecycle: MirrorLifecycle): boolean {
-  return lifecycle.phase === 'waiting' || (lifecycle.phase === 'paused' && lifecycle.retrying)
+  return lifecycle.phase === 'waiting' || lifecycle.phase === 'paused'
 }
 
 const running = (then: 'on' | 'paused'): MirrorLifecycle => ({
@@ -111,7 +111,7 @@ export function nextMirrorLifecycle(
       return { lifecycle: { phase: 'waiting', due: { ...was, full } }, arm: 0 }
     }
     case 'wake':
-      return lifecycle.phase === 'paused' && lifecycle.retrying ? { lifecycle, arm: 0 } : same
+      return lifecycle.phase === 'paused' ? { lifecycle, arm: 0 } : same
     case 'rescan':
       if (!takesWrites(lifecycle)) return same
       if (lifecycle.phase === 'idle') {
@@ -126,7 +126,7 @@ export function nextMirrorLifecycle(
             : { phase: 'off' },
       }
     case 'fire': {
-      if (lifecycle.phase === 'paused' && lifecycle.retrying) {
+      if (lifecycle.phase === 'paused') {
         return { lifecycle: running('paused'), start: 'full' }
       }
       if (lifecycle.phase !== 'waiting') return same
@@ -158,9 +158,8 @@ export function nextMirrorLifecycle(
         case 'off':
           return { lifecycle: { phase: 'off' } }
         case 'paused':
-          return { lifecycle: { phase: 'paused', retrying: false } }
         case 'retry':
-          return { lifecycle: { phase: 'paused', retrying: true }, arm: timing.retryMs }
+          return { lifecycle: { phase: 'paused' }, arm: timing.retryMs }
         case 'on':
           return anyDue(lifecycle.due)
             ? { lifecycle: { phase: 'waiting', due: lifecycle.due }, arm: 0 }

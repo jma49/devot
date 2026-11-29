@@ -338,7 +338,7 @@ describe('a pass that fails', () => {
     expect(r.log).toEqual(['open 1', 'open null', 'full'])
   })
 
-  it('a pause, then a retry that fails another way: only a reconcile starts the mirror again', async () => {
+  it('a pause, then a retry that fails another way: it keeps retrying', async () => {
     const r = rig()
     await r.on()
     r.failures.push('E_MIRROR_FOLDER_MISSING', 'E_MIRROR_FAILED')
@@ -347,12 +347,23 @@ describe('a pass that fails', () => {
     await r.tick(RETRY)
     expect(r.errors).toEqual(['E_MIRROR_FOLDER_MISSING', 'E_MIRROR_FAILED'])
     expect(r.log).toEqual(['open 1', 'open null'])
-    r.runner.wake()
+    // Still paused: writes and looks wait for the folder.
     r.runner.touch()
     r.runner.rescan()
-    await r.tick(RETRY * 3)
+    await r.tick(RETRY - 1)
     expect(r.log).toEqual(['open 1', 'open null'])
-    r.runner.reconcile()
+    await r.tick(1)
+    expect(r.log).toEqual(['open 1', 'open null', 'open null', 'full'])
+  })
+
+  it('a wake retries at once after a retry that failed another way', async () => {
+    const r = rig()
+    await r.on()
+    r.failures.push('E_MIRROR_FOLDER_MISSING', 'E_MIRROR_FAILED')
+    r.runner.touch()
+    await r.tick(DELAY)
+    await r.tick(RETRY)
+    r.runner.wake()
     await r.tick(0)
     expect(r.log).toEqual(['open 1', 'open null', 'open null', 'full'])
   })

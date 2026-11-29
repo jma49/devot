@@ -15,8 +15,7 @@ const next = (lifecycle: MirrorLifecycle, event: MirrorEvent) =>
 const none: MirrorDue = { full: null, writes: false, since: undefined, scan: false }
 const OFF: MirrorLifecycle = { phase: 'off' }
 const IDLE: MirrorLifecycle = { phase: 'idle' }
-const RETRYING: MirrorLifecycle = { phase: 'paused', retrying: true }
-const STUCK: MirrorLifecycle = { phase: 'paused', retrying: false }
+const PAUSED: MirrorLifecycle = { phase: 'paused' }
 const waiting = (due: Partial<MirrorDue>): MirrorLifecycle => ({
   phase: 'waiting',
   due: { ...none, ...due },
@@ -39,13 +38,7 @@ describe('the mirror lifecycle, event by event', () => {
     expect(next(running(), { kind: 'touch', at: 7 })).toEqual({
       lifecycle: running({ due: { ...none, writes: true, since: 7 } }),
     })
-    for (const lifecycle of [
-      OFF,
-      RETRYING,
-      STUCK,
-      running({ then: 'paused' }),
-      running({ then: 'off' }),
-    ]) {
+    for (const lifecycle of [OFF, PAUSED, running({ then: 'paused' }), running({ then: 'off' })]) {
       expect(takesWrites(lifecycle)).toBe(false)
       expect(next(lifecycle, { kind: 'touch', at: 7 })).toEqual({ lifecycle })
       expect(next(lifecycle, { kind: 'rescan' })).toEqual({ lifecycle })
@@ -54,7 +47,7 @@ describe('the mirror lifecycle, event by event', () => {
 
   it('a reconcile runs at once, ends a pause, and outlives a stopped pass', () => {
     const asked = { kind: 'reconcile', known: 4, reconciled: null } as const
-    for (const lifecycle of [OFF, IDLE, RETRYING, STUCK]) {
+    for (const lifecycle of [OFF, IDLE, PAUSED]) {
       expect(next(lifecycle, asked)).toEqual({
         lifecycle: waiting({ full: { asked: 4 } }),
         arm: 0,
@@ -78,7 +71,7 @@ describe('the mirror lifecycle, event by event', () => {
       expect(next(lifecycle, again)).toEqual({ lifecycle })
     }
     expect(next(OFF, again).arm).toBe(0)
-    expect(next(RETRYING, again).arm).toBe(0)
+    expect(next(PAUSED, again).arm).toBe(0)
     expect(next(running({ then: 'paused' }), again).lifecycle).toMatchObject({ then: 'on' })
   })
 
@@ -93,14 +86,14 @@ describe('the mirror lifecycle, event by event', () => {
   })
 
   it('a wake retries a pause at once, and nothing else', () => {
-    expect(next(RETRYING, { kind: 'wake' })).toEqual({ lifecycle: RETRYING, arm: 0 })
-    for (const lifecycle of [OFF, IDLE, STUCK, waiting({ writes: true }), running()]) {
+    expect(next(PAUSED, { kind: 'wake' })).toEqual({ lifecycle: PAUSED, arm: 0 })
+    for (const lifecycle of [OFF, IDLE, waiting({ writes: true }), running()]) {
       expect(next(lifecycle, { kind: 'wake' })).toEqual({ lifecycle })
     }
   })
 
   it('a stop turns the mirror off, or cancels the running pass and drops what it waited for', () => {
-    for (const lifecycle of [IDLE, RETRYING, STUCK, waiting({ writes: true })]) {
+    for (const lifecycle of [IDLE, PAUSED, waiting({ writes: true })]) {
       expect(next(lifecycle, { kind: 'stop' })).toEqual({ lifecycle: OFF })
     }
     expect(next(running({ due: { ...none, writes: true, since: 1 } }), { kind: 'stop' })).toEqual({
@@ -116,9 +109,9 @@ describe('the mirror lifecycle, event by event', () => {
     })
     expect(next(waiting({ writes: true, scan: true }), fire).start).toBe('writes')
     expect(next(waiting({ scan: true }), fire).start).toBe('scan')
-    expect(next(RETRYING, fire)).toEqual({ lifecycle: running({ then: 'paused' }), start: 'full' })
+    expect(next(PAUSED, fire)).toEqual({ lifecycle: running({ then: 'paused' }), start: 'full' })
     expect(next(waiting({}), fire)).toEqual({ lifecycle: IDLE })
-    for (const lifecycle of [OFF, IDLE, STUCK, running()]) {
+    for (const lifecycle of [OFF, IDLE, running()]) {
       expect(next(lifecycle, fire)).toEqual({ lifecycle })
     }
   })
@@ -149,8 +142,8 @@ describe('the mirror lifecycle, event by event', () => {
   it('a pass that ends leaves the state its failure or a stop asked for', () => {
     const ended = { kind: 'ended' } as const
     expect(next(running({ then: 'off' }), ended)).toEqual({ lifecycle: OFF })
-    expect(next(running({ then: 'paused' }), ended)).toEqual({ lifecycle: STUCK })
-    expect(next(running({ then: 'retry' }), ended)).toEqual({ lifecycle: RETRYING, arm: 30_000 })
+    expect(next(running({ then: 'paused' }), ended)).toEqual({ lifecycle: PAUSED, arm: 30_000 })
+    expect(next(running({ then: 'retry' }), ended)).toEqual({ lifecycle: PAUSED, arm: 30_000 })
     expect(next(running(), ended)).toEqual({ lifecycle: IDLE })
     const due = { ...none, writes: true, since: 9 }
     expect(next(running({ due }), ended)).toEqual({ lifecycle: { phase: 'waiting', due }, arm: 0 })
@@ -164,12 +157,11 @@ describe('the mirror lifecycle, event by event', () => {
     })
   })
 
-  it('a timer is armed only while a pass waits or a pause retries', () => {
-    expect([OFF, IDLE, RETRYING, STUCK, waiting({}), running()].map(timerArmed)).toEqual([
+  it('a timer is armed only while a pass waits or the mirror is paused', () => {
+    expect([OFF, IDLE, PAUSED, waiting({}), running()].map(timerArmed)).toEqual([
       false,
       false,
       true,
-      false,
       true,
       false,
     ])
