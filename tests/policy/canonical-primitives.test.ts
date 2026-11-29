@@ -278,20 +278,26 @@ const testSources = () =>
 
 const TIMER_PROMISE = /new Promise(?:<[^>]*>)?\(\s*\(?(\w+)\)?\s*=>\s*\{?\s*setTimeout\(/g
 
-/** The top-level arguments of the call whose opening parenthesis ends at `from`, a trailing comma dropped. */
+/** The top-level arguments of the call whose opening parenthesis ends at `from`, a trailing comma dropped; brackets in strings do not count. */
 function callArguments(text: string, from: number): string[] {
   const args: string[] = []
   let depth = 0
   let current = ''
+  let quote = ''
+  let escaped = false
   for (const char of text.slice(from)) {
-    if (depth === 0 && (char === ',' || char === ')')) {
+    if (quote) {
+      if (escaped) escaped = false
+      else if (char === '\\') escaped = true
+      else if (char === quote) quote = ''
+    } else if (depth === 0 && (char === ',' || char === ')')) {
       args.push(current.trim())
       current = ''
       if (char === ')') return args.filter((arg, i) => arg !== '' || i < args.length - 1)
       continue
-    }
-    if ('([{'.includes(char)) depth += 1
-    if (')]}'.includes(char)) depth -= 1
+    } else if (`'"\``.includes(char)) quote = char
+    else if ('([{'.includes(char)) depth += 1
+    else if (')]}'.includes(char)) depth -= 1
     current += char
   }
   return args
@@ -326,6 +332,8 @@ it('recognises a hand-rolled sleep and leaves timers that resolve to a value alo
   expect(handRolledSleep('new Promise((r) => setTimeout(r, 10,))')).toBe(true)
   expect(handRolledSleep("new Promise((r) => setTimeout(r, 10, 'done',))")).toBe(false)
   expect(handRolledSleep('new Promise((r) => setTimeout(() => r(1), 10))')).toBe(false)
+  expect(handRolledSleep("new Promise((r) => setTimeout(r, delays[')']))")).toBe(true)
+  expect(handRolledSleep("new Promise((r) => setTimeout(r, ')'.length, 'done'))")).toBe(false)
   expect(handRolledSleep("new Promise<string>((resolve) => setTimeout(resolve, 5, 'done'))")).toBe(
     false,
   )

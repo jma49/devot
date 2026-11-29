@@ -27,7 +27,6 @@ describe('saveDelay', () => {
   })
 })
 
-
 const service = (storage: SqliteAdapter, saveDelayMs = 30) =>
   createNoteService({
     storage,
