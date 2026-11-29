@@ -37,8 +37,6 @@ async function api<T>(path: string, method = 'GET') {
 }
 
 async function main() {
-  const refs = await api<{ ref: string }[]>(`/git/matching-refs/heads/${QUEUE_PREFIX}`)
-  const live = new Set(refs.map(({ ref }) => ref.replace('refs/heads/', '')))
   const runs: Run[] = []
   for (const status of ['queued', 'in_progress']) {
     const { workflow_runs } = await api<{ workflow_runs: Run[] }>(
@@ -46,6 +44,9 @@ async function main() {
     )
     runs.push(...workflow_runs)
   }
+  // Branches read after the runs: a run queued in between has its branch already, so it stays.
+  const refs = await api<{ ref: string }[]>(`/git/matching-refs/heads/${QUEUE_PREFIX}`)
+  const live = new Set(refs.map(({ ref }) => ref.replace('refs/heads/', '')))
   for (const id of staleRuns(runs, live, Number(process.env['GITHUB_RUN_ID']))) {
     await api(`/actions/runs/${id}/cancel`, 'POST').catch(() =>
       console.error(`E_QUEUE_PRUNE_CANCEL run=${id}`),
