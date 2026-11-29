@@ -228,7 +228,7 @@ export function savingMethods(
   k: Kernel,
 ): Pick<NoteService, 'release' | 'flush' | 'holdCompaction' | 'resumeCompaction'> {
   const { live } = ctx
-  const { stopTimers, takeVersion, settled } = k.versions
+  const { cancelVersion, takeVersion, settled } = k.versions
   const { drop } = k.memory
   const { exclusive, write, save, writable } = k.saving
   return {
@@ -237,7 +237,7 @@ export function savingMethods(
     async release(id) {
       const note = live.get(id)
       if (!note) return
-      stopTimers(note)
+      cancelVersion(note)
       try {
         await exclusive(note, () => write(note))
       } finally {

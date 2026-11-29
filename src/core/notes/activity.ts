@@ -46,7 +46,7 @@ export function activityMethods(
       const pending = new Map<string, number>()
       for (const id of ids) {
         const note = live.get(id)
-        if (!note?.rev.pending || note.rev.lastText === undefined) continue
+        if (note?.rev.phase.kind !== 'pending' || note.rev.lastText === undefined) continue
         const length = textLength(note.doc.getText(BODY).toString())
         pending.set(id, Math.abs(length - textLength(note.rev.lastText)))
       }

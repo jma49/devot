@@ -19,7 +19,7 @@ const tight = (bytes: Uint8Array) =>
 
 export function createMemory(ctx: NoteContext, k: Pick<Kernel, 'versions' | 'problems' | 'relay'>) {
   const { storage, clock, options, now, live, loading, holds, coldWrites, failing } = ctx
-  const { stopTimers, takeVersion } = k.versions
+  const { cancelVersion, takeVersion } = k.versions
   const { settle } = k.problems
   const { relay, relayChanges } = k.relay
   /** `doc` must be as stored: every note is made live once it was read or written. */
@@ -48,9 +48,7 @@ export function createMemory(ctx: NoteContext, k: Pick<Kernel, 'versions' | 'pro
       rev: {
         checked: fresh,
         lastText: fresh ? '' : undefined,
-        pending: false,
-        pause: undefined,
-        every: undefined,
+        phase: { kind: 'idle' },
         title: undefined,
       },
     }
@@ -79,7 +77,7 @@ export function createMemory(ctx: NoteContext, k: Pick<Kernel, 'versions' | 'pro
     if (gone) note.gone = gone
     clearTimeout(note.timer)
     note.timer = undefined
-    stopTimers(note)
+    cancelVersion(note)
     if (live.get(note.record.id) === note) live.delete(note.record.id)
     settle(note)
   }
