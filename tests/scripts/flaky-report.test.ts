@@ -28,6 +28,9 @@ it('CI runs a failed test once more and reports one that passes then as flaky, e
 it('annotates a flaky Vitest or UI test the way the flaky tracker reads it, on one line', () => {
   const line = flakyAnnotation('UI', 'ui/notes.spec.ts › a note\n  opens')
   expect(line).toBe('::warning title=Flaky UI test::ui/notes.spec.ts › a note opens')
+  expect(flakyAnnotation('Vitest', 'a > 100%0A done')).toBe(
+    '::warning title=Flaky Vitest test::a > 100%250A done',
+  )
   const [, title, message] = /^::warning title=([^:]+)::(.*)$/.exec(line)!
   expect(
     sightings('UI (webkit, 1/14)', [
