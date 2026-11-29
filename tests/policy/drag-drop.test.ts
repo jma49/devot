@@ -1,16 +1,11 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { listFiles } from '../support/git-files'
 
 const SRC = 'src-tauri/src'
 
-function rustFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name)
-    if (entry.isDirectory()) return rustFiles(path)
-    return entry.name.endsWith('.rs') ? [path] : []
-  })
-}
+const rustFiles = (dir: string): string[] =>
+  listFiles('.', dir).filter((file) => file.endsWith('.rs'))
 
 /** The builder chain from each `WebviewWindowBuilder::new(` up to `.build()`; `from_config` windows take the setting from tauri.conf.json. */
 function builderChains(source: string): string[] {

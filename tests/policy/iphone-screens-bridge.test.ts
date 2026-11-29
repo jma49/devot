@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
+import { parseRustExterns, parseSwiftExports } from '../support/ffi-bridge'
 import { listFiles } from '../support/git-files'
 
 // The native screens' bridge (docs/specs/iphone-screens.md, Bridge) is linked only into the iPhone
@@ -11,36 +12,6 @@ const sources = listFiles('.', `${PACKAGE}/Sources`).filter((file) => file.endsW
 const handWritten = sources.filter((file) => !file.includes('/Generated/'))
 const bridge = read(`${PACKAGE}/Sources/DevotScreens/Bridge.swift`)
 const rust = read('src-tauri/src/native/ios/screens.rs')
-
-type Signature = { params: string[]; returns: string }
-
-const types = (params: string) =>
-  params
-    .split(',')
-    .map((param) => param.trim())
-    .filter(Boolean)
-    .map((param) => param.slice(param.indexOf(':') + 1).trim())
-
-function swiftFunctions(): Map<string, Signature> {
-  const pattern = /@_cdecl\("(\w+)"\)\s*public func \w+\(([^)]*)\)(?:\s*->\s*(\w+))?/g
-  return new Map(
-    [...bridge.matchAll(pattern)].map(([, name, params, returns]) => [
-      name!,
-      { params: types(params!), returns: returns ?? 'Void' },
-    ]),
-  )
-}
-
-function rustFunctions(): Map<string, Signature> {
-  const block = /unsafe extern "C" \{([\s\S]*?)\n\}/.exec(rust)?.[1] ?? ''
-  const pattern = /fn (\w+)\(([^)]*)\)(?:\s*->\s*(\w+))?;/g
-  return new Map(
-    [...block.matchAll(pattern)].map(([, name, params, returns]) => [
-      name!,
-      { params: types(params!), returns: returns ?? '()' },
-    ]),
-  )
-}
 
 // Swift's C types and the Rust types with the same layout.
 const SAME_TYPE: Record<string, string> = {
@@ -54,8 +25,8 @@ const SAME_TYPE: Record<string, string> = {
 }
 
 it('every C function of the screens package is declared in native/ios/screens.rs with the same types', () => {
-  const exported = swiftFunctions()
-  const declared = rustFunctions()
+  const exported = parseSwiftExports(bridge)
+  const declared = parseRustExterns(rust)
   expect([...exported.keys()].sort()).toEqual(['devot_screens_deliver', 'devot_screens_install'])
   expect([...declared.keys()].sort()).toEqual([...exported.keys()].sort())
   for (const [name, signature] of exported) {
@@ -93,7 +64,7 @@ it('the functions Rust hands Swift have the same C types on both sides', () => {
 it("build.rs leaves each of the screens package's C functions to the iPhone app's link", () => {
   const listed = /const SCREENS_BRIDGE: &\[&str\] = &\[([^\]]*)\]/.exec(read('src-tauri/build.rs'))
   const names = [...(listed?.[1] ?? '').matchAll(/"(\w+)"/g)].map((match) => match[1])
-  expect(names.sort()).toEqual([...swiftFunctions().keys()].sort())
+  expect(names.sort()).toEqual([...parseSwiftExports(bridge).keys()].sort())
 })
 
 it('only native/ios/screens.rs declares or calls the bridge', () => {

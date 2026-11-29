@@ -1,16 +1,13 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
+import { listFiles } from '../support/git-files'
 
 const PHONE = 'src/renderer/src/phone'
 const SETTINGS = 'src/renderer/src/settings'
 
 const sources = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name)
-    if (entry.isDirectory()) return sources(path)
-    return /\.tsx?$/.test(entry.name) ? [path] : []
-  })
+  listFiles('.', dir).filter((file) => /\.tsx?$/.test(file))
 
 it('draws no Settings pane of the page on the iPhone', () => {
   const importers = sources(PHONE).filter((file) =>

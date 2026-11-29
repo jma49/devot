@@ -1,6 +1,7 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { expect, it } from 'vitest'
+import { listFiles } from '../support/git-files'
 
 // GitHub, package.json and llms.txt must quote the same line.
 const ONE_LINER =
@@ -43,14 +44,7 @@ const store = JSON.parse(readFileSync('docs/seo/store/app-store.en.json', 'utf8'
   description: string
 }
 
-function walk(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name)
-    return entry.isDirectory() ? walk(path) : [path]
-  })
-}
-
-const seoFiles = walk('docs/seo')
+const seoFiles = listFiles('.', 'docs/seo')
 const prose = [llms, ...seoFiles.map((file) => readFileSync(file, 'utf8'))].join('\n')
 
 it('shares one product line and the product site', () => {

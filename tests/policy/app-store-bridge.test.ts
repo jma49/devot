@@ -1,6 +1,6 @@
-import { readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
+import { parseRustExterns, parseSwiftExports } from '../support/ffi-bridge'
 import { listFiles } from '../support/git-files'
 
 // The StoreKit bridge (docs/adr/0014, The native bridge) is linked only into the iPhone app, which
@@ -9,46 +9,11 @@ import { listFiles } from '../support/git-files'
 const read = (path: string) => readFileSync(path, 'utf8')
 const PACKAGE = 'src-tauri/apple/DevotStore'
 const SOURCES = `${PACKAGE}/Sources/DevotStore`
-const swift = readdirSync(SOURCES)
-  .filter((name) => name.endsWith('.swift'))
-  .map((name) => read(join(SOURCES, name)))
+const swift = listFiles('.', SOURCES)
+  .filter((file) => file.endsWith('.swift'))
+  .map(read)
   .join('\n')
 const store = read('src-tauri/src/native/ios/store.rs')
-
-type Signature = { params: string[]; returns: string }
-
-function swiftFunctions(): Map<string, Signature> {
-  const found = new Map<string, Signature>()
-  const pattern = /@_cdecl\("(\w+)"\)\s*public func \w+\(([^)]*)\)(?:\s*->\s*(\w+))?/g
-  for (const [, name, params, returns] of swift.matchAll(pattern)) {
-    found.set(name!, {
-      params: split(params!).map((param) => param.slice(param.indexOf(':') + 1).trim()),
-      returns: returns ?? 'Void',
-    })
-  }
-  return found
-}
-
-function rustFunctions(): Map<string, Signature> {
-  const block = /unsafe extern "C" \{([\s\S]*?)\n\}/.exec(store)?.[1] ?? ''
-  const found = new Map<string, Signature>()
-  for (const [, name, params, returns] of block.matchAll(
-    /fn (\w+)\(([^)]*)\)(?:\s*->\s*(\w+))?;/g,
-  )) {
-    found.set(name!, {
-      params: split(params!).map((param) => param.slice(param.indexOf(':') + 1).trim()),
-      returns: returns ?? '()',
-    })
-  }
-  return found
-}
-
-function split(params: string): string[] {
-  return params
-    .split(',')
-    .map((param) => param.trim())
-    .filter(Boolean)
-}
 
 // Swift's C types and the Rust types with the same layout.
 const SAME_TYPE: Record<string, string> = {
@@ -62,8 +27,8 @@ const SAME_TYPE: Record<string, string> = {
 }
 
 it('every C function of the Swift package is declared in native/ios/store.rs with the same types', () => {
-  const exported = swiftFunctions()
-  const declared = rustFunctions()
+  const exported = parseSwiftExports(swift)
+  const declared = parseRustExterns(store)
   expect(exported.size).toBe(7)
   expect([...declared.keys()].sort()).toEqual([...exported.keys()].sort())
   for (const [name, signature] of exported) {
@@ -94,7 +59,7 @@ it("the callbacks' C types match on both sides", () => {
 it("build.rs leaves each of the Swift package's C functions to the iPhone app's link", () => {
   const listed = /const STORE_BRIDGE: &\[&str\] = &\[([^\]]*)\]/.exec(read('src-tauri/build.rs'))
   const names = [...(listed?.[1] ?? '').matchAll(/"(\w+)"/g)].map((match) => match[1])
-  expect(names.sort()).toEqual([...swiftFunctions().keys()].sort())
+  expect(names.sort()).toEqual([...parseSwiftExports(swift).keys()].sort())
 })
 
 it('only native/ios/store.rs declares or calls the bridge', () => {
@@ -138,7 +103,7 @@ it('the iPhone app links the Swift package and the Mac build has no Swift', () =
 
 it('no log or error in the App Store code can carry a JWS', () => {
   const files = [
-    ...readdirSync('src-tauri/src/app_store').map((name) => `src-tauri/src/app_store/${name}`),
+    ...listFiles('.', 'src-tauri/src/app_store'),
     ...listFiles('.', 'src-tauri/src/native/ios'),
   ]
   const logs = files.flatMap((file) =>

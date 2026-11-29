@@ -1,12 +1,12 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
+import { listFiles } from '../support/git-files'
 
 // Importing all of Lucide, or the notebook glyphs statically, would put them in the startup bundle.
 const root = 'src/renderer/src'
-const sources = (readdirSync(root, { recursive: true }) as string[])
+const sources = listFiles('.', root)
   .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
-  .map((file) => [file, readFileSync(join(root, file), 'utf8')] as const)
+  .map((file) => [file, readFileSync(file, 'utf8')] as const)
 
 it('the UI takes Lucide icons by name, never the whole package', () => {
   expect(

@@ -1,6 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
+import { listFiles } from '../support/git-files'
 
 // Every UI command goes through ipc.ts, which turns a rejection (Rust sends its error code as a string)
 // into an Error whose message is that code, so handlers, the log and crash reports get the code.
@@ -11,17 +11,11 @@ const WRAPPER = 'src/renderer/src/ipc.ts'
 const EVENTS = 'src/renderer/src/windowEvents.ts'
 const EVENT_MODULES = ['@tauri-apps/api/event', '@tauri-apps/api/webviewWindow']
 
-function sources(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name)
-    if (entry.isDirectory()) return sources(path)
-    return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [path] : []
-  })
-}
+const sources = (dir: string): string[] =>
+  listFiles('.', dir).filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
 
 it('runs commands only through the IPC wrapper', () => {
   const direct = sources(ROOT)
-    .map((file) => relative('.', file))
     .filter((file) => file !== WRAPPER)
     .filter((file) => readFileSync(file, 'utf8').includes('@tauri-apps/api/core'))
   expect(direct).toEqual([])
@@ -30,7 +24,6 @@ it('runs commands only through the IPC wrapper', () => {
 
 it('hears Tauri events only through the window events module', () => {
   const direct = sources(ROOT)
-    .map((file) => relative('.', file))
     .filter((file) => file !== EVENTS)
     .filter((file) => {
       const source = readFileSync(file, 'utf8')
