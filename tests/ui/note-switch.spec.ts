@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test, openApp } from './fixtures'
-import { slowCore } from './slowCore'
+import { holdLateReplies, releaseLateReplies, slowCore } from './slowCore'
 
 // Switching notes keeps the note being left on screen until the next one's
 // body has loaded, then shows it at once: the editor and the preview are
@@ -162,11 +162,14 @@ const editorMenus = (page: Page) =>
 test('the note being left offers no editor menu while the next one loads, so nothing aims at the wrong note (#531)', async ({
   page,
 }) => {
+  // Held, not just late: on a loaded machine 500 ms passed before the right-click landed.
+  await holdLateReplies(page)
   await row(page, 'First').click()
   await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('First')
   await expect(shownBody(page)).toHaveText('Second body.')
   const before = await editorMenus(page)
   await shownBody(page).click({ button: 'right' })
+  await releaseLateReplies(page)
   await expect(shownBody(page)).toHaveText('First body.')
   expect(await editorMenus(page)).toBe(before)
   await body(page).click({ button: 'right' })
