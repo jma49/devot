@@ -178,7 +178,7 @@ describe('the release workflow', () => {
     expect(uploads('build')).toEqual(['app', 'sentry'])
     expect(uploads('notarize')).toEqual(['bundles'])
     expect(jobNames().filter((name) => uploads(name).includes('bundles'))).toEqual(['notarize'])
-    expect(job('sign')).toMatch(/^    needs: \[build, notarize\]$/m)
+    expect(job('sign')).toMatch(/^    needs: \[verify, notarize\]$/m)
     // Symlinks and extended attributes survive ditto, not an artifact of the bare folder.
     expect(step('Verify and hand over the app')).toContain(
       'ditto -c -k --keepParent "$app" handover/Devot.app.zip',

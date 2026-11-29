@@ -1,5 +1,12 @@
 name: Release
 
+# A release pull request (it changes release-version, see docs/releasing.md)
+# reaching main builds the candidate app of that commit: the build job alone,
+# with the version release-version names. Pushing the release tag of that
+# commit then takes the candidate's app instead of building it again, so the
+# tag's run only signs, notarizes and publishes; without a candidate (it
+# failed or its artifacts expired) the tag's run builds it as below.
+#
 # Pushing a release tag (vMAJOR.MINOR.PATCH-betaN, see docs/releasing.md) of a
 # commit on main builds Devot for Apple Silicon, ad-hoc signed; signs it with
 # the Developer ID certificate and the hardened runtime, notarizes and staples
@@ -41,6 +48,9 @@ name: Release
 on:
   push:
     tags: ['v*']
+    # Path filters are not evaluated for tags, so every v* tag still runs.
+    branches: [main]
+    paths: [release-version]
 
 permissions:
   contents: read
@@ -55,6 +65,11 @@ jobs:
       contents: read
       pull-requests: read
       actions: read
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+      channel: ${{ steps.version.outputs.channel }}
+      candidate: ${{ steps.candidate.outputs.candidate }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -66,7 +81,22 @@ jobs:
       # The documented gate, checked rather than remembered: the tag is a
       # merged pull request's merge commit, and a full CI run passed on that
       # commit (docs/releasing.md).
+      # release-version is the one source of the version: a tag must name it.
+      - name: Read the version
+        id: version
+        env:
+          REF: ${{ github.ref }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          named="v$(tr -d '[:space:]' < release-version)"
+          if [ "${REF#refs/tags/}" != "$REF" ] && [ "$TAG" != "$named" ]; then
+            echo "::error::E_RELEASE_VERSION_FILE: $TAG is not the version release-version names ($named); tag a release pull request's commit (docs/releasing.md)."
+            exit 1
+          fi
+          echo "tag=$named" >> "$GITHUB_OUTPUT"
+          node scripts/release/release.ts set-version "$named" >> "$GITHUB_OUTPUT"
       - name: Check the merged pull request passed CI
+        if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
@@ -86,18 +116,22 @@ jobs:
             echo "::error::No full CI run has passed on $sha (pull request #$pr). Run the CI workflow by hand on it (or wait for the nightly run), then run this job again."
             exit 1
           }
+      - name: Find the candidate built on this commit
+        id: candidate
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "candidate=$(node scripts/release/candidate.ts "$(git rev-parse HEAD)")" >> "$GITHUB_OUTPUT"
 
   build:
     needs: verify
+    if: ${{ needs.verify.outputs.candidate == '' }}
     # One universal app for Apple Silicon and Intel, built with the macOS 26 SDK for macOS 15 and
     # later (minimumSystemVersion in tauri.conf.json).
     runs-on: macos-26
     timeout-minutes: 60
     env:
-      TAG: ${{ github.ref_name }}
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-      channel: ${{ steps.version.outputs.channel }}
+      TAG: ${{ needs.verify.outputs.tag }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -118,9 +152,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Set the version from the tag
-        id: version
-        run: node scripts/release/release.ts set-version "$TAG" >> "$GITHUB_OUTPUT"
+      - name: Set the version
+        run: node scripts/release/release.ts set-version "$TAG"
       - run: rustup toolchain install
         working-directory: src-tauri
       - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
@@ -189,22 +222,27 @@ jobs:
           name: app
           path: handover/
           if-no-files-found: error
-          retention-days: 7
+          # A candidate waits for its tag.
+          retention-days: 30
       - if: vars.SENTRY_PROJECT != ''
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: sentry
           path: sentry-stage/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
 
   # Holds the Sentry token; runs only sentry-cli, installed alone at the
   # version package.json pins and without install scripts, and the committed
   # scripts/sentry/staged.ts (no pnpm install).
   sentry:
-    needs: build
-    if: vars.SENTRY_PROJECT != ''
+    needs: [verify, build]
+    if: ${{ !cancelled() && !failure() && startsWith(github.ref, 'refs/tags/') && vars.SENTRY_PROJECT != '' }}
     environment: release
+    permissions:
+      contents: read
+      # Downloads the candidate's artifact.
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -220,6 +258,8 @@ jobs:
         with:
           name: sentry
           path: sentry-stage
+          run-id: ${{ needs.verify.outputs.candidate || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Install sentry-cli
         run: |
           version=$(jq -r '.devDependencies["@sentry/cli"]' package.json)
@@ -235,12 +275,17 @@ jobs:
   # Holds the Developer ID certificate and the notary key; runs only Apple's
   # tools and the committed scripts, no dependency code (no pnpm install).
   notarize:
-    needs: build
+    needs: [verify, build]
+    if: ${{ !cancelled() && !failure() && startsWith(github.ref, 'refs/tags/') }}
     environment: release
     runs-on: macos-26
     timeout-minutes: 360
+    permissions:
+      contents: read
+      # Downloads the candidate's artifact.
+      actions: read
     env:
-      VERSION: ${{ needs.build.outputs.version }}
+      VERSION: ${{ needs.verify.outputs.version }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -249,6 +294,8 @@ jobs:
         with:
           name: app
           path: handover
+          run-id: ${{ needs.verify.outputs.candidate || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Sign, notarize and staple the app and the dmg
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
@@ -276,13 +323,14 @@ jobs:
   # Holds the updater key; runs no dependency code (no pnpm install). It signs
   # the notarize job's updater bundle, made from the stapled app.
   sign:
-    needs: [build, notarize]
+    needs: [verify, notarize]
+    if: ${{ !cancelled() && !failure() && startsWith(github.ref, 'refs/tags/') }}
     environment: release
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       TAG: ${{ github.ref_name }}
-      UPDATER: Devot_${{ needs.build.outputs.version }}_universal.app.tar.gz
+      UPDATER: Devot_${{ needs.verify.outputs.version }}_universal.app.tar.gz
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -320,7 +368,8 @@ jobs:
           retention-days: 7
 
   publish:
-    needs: [build, notarize, sign]
+    needs: [verify, notarize, sign]
+    if: ${{ !cancelled() && !failure() && startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -358,8 +407,8 @@ jobs:
       - name: Publish the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ needs.build.outputs.version }}
-          CHANNEL: ${{ needs.build.outputs.channel }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          CHANNEL: ${{ needs.verify.outputs.channel }}
         run: |
           # A rerun of a run that failed later finds the release made: it
           # uploads the files again instead.
@@ -390,7 +439,8 @@ jobs:
   # waiting per group: a third run cancels the waiting one, whose feed job
   # then needs a re-run (a feed only moves forward, so that is safe).
   feed:
-    needs: [build, publish]
+    needs: [verify, publish]
+    if: ${{ !cancelled() && !failure() && startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -417,7 +467,7 @@ jobs:
       - name: Update the feeds
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          UPDATER: Devot_${{ needs.build.outputs.version }}_universal.app.tar.gz
+          UPDATER: Devot_${{ needs.verify.outputs.version }}_universal.app.tar.gz
         run: |
           url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$UPDATER"
           mkdir feed
