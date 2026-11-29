@@ -92,8 +92,15 @@ impl McpAccessStore {
 
     pub fn set(&self, access: McpAccess) -> Result<McpAccess, &'static str> {
         let _writing = self.write.lock().map_err(|_| CODES.write_failed)?;
-        // Reading first keeps a damaged file's bytes aside before the write replaces them.
-        McpAccess::read_from(&self.file);
+        // Reading first keeps a damaged file's bytes aside; while the file is unknown, a change
+        // made from the defaults shown meanwhile must not replace what it holds.
+        if self
+            .file
+            .read_as(|map| Some(McpAccess::lenient(&Value::Object(map))))
+            .is_none()
+        {
+            return Err("E_MCP_ACCESS_READ_FAILED");
+        }
         self.file.write(&serde_json::json!({
             "enabled": access.enabled,
             "scope": access.scope,
@@ -298,6 +305,14 @@ mod tests {
                 & 0o777
         };
         assert_eq!(mode(FILE), mode("plain"));
+    }
+
+    #[test]
+    fn a_change_is_refused_while_the_file_cannot_be_read() {
+        let (dir, store) = store();
+        std::fs::create_dir(dir.path().join(FILE)).unwrap();
+        assert_eq!(store.set(OWNERS_CHOICE), Err("E_MCP_ACCESS_READ_FAILED"));
+        assert!(dir.path().join(FILE).is_dir());
     }
 
     #[test]

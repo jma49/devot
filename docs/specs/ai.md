@@ -16,6 +16,7 @@ Part of the [architecture overview](../architecture.md).
   It adds no crate to the tree (`toml`, for Codex's config, was already there through Tauri).
 - **Access and the token:** Settings > Integrations > AI Tools (`http_api/mcp_access.rs`, `<app data>/mcp-access.json`: `enabled`, off by default, turned on by Connect, which says so first; `scope`, read and write by default, enforced by the listener at once; `backgroundStartAllowed`, off until the owner turns on Start in the Background; the `backgroundStart` key earlier versions wrote held an on default, so it is ignored and every Devot starts with it off).
   A file that does not read leaves access off, and a damaged file is copied to `mcp-access.json.damaged` before the next change replaces it.
+  While the file cannot be read at all, a change is refused (`E_MCP_ACCESS_READ_FAILED`), so it never replaces what the file holds.
   The token is its own keychain item (account `mcp-bridge-token`), made when access is first turned on, read by the bridge itself and never written to a config file, an argument or a log.
   The HTTP API's switch stays apart: each listener takes one holder's token, each only while its own switch is on, and each has its own rate limit (see Local HTTP API).
 - **The bridge's socket** (`Server::start_bridge`, ADR 0012): `<identifier>.mcp.sock` in this user's private folder (`single_instance`, 0700, owner checked), mode 0600, with the HTTP API's routes and guards (Host `localhost`; Origin and `Sec-Fetch-*` refused).
