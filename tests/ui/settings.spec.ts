@@ -1448,3 +1448,56 @@ test('a build that can send no crash reports does not offer them', async ({ page
   await page.goto('/settings.html')
   await expect(page.getByRole('switch', { name: 'Send Crash Reports' })).toHaveCount(0)
 })
+
+test('Command+F focuses Search Settings, and Command+[ and ] walk history', async ({ page }) => {
+  await page.goto('/settings.html')
+  await tab(page, 'Appearance').click()
+  await tab(page, 'Editing').click()
+  await expect(page.getByRole('tabpanel', { name: 'Editing' })).toBeVisible()
+
+  await page.keyboard.press('Meta+[')
+  await expect(page.getByRole('tabpanel', { name: 'Appearance' })).toBeVisible()
+  await page.keyboard.press('Meta+]')
+  await expect(page.getByRole('tabpanel', { name: 'Editing' })).toBeVisible()
+
+  await page.keyboard.press('Meta+f')
+  const field = page.getByRole('searchbox', { name: 'Search Settings' })
+  await expect(field).toBeFocused()
+  // While typing in a search input, Command+[ does not navigate panes away.
+  await page.keyboard.press('Meta+[')
+  await expect(page.getByRole('tabpanel', { name: 'Editing' })).toBeVisible()
+})
+
+test('the shortcuts filter clears with its button or Escape and keeps focus', async ({ page }) => {
+  await openSettings(page, 'Keyboard')
+  const filter = page.getByRole('searchbox', { name: 'Filter shortcuts' })
+  const clear = page.locator('.shortcuts-filter .search-clear')
+  await expect(clear).toHaveCount(0)
+
+  await filter.fill('bold')
+  await expect(clear).toBeVisible()
+  await clear.click()
+  await expect(filter).toHaveValue('')
+  await expect(filter).toBeFocused()
+
+  await filter.fill('nonexistent-shortcut-query')
+  await expect(page.locator('.settings-empty')).toBeVisible()
+  await filter.press('Escape')
+  await expect(filter).toHaveValue('')
+  await expect(filter).toBeFocused()
+})
+
+test('destructive buttons inside Settings cards use the destructive text colour', async ({
+  page,
+}) => {
+  await openSettings(page, 'License')
+  const remove = page.getByRole('button', { name: 'Remove License…' })
+  const destructive = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('div'))
+    probe.style.color = 'var(--color-text-destructive)'
+    const color = getComputedStyle(probe).color
+    probe.remove()
+    return color
+  })
+  await expect(remove).toHaveCSS('color', destructive)
+})

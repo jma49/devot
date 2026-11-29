@@ -37,12 +37,29 @@ export function focusSetting(body: HTMLElement, label: string, key?: string): bo
       : (named?.closest<HTMLElement>('.setting, .settings-block, section') ?? named))
   if (!target) return false
   target.scrollIntoView({ block: 'center', behavior: 'instant' })
+  highlightSetting(body, target)
   const control = target.querySelector<HTMLElement>(
     'input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled), a[href], [tabindex="0"]',
   )
   if (control) control.focus({ preventScroll: true })
   else focusTemporarily(target)
   return true
+}
+
+function highlightSetting(body: HTMLElement, target: HTMLElement) {
+  for (const prev of body.querySelectorAll<HTMLElement>('[data-search-target]')) {
+    delete prev.dataset['searchTarget']
+  }
+  if (body.ownerDocument.documentElement.dataset['motion'] === 'reduced') return
+  void target.offsetWidth
+  target.dataset['searchTarget'] = ''
+  target.addEventListener(
+    'animationend',
+    () => {
+      delete target.dataset['searchTarget']
+    },
+    { once: true },
+  )
 }
 
 export function focusTemporarily(target: HTMLElement) {

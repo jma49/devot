@@ -149,6 +149,7 @@ export function Setting({
   stacked?: boolean
   children: ReactNode
 }) {
+  const hasControl = children !== null && children !== undefined && children !== false
   return (
     <div className={stacked ? 'setting setting-stacked' : 'setting'} data-setting={label}>
       <div className="setting-text">
@@ -165,7 +166,7 @@ export function Setting({
           </span>
         ) : null}
       </div>
-      <div className="setting-control">{children}</div>
+      {hasControl ? <div className="setting-control">{children}</div> : null}
     </div>
   )
 }

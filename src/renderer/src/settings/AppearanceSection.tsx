@@ -725,6 +725,12 @@ function RangeSetting({
   max: number
   formatValue: (value: number) => string
 }) {
+  const resetToZero = () => {
+    if (min < 0 && max > 0 && amount.value !== 0) {
+      amount.drag(0)
+      amount.release()
+    }
+  }
   return (
     <Setting label={label} description={t(hint)} htmlFor={id} descriptionId={`${id}-hint`}>
       <span className="setting-range">
@@ -739,11 +745,12 @@ function RangeSetting({
           style={{ '--value': amount.value, '--min': min, '--max': max } as CSSProperties}
           aria-describedby={`${id}-hint`}
           onChange={(e) => amount.drag(Number(e.currentTarget.value))}
+          onDoubleClick={resetToZero}
           onPointerUp={amount.release}
           onKeyUp={amount.release}
           onBlur={amount.release}
         />
-        <output className="setting-range-value" htmlFor={id}>
+        <output className="setting-range-value" htmlFor={id} onDoubleClick={resetToZero}>
           {formatValue(amount.value)}
         </output>
       </span>
