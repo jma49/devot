@@ -121,6 +121,8 @@ export function PickerList(props: {
   const shownActive = found >= 0 ? found : options.length > 0 ? 0 : -1
   const list = useRef<HTMLUListElement>(null)
   const field = useRef<HTMLInputElement>(null)
+  // A row the pointer made active is already in view; scrolling to it would slide the rows under the pointer.
+  const pointed = useRef(false)
   useEffect(() => {
     if (field.current) field.current.focus()
     else list.current?.focus()
@@ -130,7 +132,7 @@ export function PickerList(props: {
     if (panel) placePickerPanel(panel)
   }, [])
   useEffect(() => {
-    if (shownActive < 0) return
+    if (shownActive < 0 || pointed.current) return
     list.current
       ?.querySelector(`[data-index="${shownActive}"]`)
       ?.scrollIntoView?.({ block: 'nearest' })
@@ -153,6 +155,7 @@ export function PickerList(props: {
     const next = (props.search ? fieldStep : pickerStep)(e.key, shownActive, options.length)
     if (next === undefined) return
     e.preventDefault()
+    pointed.current = false
     setActiveOption(options[next]?.id)
   }
   const optionId = (i: number) => `${listId}-${i}`
@@ -182,6 +185,7 @@ export function PickerList(props: {
             onChange={(e) => {
               const next = e.target.value
               props.search?.onQuery(next)
+              pointed.current = false
               setActiveOption(props.search?.pick?.(next))
             }}
           />
@@ -214,6 +218,11 @@ export function PickerList(props: {
             }
             // The field or list keeps the keyboard.
             onMouseDown={(e) => e.preventDefault()}
+            onMouseMove={() => {
+              if (i === shownActive) return
+              pointed.current = true
+              setActiveOption(o.id)
+            }}
             onClick={() => props.onPick(o.id)}
           >
             {o.content}

@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { expect, openApp, statusPicker, test } from './fixtures'
 
 async function newNote(page: Page) {
@@ -41,21 +41,6 @@ test('a dropdown near the bottom opens over its button and stays inside the marg
   expect(box.y + box.height).toBeLessThanOrEqual(420 - 8)
   const side = await list.getAttribute('data-side')
   if (side === 'above') expect(box.y + box.height).toBeLessThanOrEqual(button.y)
-})
-
-test('a row under the pointer is tinted without taking the keyboard highlight', async ({
-  page,
-}) => {
-  await newNote(page)
-  await statusPicker(page).click()
-  const rows = page.getByRole('listbox', { name: 'Status' }).getByRole('option')
-  const last = rows.last()
-  await last.hover()
-  await expect(last).toHaveAttribute('aria-selected', 'false')
-  const tint = (el: Locator) => el.evaluate((node) => getComputedStyle(node).backgroundColor)
-  await expect.poll(() => tint(last)).not.toBe('rgba(0, 0, 0, 0)')
-  const other = rows.nth(1)
-  await expect.poll(() => tint(other)).not.toBe(await tint(last))
 })
 
 test('pressing outside closes a dropdown', async ({ page }) => {

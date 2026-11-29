@@ -109,3 +109,26 @@ for (const colorScheme of ['light', 'dark'] as const) {
     })
   })
 }
+
+test('a picker washes one row: the pointer moves the active row instead of adding a second wash', async ({
+  page,
+}) => {
+  await newNote(page)
+  await statusPicker(page).click()
+  const panel = page.locator('.picker-popover:not([data-closing])')
+  await settled(panel)
+  const rows = panel.getByRole('option')
+  const active = panel.locator('.picker-option[aria-selected="true"]')
+  const first = await active.getAttribute('id')
+  const other = rows.and(page.locator(`:not([id="${first}"])`)).first()
+  await other.hover()
+
+  await expect(active).toHaveCount(1)
+  await expect(other).toHaveAttribute('aria-selected', 'true')
+  const washed = () =>
+    rows.evaluateAll(
+      (all) =>
+        all.filter((row) => getComputedStyle(row).backgroundColor !== 'rgba(0, 0, 0, 0)').length,
+    )
+  await expect.poll(washed).toBe(1)
+})

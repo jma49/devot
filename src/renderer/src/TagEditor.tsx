@@ -228,6 +228,7 @@ export function TagEditor(props: {
                 className={row.kind === 'create' ? 'tag-suggestion tag-create' : 'tag-suggestion'}
                 // The field keeps the keyboard.
                 onMouseDown={(e) => e.preventDefault()}
+                onMouseMove={() => i !== active && setActive(i)}
                 onClick={() => pick(row)}
               >
                 {row.kind === 'tag' ? (
