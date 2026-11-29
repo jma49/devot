@@ -2,14 +2,18 @@ import type { RunnerTask } from 'vitest'
 import { TestRunner } from 'vitest'
 import { quarantineIssue } from './quarantine'
 
-/** Marks a failed quarantined test as skipped, keeping its issue in `meta.quarantined` for the reporter. */
+export type QuarantineMeta = { quarantined?: number; reason?: string | undefined }
+
+/** Marks a failed quarantined test as skipped, keeping its issue and first error in its meta for the reporter. */
 export function softFail(test: RunnerTask): void {
   if (test.type !== 'test' || test.result?.state !== 'fail') return
-  const issue = quarantineIssue(test.file.filepath, test.name)
+  const issue = quarantineIssue(test.file.filepath, test.fullTestName ?? test.name)
   if (issue === undefined) return
+  const meta = test.meta as QuarantineMeta
+  meta.quarantined = issue
+  meta.reason = test.result.errors?.[0]?.message
   test.result.state = 'skip'
   test.result.errors = []
-  ;(test.meta as { quarantined?: number }).quarantined = issue
 }
 
 // CI only (vitest.config.ts): this runs after the retry, so a quarantined test is skipped only when it failed twice.

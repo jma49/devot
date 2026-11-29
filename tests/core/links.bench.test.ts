@@ -19,13 +19,14 @@ describe('the link index', { timeout: 120_000 }, () => {
   let storage: SqliteAdapter | undefined
   afterAll(() => storage?.close())
 
+  // Both sizes are past the CPU cache: at 2,500 links the smaller body fit in it, and linear work grew 9 to 13 times (#1129).
   it('reads the links of a body in time linear in its length', (context) => {
     const growth = fourfoldGrowth((count) => {
       const body = linkList(count)
       return () => {
         expect(noteLinks(body)).toHaveLength(count)
       }
-    }, 2500)
+    }, 20_000)
     expectLinearGrowth(context, growth)
   })
 

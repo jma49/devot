@@ -171,8 +171,10 @@ Every PR must test the logic it changes, which review checks.
 A flaky test never blocks CI or the merge queue: CI runs a failed test once more, a test that passes then is reported as flaky, and the tracker below ranks it for a fix.
 A test that fails twice still fails the job, unless it is quarantined.
 
-- A Vitest or Playwright test known to be flaky is quarantined: `tests/support/quarantine.ts` lists it with its `flaky` issue.
-  On CI a quarantined Vitest or Playwright test that fails even on its retry is reported as skipped with a `Quarantined … test failed` warning annotation, and the job passes (`tests/support/quarantine-runner.ts`, `tests/support/flaky-playwright-reporter.ts`).
+- A Vitest or Playwright test known to be flaky is quarantined: `tests/support/quarantine.ts` lists it with its `flaky` issue, by its file and its suites and title, so a test of the same name in another suite is not covered.
+  On CI a quarantined Vitest or Playwright test that fails even on its retry is reported as skipped with a `Quarantined … test failed` warning annotation that carries the first line of its error, and the job passes (`tests/support/quarantine-runner.ts`, `tests/support/flaky-playwright-reporter.ts`).
+  A time budget or growth check is never quarantined, since its skip would hide the slowdown it guards; a flaky one is fixed in what it measures (`tests/scripts/quarantine.test.ts`).
+  For example, the link index's growth check grew past its limit when the smaller body fit in the CPU cache, and a save's budget failed on runners whose disk took 200 ms for each synchronous commit, so it counts CPU time.
   Any other failure, and an error outside a test, still fails the job, since a test that fails twice may be a real regression.
   XCUITests and Rust tests have no quarantine: one that fails twice fails the job.
   The change that fixes a quarantined test's cause removes its entry and closes its issue.
