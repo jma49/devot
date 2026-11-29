@@ -169,7 +169,12 @@ Every PR must test the logic it changes, which review checks.
 ## Flaky tests
 
 A flaky test never blocks CI or the merge queue: CI runs a failed test once more, a test that passes then is reported as flaky, and the tracker below ranks it for a fix.
-A test that fails twice still fails the job.
+A test that fails twice still fails the job, unless it is quarantined.
+
+- A test known to be flaky is quarantined: `tests/support/quarantine.ts` lists it with its `flaky` issue.
+  On CI a quarantined Vitest or Playwright test that fails even on its retry is reported as skipped with a `Quarantined … test failed` warning annotation, and the job passes (`tests/support/quarantine-runner.ts`, `tests/support/flaky-playwright-reporter.ts`).
+  Any other failure, and an error outside a test, still fails the job, since a test that fails twice may be a real regression.
+  The change that fixes a quarantined test's cause removes its entry and closes its issue.
 
 - Vitest (`retry`) and Playwright (`retries`) run a failed test once more on CI, not locally; one that passes then is listed as a `Flaky Vitest test` or `Flaky UI test` warning annotation (`tests/support/flaky-vitest-reporter.ts`, `tests/support/flaky-playwright-reporter.ts`).
 - The XCUITests (`-retry-tests-on-failure -test-iterations 2` in the iPhone, screens and StoreKit test scripts) run a failed test once more the same way; a test that fails twice fails the job.
@@ -177,7 +182,7 @@ A test that fails twice still fails the job.
   A test made to fail on its first run showed it on CI: after the failure xcodebuild logged `Restarting after unexpected exit, crash, or test timeout` and went on to the next test.
   So `scripts/ci/iphone-ui-tests.sh` runs the tests that failed once and were not run again in a second xcodebuild run (`scripts/ci/xctest-retry.ts` reads them from the log), and the job passes when they pass there.
 - An XCUITest that passed only on its retry is listed as a "Flaky" warning annotation and in the job summary (the test scripts).
-- A flaky test is still fixed at its cause; the retry only keeps it from holding other work.
+- A flaky test is still fixed at its cause; the retry and the quarantine only keep it from holding other work.
 - After each CI run on main, in the merge queue and nightly, `.github/workflows/flaky-tracker.yml` opens an issue labelled `flaky` for each such test, or comments on the one it has (`scripts/ci/flaky-tracker.ts`); the number of comments ranks which to fix first.
   Pull request runs are left out, since a flake there may be the pull request's own change.
 - A run on main that failed has its failed jobs run again, once, by the same workflow: what a test's retry cannot cover (a download, a runner, a simulator that did not start) must not leave main red.

@@ -26,6 +26,8 @@ export default defineConfig({
     environment: 'node',
     // On CI a failed test runs once more: one that passes then is reported as flaky, not failed.
     retry: ci ? 1 : 0,
+    // On CI a quarantined test that fails even then is skipped, not failed (tests/support/quarantine.ts).
+    ...(ci ? { runner: './tests/support/quarantine-runner.ts' } : {}),
     testTimeout: 5000 * timeScale,
     hookTimeout: 10_000 * timeScale,
     // Capped so a local run leaves the machine usable; DEVOT_TEST_WORKERS

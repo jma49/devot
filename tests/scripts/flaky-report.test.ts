@@ -10,6 +10,9 @@ it('CI runs a failed test once more and reports one that passes then as flaky, e
   // A flaky test must not hold the merge queue; its sightings still rank it for a fix (docs/specs/quality.md, Flaky tests).
   expect(read('vitest.config.ts')).toContain('retry: ci ? 1 : 0')
   expect(read('vitest.config.ts')).toContain("'./tests/support/flaky-vitest-reporter.ts'")
+  expect(read('vitest.config.ts')).toContain(
+    "...(ci ? { runner: './tests/support/quarantine-runner.ts' } : {})",
+  )
   expect(read('playwright.config.ts')).toContain("retries: process.env['CI'] ? 1 : 0")
   expect(read('playwright.config.ts')).toContain("'./tests/support/flaky-playwright-reporter.ts'")
   expect(read('scripts/ci/devot-screens-tests.sh')).toContain(
