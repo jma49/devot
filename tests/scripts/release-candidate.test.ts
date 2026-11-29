@@ -27,9 +27,12 @@ it('takes the newest candidate built on the tagged commit whose app is still kep
     { id: 2, artifacts: [{ name: 'sentry', expired: false }, app] },
     { id: 1, artifacts: [app] },
   ]
-  expect(candidateRun(runs)).toBe(2)
-  expect(candidateRun([runs[0]!])).toBeUndefined()
-  expect(candidateRun([])).toBeUndefined()
+  expect(candidateRun(runs, ['app'])).toBe(2)
+  // With crash reporting on, the tag's sentry job needs the candidate's maps too.
+  expect(candidateRun(runs, ['app', 'sentry'])).toBe(2)
+  expect(candidateRun([runs[2]!], ['app', 'sentry'])).toBeUndefined()
+  expect(candidateRun([runs[0]!], ['app'])).toBeUndefined()
+  expect(candidateRun([], ['app'])).toBeUndefined()
 })
 
 it('builds the candidate when a release pull request reaches main, and a tag only signs and publishes it', () => {

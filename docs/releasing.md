@@ -36,9 +36,12 @@ When a newer push cancelled it, release the newer commit once its run has passed
 1. Open a release pull request that changes only `release-version` to the new version, titled `chore(release): v<version>`, and merge it through the merge queue.
    The queue gives a release pull request a full CI run, which the release gate accepts (`scripts/ci/full-run.ts`).
 2. Its push to `main` runs the release workflow's build job alone, which builds the candidate app of that commit with that version and keeps it as the run's `app` artifact for 30 days.
-3. Tag that merge commit, as below.
+3. Wait for that run to pass (Actions, Release, the `main` run of the commit), then tag that merge commit, as below.
+   A tag pushed while the candidate still builds does not wait for it and builds the app again.
    The tag's run finds the candidate (`scripts/release/candidate.ts`), skips the build and only signs, notarizes and publishes it, in a few minutes.
-   Without a candidate (its build failed, or its artifacts expired) the tag's run builds the app itself first.
+   Without a candidate (its build failed, or its artifacts expired) the tag's run builds the app itself first, and says so with `E_RELEASE_NO_CANDIDATE`.
+   With crash reporting set up, a candidate counts only when it also holds the `sentry` artifact, so set `SENTRY_PROJECT` before the release pull request merges.
+   Re-run a failed release run as a whole (Re-run all jobs), so `verify` looks for the candidate again.
 
 Write the notes in English, one line per issue the release closes (`- #148 Drag notes and notebooks out of the app as links`), then tag the merge commit with them and push the tag:
 

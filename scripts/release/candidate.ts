@@ -7,8 +7,13 @@ import { fileURLToPath } from 'node:url'
 
 type Artifact = { name: string; expired: boolean }
 
-export function candidateRun(runs: readonly { id: number; artifacts: readonly Artifact[] }[]) {
-  return runs.find((run) => run.artifacts.some((a) => a.name === 'app' && !a.expired))?.id
+export function candidateRun(
+  runs: readonly { id: number; artifacts: readonly Artifact[] }[],
+  needed: readonly string[],
+) {
+  return runs.find((run) =>
+    needed.every((name) => run.artifacts.some((a) => a.name === name && !a.expired)),
+  )?.id
 }
 
 async function api<T>(path: string) {
@@ -26,7 +31,7 @@ async function api<T>(path: string) {
   return (await response.json()) as T
 }
 
-async function main(sha: string) {
+async function main(sha: string, needed: readonly string[]) {
   const { workflow_runs } = await api<{ workflow_runs: { id: number }[] }>(
     `/actions/workflows/release.yml/runs?event=push&branch=main&status=success&head_sha=${sha}&per_page=5`,
   )
@@ -37,12 +42,16 @@ async function main(sha: string) {
     )
     runs.push({ id, artifacts })
   }
-  const id = candidateRun(runs)
+  const id = candidateRun(runs, needed)
   if (id !== undefined) console.log(id)
+  else
+    console.error(
+      `::notice::E_RELEASE_NO_CANDIDATE: no candidate with ${needed.join(', ')}, so this run builds the app`,
+    )
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  await main(process.argv[2] ?? '').catch((error: Error) =>
+  await main(process.argv[2] ?? '', process.argv.slice(3)).catch((error: Error) =>
     console.error(error.message.startsWith('E_') ? error.message : 'E_RELEASE_CANDIDATE_FAILED'),
   )
 }
