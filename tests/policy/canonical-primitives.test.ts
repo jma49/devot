@@ -226,8 +226,9 @@ const NESTED_CLAMP_ALLOWED = new Map([
   ['src/renderer/src/gallery.ts', 1],
   ['src/renderer/src/icons/symbols.ts', 1],
   ['src/renderer/src/noteInfo/NoteInfoCard.tsx', 3],
-  // Not a clamp: a min or max over more arguments or a spread, or one bound only.
+  // Not a clamp: a min or max over more arguments or a spread, one bound only, or a max inside a ratio.
   ['src/core/diff.ts', 1],
+  ['src/core/svg.ts', 2],
   ['src/renderer/src/SearchField.tsx', 1],
   ['src/renderer/src/editor/authorship.ts', 2],
   ['src/renderer/src/editor/blocks.ts', 1],
