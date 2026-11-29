@@ -12,7 +12,7 @@ Last verified against the source: 2026-11-21.
 - iPhone and iPad: iOS 26 or later (`docs/architecture.md`).
 - The app's languages are English and Simplified Chinese (`README.md`).
 - The product site is https://devot.online.
-- The source repository is https://github.com/jma49/devot.
+- The source repository is https://github.com/devot-notes/devot.
 
 ## Writing and organising
 

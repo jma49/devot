@@ -46,7 +46,7 @@ rounded_edge() {
 }
 
 # Wide card frames reach below the card for the website's phone cut. The website shows their top
-# 1312x820 from the frame's origin (frameRect and CUTS.wide.clip in jma49/devot-site
+# 1312x820 from the frame's origin (frameRect and CUTS.wide.clip in devot-notes/devot-site
 # scripts/media/scenes.ts, inFrame in scripts/media/capture.ts); so does the README.
 crop_of() {
   case $1 in

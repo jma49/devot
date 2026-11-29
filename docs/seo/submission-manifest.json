@@ -60,7 +60,7 @@
   "agent_and_mcp": {
     "mcp_endpoint": null,
     "mcp_note": "MCP is a local bridge inside the Mac app, not a hosted server. README, Claude and other MCP clients.",
-    "github_repo": "https://github.com/jma49/devot"
+    "github_repo": "https://github.com/devot-notes/devot"
   },
   "checked_on": "2026-11-21",
   "public_pages_checked": [

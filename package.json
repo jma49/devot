@@ -5,12 +5,12 @@
   "description": "Local-first Markdown notes for Mac and iPhone: live preview, end-to-end encrypted sync, plugins, themes and MCP for AI tools.",
   "homepage": "https://devot.online",
   "bugs": {
-    "url": "https://github.com/jma49/devot/issues"
+    "url": "https://github.com/devot-notes/devot/issues"
   },
   "license": "FSL-1.1-MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jma49/devot.git"
+    "url": "git+https://github.com/devot-notes/devot.git"
   },
   "type": "module",
   "scripts": {

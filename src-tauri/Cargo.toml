@@ -3,7 +3,7 @@ name = "devot"
 version = "0.0.0"
 description = "Local-first Markdown notes for Mac and iPhone: live preview, end-to-end encrypted sync, plugins, themes and MCP for AI tools."
 license = "FSL-1.1-MIT"
-repository = "https://github.com/jma49/devot"
+repository = "https://github.com/devot-notes/devot"
 edition = "2024"
 publish = false
 

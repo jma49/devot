@@ -38,7 +38,7 @@ When compacting, keep: the task and its issue numbers, the branch and worktree, 
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues for jma49/devot, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues are tracked in GitHub Issues for devot-notes/devot, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

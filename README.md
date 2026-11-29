@@ -6,11 +6,11 @@
 
 **Local-first Markdown notes for Mac and iPhone. Your notes stay on your devices, in your hands.**
 
-[![Latest release](https://img.shields.io/github/v/release/jma49/devot?label=release)](https://github.com/jma49/devot/releases)
+[![Latest release](https://img.shields.io/github/v/release/devot-notes/devot?label=release)](https://github.com/devot-notes/devot/releases)
 [![License: FSL-1.1-MIT](https://img.shields.io/badge/license-FSL--1.1--MIT-blue)](LICENSE)
 [![Platform: macOS 15+, Apple Silicon and Intel](https://img.shields.io/badge/platform-macOS%2015%2B%20%C2%B7%20Apple%20Silicon%20%26%20Intel-lightgrey)](#download)
 [![devot.online](https://img.shields.io/badge/site-devot.online-black)](https://devot.online)
-[![CI](https://github.com/jma49/devot/actions/workflows/ci.yml/badge.svg)](https://github.com/jma49/devot/actions/workflows/ci.yml)
+[![CI](https://github.com/devot-notes/devot/actions/workflows/ci.yml/badge.svg)](https://github.com/devot-notes/devot/actions/workflows/ci.yml)
 
 [Website](https://devot.online) · [Docs](https://devot.online/docs) · [Download](#download) · [Features](#features) · [Plugins](#plugins-on-mac) · [AI tools](#claude-and-other-mcp-clients) · [Development](docs/development.md)
 
@@ -34,7 +34,7 @@ The Mac app is a signed, notarised download for macOS 15 or later, on Apple Sili
 
 ## Download
 
-**Mac:** Download `Devot_<version>_universal.dmg` from the [latest release](https://github.com/jma49/devot/releases/latest), open it and drag Devot to Applications.
+**Mac:** Download `Devot_<version>_universal.dmg` from the [latest release](https://github.com/devot-notes/devot/releases/latest), open it and drag Devot to Applications.
 Current builds are signed and notarised, and require macOS 15 or later on Apple Silicon or Intel.
 Devot checks for updates automatically; use **Devot > Check for Updates…** to check now.
 
@@ -43,7 +43,7 @@ The iPad runs the same screens, in columns when the window is wide.
 
 ## Features
 
-This list follows the current source; see the [release notes](https://github.com/jma49/devot/releases) for what's in the downloadable builds.
+This list follows the current source; see the [release notes](https://github.com/devot-notes/devot/releases) for what's in the downloadable builds.
 
 **Organise**
 

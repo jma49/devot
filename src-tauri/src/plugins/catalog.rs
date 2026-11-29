@@ -199,7 +199,7 @@ mod tests {
             "archive": "/plugins/charts.zip",
             "bytes": 3,
             "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-            "source": "https://github.com/jma49/devot-site/tree/main/plugins/charts",
+            "source": "https://github.com/devot-notes/devot-site/tree/main/plugins/charts",
         })
     }
 

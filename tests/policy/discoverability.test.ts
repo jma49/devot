@@ -89,7 +89,7 @@ it('keeps directory copy inside the length limits', () => {
   expect(manifest.product.contact_email).toBeNull()
   expect(manifest.taxonomy.competitors_replaced).toEqual([])
   expect(manifest.agent_and_mcp.mcp_endpoint).toBeNull()
-  expect(manifest.agent_and_mcp.github_repo).toBe('https://github.com/jma49/devot')
+  expect(manifest.agent_and_mcp.github_repo).toBe('https://github.com/devot-notes/devot')
   expect(manifest.copy.tagline_40c.length).toBeLessThanOrEqual(40)
   expect(manifest.copy.tagline_60c.length).toBeLessThanOrEqual(60)
   expect(manifest.copy.mcp_description_100c.length).toBeLessThanOrEqual(100)
