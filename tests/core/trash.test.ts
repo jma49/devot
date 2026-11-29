@@ -2,27 +2,20 @@ import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import {
   BODY,
-  createBookService,
   createClock,
   createIdGenerator,
   createNoteService,
-  createTagService,
   newWriter,
   type NoteRecord,
   type StorageAdapter,
 } from '../../src/core'
+import { coreServices } from '../support/core-services'
 import { type SqliteAdapter, tempSqliteAdapter } from '../support/sqlite-adapter'
 
 function setup() {
   const storage = tempSqliteAdapter('devot-trash-')
-  const clock = createClock('mac1')
-  const newId = createIdGenerator()
-  return {
-    storage,
-    notes: createNoteService({ storage, clock, newId, saveDelayMs: 5 }),
-    books: createBookService({ storage, clock, newId }),
-    tags: createTagService({ storage, clock, newId }),
-  }
+  const { notes, books, tags } = coreServices(storage)
+  return { storage, notes, books, tags }
 }
 
 /** Storage that holds the write moving a note to the Trash until `release` is called. */

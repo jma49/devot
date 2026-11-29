@@ -7,11 +7,8 @@ import {
   applyBatch,
   BODY,
   createAiService,
-  createBookService,
   createClock,
   createIdGenerator,
-  createNoteService,
-  createTagService,
   createTemplateService,
   duplicateNote,
   importMarkdown,
@@ -23,6 +20,7 @@ import {
   type WelcomeContent,
 } from '../../src/core'
 import { windowsOn } from '../support/note-windows'
+import { coreServices } from '../support/core-services'
 import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 const BASE = 'Groceries\n\nMilk and eggs.\n\nCall the bank.\n\nWater the plants.\n'
@@ -44,11 +42,7 @@ type Device = ReturnType<typeof device>
 
 function device(node: string) {
   const storage = tempSqliteAdapter('devot-lineage-')
-  const clock = createClock(node)
-  const newId = createIdGenerator()
-  const notes = createNoteService({ storage, clock, newId, saveDelayMs: 5 })
-  const books = createBookService({ storage, clock, newId })
-  const tags = createTagService({ storage, clock, newId })
+  const { clock, newId, notes, books, tags } = coreServices(storage, { node })
   const templates = createTemplateService({
     storage,
     notes,

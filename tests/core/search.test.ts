@@ -4,11 +4,6 @@ import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import {
   BODY,
-  createBookService,
-  createClock,
-  createIdGenerator,
-  createNoteService,
-  createTagService,
   highlightTerms,
   matchSegments,
   searchPattern,
@@ -28,15 +23,12 @@ import {
   type TagRecord,
 } from '../../src/core'
 import { expectWithinBudget } from '../support/budget'
+import { coreServices } from '../support/core-services'
 import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 function setup() {
   const storage = tempSqliteAdapter('devot-search-')
-  const clock = createClock('mac1')
-  const newId = createIdGenerator()
-  const notes = createNoteService({ storage, clock, newId, saveDelayMs: 5 })
-  const books = createBookService({ storage, clock, newId })
-  const tags = createTagService({ storage, clock, newId })
+  const { notes, books, tags } = coreServices(storage)
   return { storage, notes, books, tags }
 }
 

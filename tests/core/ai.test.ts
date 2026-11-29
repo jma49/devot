@@ -9,11 +9,8 @@ import {
   applyPatches,
   BODY,
   createAiService,
-  createBookService,
   createClock,
   createIdGenerator,
-  createNoteService,
-  createTagService,
   KEEP_NEWEST,
   MAX_AI_BODY_BYTES,
   MAX_AI_PATCHES,
@@ -26,6 +23,7 @@ import {
 } from '../../src/core'
 
 import { expectWithinBudget } from '../support/budget'
+import { coreServices } from '../support/core-services'
 import { openTempSqlite, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 
 const WRITER = newWriter('mcp', 'Claude Code', 'mcptest')
@@ -35,11 +33,7 @@ function setup(wrap: (sqlite: SqliteAdapter) => SqliteAdapter = (sqlite) => sqli
   const path = tempSqlitePath('devot-ai-')
   const sqlite = openTempSqlite(path)
   const storage = wrap(sqlite)
-  const clock = createClock('mac1')
-  const newId = createIdGenerator()
-  const books = createBookService({ storage, clock, newId })
-  const notes = createNoteService({ storage, clock, newId, saveDelayMs: 5 })
-  const tags = createTagService({ storage, clock, newId })
+  const { notes, books, tags } = coreServices(storage)
   // an outside writer's side: the same file, its own clock.
   const ai = createAiService({
     storage,

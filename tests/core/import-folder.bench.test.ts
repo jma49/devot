@@ -3,11 +3,6 @@
 // Linux runner with room for a busy machine, and the growth checks need no machine speed.
 import { afterAll, describe, expect, it } from 'vitest'
 import {
-  createBookService,
-  createClock,
-  createIdGenerator,
-  createNoteService,
-  createTagService,
   importMarkdown,
   prepareImportFile,
   type ImportScan,
@@ -15,6 +10,7 @@ import {
 } from '../../src/core'
 import { expectWithinBudget } from '../support/budget'
 import { cpuMs, expectLinearGrowth, fourfoldGrowth, fourfoldGrowthAsync } from '../support/growth'
+import { coreServices } from '../support/core-services'
 import { openSqliteAdapter, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 
 const TIMEOUT_MS = 180_000
@@ -27,15 +23,8 @@ afterAll(() => open.splice(0).forEach((a) => a.close()))
 function services() {
   const storage = openSqliteAdapter(tempSqlitePath('devot-import-bench-'))
   open.push(storage)
-  const clock = createClock('mac1')
-  const newId = createIdGenerator()
-  return {
-    storage,
-    notes: createNoteService({ storage, clock, newId, saveDelayMs: 5 }),
-    books: createBookService({ storage, clock, newId }),
-    tags: createTagService({ storage, clock, newId }),
-    newId,
-  }
+  const { notes, books, tags, newId } = coreServices(storage)
+  return { storage, notes, books, tags, newId }
 }
 
 type Vault = { files: Record<string, string>; images: string[] }

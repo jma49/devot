@@ -1,14 +1,7 @@
 import Database from 'better-sqlite3'
 import { describe, expect, it } from 'vitest'
-import {
-  applyBatch,
-  createBookService,
-  createClock,
-  createIdGenerator,
-  createNoteService,
-  createTagService,
-  type StorageAdapter,
-} from '../../src/core'
+import { applyBatch, createIdGenerator, type StorageAdapter } from '../../src/core'
+import { coreServices } from '../support/core-services'
 import { openTempSqlite, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 
 /** `failing` names notes whose writes storage refuses (a full disk), to see a batch go on past them. */
@@ -26,11 +19,7 @@ function setup(
     putNoteTag: (link: Parameters<StorageAdapter['putNoteTag']>[0]) =>
       failing.has(link.noteId) ? Promise.reject(refusal) : sqlite.putNoteTag(link),
   })
-  const clock = createClock('mac1')
-  const newId = createIdGenerator()
-  const notes = createNoteService({ storage, clock, newId, saveDelayMs: 5 })
-  const tags = createTagService({ storage, clock, newId })
-  const books = createBookService({ storage, clock, newId })
+  const { notes, books, tags } = coreServices(storage)
   const rows = () => {
     const db = new Database(path, { readonly: true })
     return {

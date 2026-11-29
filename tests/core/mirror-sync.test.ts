@@ -30,6 +30,7 @@ import {
   type NoteStatus,
 } from '../../src/core'
 import { folderHost, MANIFEST } from '../support/mirror-host'
+import { coreServices } from '../support/core-services'
 import { openTempSqlite, tempSqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 import { tempDir } from '../support/temp-dirs'
 import { filesUnder } from '../support/files-under'
@@ -335,11 +336,7 @@ describe('following the database', () => {
     const sqlite = tempSqliteAdapter('devot-mirror-db-')
     let changes = 0
     const storage = observeWrites(sqlite, () => (changes += 1))
-    const clock = createClock('mac1')
-    const newId = createIdGenerator()
-    const notes = createNoteService({ storage, clock, newId, saveDelayMs: 5 })
-    const tags = createTagService({ storage, clock, newId })
-    const books = createBookService({ storage, clock, newId })
+    const { notes, books, tags } = coreServices(storage)
     const id = await notes.create('One', null)
     expect(changes).toBe(1)
     await notes.list()

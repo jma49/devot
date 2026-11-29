@@ -7,19 +7,15 @@ import {
   createClock,
   createIdGenerator,
   createNoteService,
-  createTagService,
   parseSearch,
   resolveSearch,
 } from '../../src/core'
+import { coreServices } from '../support/core-services'
 import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 it('answers every AI query as the SQL does', async () => {
   const storage = tempSqliteAdapter('devot-ai-storage-')
-  const clock = createClock('mac1')
-  const newId = createIdGenerator()
-  const books = createBookService({ storage, clock, newId })
-  const notes = createNoteService({ storage, clock, newId, saveDelayMs: 5 })
-  const tags = createTagService({ storage, clock, newId })
+  const { notes, books, tags } = coreServices(storage)
   const a = await books.create('A', null, { aiAccess: true })
   const b = await books.create('B', null, { aiAccess: true })
   const c = await books.create('C', null)
