@@ -49,10 +49,16 @@ async function timeUntil(done: () => boolean): Promise<number> {
 }
 
 // CodeMirror's own parse worker would get there too, but only after its pause: the budget holds the
-// plugin to well before that, and the slices show the plugin did the parsing.
+// plugin to well before that, and a slice that finished the parse shows the plugin got it there.
 const BEFORE_CODEMIRROR_MS = 400
 
 const parsedTo = (view: EditorView) => syntaxTree(view.state).length
+
+/** Whether one of the plugin's slices finished the parse as far as `to`. */
+const sliceReached = (to: number) =>
+  slices.mock.results.some(
+    (result) => result.type === 'return' && (result.value?.length ?? 0) >= to,
+  )
 
 describe('parsing toward where the view jumped', () => {
   it('styles a part the parser had not reached, then works as far ahead as the parser does, and no further', async (context) => {
@@ -60,8 +66,9 @@ describe('parsing toward where the view jumped', () => {
     const view = opened(doc)
     view.dispatch({ selection: EditorSelection.cursor(150_000), scrollIntoView: true })
     expect(parsedTo(view)).toBeLessThan(view.viewport.to)
-    const took = await timeUntil(() => parsedTo(view) >= view.viewport.to + 100_000)
-    expect(slices).toHaveBeenCalled()
+    const goal = view.viewport.to + 100_000
+    const took = await timeUntil(() => parsedTo(view) >= goal)
+    expect(sliceReached(goal)).toBe(true)
     expectWithinBudget(context, took, BEFORE_CODEMIRROR_MS)
     await pause(20)
     expect(parsedTo(view)).toBeLessThan(doc.length)
@@ -73,7 +80,7 @@ describe('parsing toward where the view jumped', () => {
     view.dispatch({ selection: EditorSelection.cursor(120_000), scrollIntoView: true })
     view.dispatch({ selection: EditorSelection.cursor(doc.length), scrollIntoView: true })
     const took = await timeUntil(() => parsedTo(view) === doc.length)
-    expect(slices).toHaveBeenCalled()
+    expect(sliceReached(doc.length)).toBe(true)
     expectWithinBudget(context, took, BEFORE_CODEMIRROR_MS)
   })
 
