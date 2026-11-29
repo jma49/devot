@@ -1,3 +1,4 @@
+import { sleep } from '../../../core/sleep'
 import { expect, it } from 'vitest'
 import { createQueuedChoices } from './queuedChoices'
 
@@ -20,7 +21,7 @@ function setUp(held: Pair) {
   const answer = async (refused?: string) => {
     await Promise.resolve()
     answers.shift()?.(refused)
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await sleep(0)
   }
   return { choices, sent, refusals, answer }
 }

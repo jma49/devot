@@ -1,3 +1,4 @@
+import { sleep } from '../../../core/sleep'
 import { history, redo, undo } from '@codemirror/commands'
 import { EditorSelection, EditorState, type Transaction } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
@@ -61,7 +62,7 @@ function editor(marked: string, fetcher: PasteFetcher | null = null) {
   return target
 }
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+const settle = () => sleep(0)
 const URL = 'https://example.com/a'
 
 describe('the paste chooser', () => {

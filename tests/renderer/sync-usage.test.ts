@@ -1,5 +1,6 @@
 // How the web view reads Rust's `sync_usage` answer (relay shapes new and old), and when it lets
 // a storage notice through: once per band, kept across launches.
+import { sleep } from '../../src/core/sleep'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { UsageNotice } from '../../src/core/sync/usage'
 import { SYNC_OFF, type SyncSnapshot } from '../../src/renderer/src/sync'
@@ -98,7 +99,7 @@ const snapshot = (over: Partial<SyncSnapshot['status']> = {}): SyncSnapshot => (
 /** Runs a watch and returns the notice it set once the answer is in. */
 async function watch(snap: SyncSnapshot, now: number): Promise<UsageNotice | null> {
   watchUsage(snap, now)
-  await new Promise((done) => setTimeout(done, 0))
+  await sleep(0)
   return shownUsageNotice()
 }
 

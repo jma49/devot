@@ -1,7 +1,8 @@
+import { sleep } from '../../core/sleep'
 import { describe, expect, it } from 'vitest'
 import { importRuns } from './importRuns'
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+const settle = () => sleep(0)
 
 /** An import of `files` files that asks `stopped` before each, as `importMarkdown` does. */
 function fakeImport(files: number, onFile: () => Promise<void> = async () => {}) {

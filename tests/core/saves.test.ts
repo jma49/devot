@@ -1,3 +1,4 @@
+import { sleep } from '../../src/core/sleep'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   createClock,
@@ -18,8 +19,6 @@ afterEach(async () => {
     await s.notes.flush().catch(() => {})
   }
 })
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Note writes, whole or of the fields alone, fail with E_TEST_WRITE while `failWrites` says so; `holdNextWrite` keeps the next one waiting; retries wait `retryDelayMs` (long, so only the test's saves write). */
 function setup({

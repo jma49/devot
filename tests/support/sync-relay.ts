@@ -1,5 +1,6 @@
 // A sync transport for the core's tests, against the Node relay started in-process: what Rust does
 // in the app (src-tauri/src/sync/client.rs), with the record left unsealed and cut into chunks.
+import { sleep } from '../../src/core/sleep'
 import {
   ATTACHMENTS_FULL,
   CLOSE,
@@ -129,7 +130,7 @@ export class RelayTransport implements SyncTransport {
         ws.send(encodeFrame({ ...message, rid }, chunks))
       })
       if (answer.message['type'] === 'error' && answer.message['code'] === 'E_SYNC_RATE') {
-        await new Promise((resolve) => setTimeout(resolve, Number(answer.message['retryAfter'])))
+        await sleep(Number(answer.message['retryAfter']))
         continue
       }
       const code = answer.message['code']

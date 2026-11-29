@@ -1,3 +1,4 @@
+import { sleep } from '../../../core/sleep'
 import { describe, expect, it } from 'vitest'
 import {
   createBackdropPainter,
@@ -57,7 +58,7 @@ function fakeHost() {
   }
 }
 
-const settle = () => new Promise((r) => setTimeout(r, 0))
+const settle = () => sleep(0)
 
 describe('backdrop painter', () => {
   it('paints once the window has settled, then shows the painting', async () => {

@@ -1,3 +1,4 @@
+import { sleep } from './sleep'
 import { describe, expect, it } from 'vitest'
 import type { AiGenerateInput, AiGenerated, AiGenerator, AiSettingsView } from './aiProvider'
 import {
@@ -456,4 +457,4 @@ describe('the suggester', () => {
   })
 })
 
-const vi_tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+const vi_tick = () => sleep(0)

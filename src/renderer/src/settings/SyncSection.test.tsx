@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // Settings > Sync on the Mac, for each state Rust reports: the snapshot it
 // sends and `sync_icloud_status`, answered here as the commands answer.
+import { sleep } from '../../../core/sleep'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -575,7 +576,7 @@ describe('Settings > Sync on the Mac', () => {
       { recoveryKey: 'OTHER-VAULT' },
       { recoveryKey: 'THIS-VAULT' },
     ])
-    await act(() => new Promise((resolve) => setTimeout(resolve, 60)))
+    await act(() => sleep(60))
     expect(el.textContent).toMatch(/removed from iCloud\. (Your )?notes stay here/i)
   })
 
@@ -627,7 +628,7 @@ describe('Settings > Sync on the Mac', () => {
     expect(calls.filter((c) => c.cmd === 'sync_vault_leave').map((c) => c.args)).toEqual([
       undefined,
     ])
-    await act(() => new Promise((resolve) => setTimeout(resolve, 60)))
+    await act(() => sleep(60))
     expect(el.textContent).toMatch(/left the vault|Vault left/)
     expect(button(el, 'Leave This Vault…')).toBeUndefined()
   })
@@ -763,7 +764,7 @@ describe('Change Vault Key', () => {
     expect(calls.some((c) => c.cmd === 'sync_vault_rotate')).toBe(false)
     expect(el.textContent).toContain('PQRST-UVWXY-Z0123')
     expect(button(el, 'Change Vault Key…')).toBeDefined()
-    await act(() => new Promise((resolve) => setTimeout(resolve, 60)))
+    await act(() => sleep(60))
     const said = el.querySelector('[role="status"]')?.textContent
     expect(said).toMatch(/devices on this Apple ID follow on their own/)
     expect(said).not.toMatch(/join your other devices again/)
@@ -775,7 +776,7 @@ describe('Change Vault Key', () => {
     await act(async () => button(el, 'Change Vault Key…')?.click())
     await act(async () => button(el, 'Change Key')?.click())
     await settle()
-    await act(() => new Promise((resolve) => setTimeout(resolve, 60)))
+    await act(() => sleep(60))
     expect(el.querySelector('[role="alert"]')).toBeNull()
     expect(el.querySelector('[role="status"]')?.textContent).toMatch(
       /Another device changed the vault key first/,

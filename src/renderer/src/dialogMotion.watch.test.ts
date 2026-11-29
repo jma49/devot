@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
+import { sleep } from '../../core/sleep'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { watchDialogExits } from './dialogMotion'
 
-const settled = () => new Promise((done) => setTimeout(done, 0))
+const settled = () => sleep(0)
 
 describe('watchDialogExits', () => {
   afterEach(() => {

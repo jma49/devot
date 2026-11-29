@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { sleep } from '../../../core/sleep'
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language'
 import { EditorSelection, EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
@@ -47,12 +48,10 @@ function opened(doc: string): EditorView {
   return view
 }
 
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
 /** How long `done` took to hold, waiting at most 5 s. */
 async function timeUntil(done: () => boolean): Promise<number> {
   const start = performance.now()
-  while (!done() && performance.now() - start < 5_000) await pause(2)
+  while (!done() && performance.now() - start < 5_000) await sleep(2)
   expect(done()).toBe(true)
   return performance.now() - start
 }
@@ -76,7 +75,7 @@ describe('parsing toward where the view jumped', () => {
     const took = await timeUntil(() => parsedTo(view) >= goal)
     expect(sliceReached(goal)).toBe(true)
     expectWithinBudget(context, took, BEFORE_CODEMIRROR_MS)
-    await pause(20)
+    await sleep(20)
     expect(parsedTo(view)).toBeLessThan(doc.length)
   })
 

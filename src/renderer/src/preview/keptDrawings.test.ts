@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { sleep } from '../../../core/sleep'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { KeptDrawing } from '../../../core/plugins/drawings'
 import { dbChanged } from '../externalChanges'
@@ -85,7 +86,7 @@ describe('the kept drawings a window reads', () => {
     answers[0]!.resolve([kept('<svg>1</svg>')])
     await vi.waitFor(() => expect(reads).toBe(2))
     await answers[0]!.promise
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await sleep(0)
     expect(changed).not.toHaveBeenCalled()
     expect(keptDrawingsRevision(id)).toBe(revision)
 

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { sleep } from '../../../../core/sleep'
 import { act, useEffect, useRef } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import * as Y from 'yjs'
@@ -152,7 +153,7 @@ async function swift(op: keyof ScreensHandlers, args: Record<string, unknown> = 
 async function focus(args: Record<string, unknown> = {}) {
   const asked = bridge.handlers['editor.focus']!(args)
   await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await sleep(0)
   })
   return asked
 }
@@ -245,7 +246,7 @@ describe('New Note under the native screens', () => {
     })
     await swift('note.discard', { noteId: id })
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 10))
+      await sleep(10)
     })
     expect(await listed(id)).toMatchObject({ status: 'active' })
   })
@@ -348,7 +349,7 @@ describe('New Note under the native screens', () => {
     await vi.waitFor(async () => expect(await listed(left)).toBeUndefined())
     await swift('note.discard', { noteId: moved, made: { bookId: book } })
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 10))
+      await sleep(10)
     })
     expect(await listed(moved)).toBeDefined()
   })

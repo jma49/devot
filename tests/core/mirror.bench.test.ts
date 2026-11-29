@@ -1,3 +1,4 @@
+import { sleep } from '../../src/core/sleep'
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
@@ -151,7 +152,7 @@ function timedRunner(slice?: number) {
     untitled: 'Untitled',
     delayMs: 10,
     ...(slice ? { slice } : {}),
-    yieldNow: call(() => new Promise<void>((r) => setTimeout(r, 0))),
+    yieldNow: call(() => sleep(0)),
   })
   return {
     runner: made,

@@ -1,3 +1,4 @@
+import { sleep } from '../../src/core/sleep'
 import fc from 'fast-check'
 import { copyFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -79,7 +80,7 @@ describe('a note survives a restart', () => {
     const editor = await editorFor(notes, id)
     editor.text.insert(0, 'autosaved')
     await editor.settled()
-    await new Promise((r) => setTimeout(r, 50))
+    await sleep(50)
     expect((await storage.getNote(id))?.bodyMd).toBe('autosaved')
   })
 

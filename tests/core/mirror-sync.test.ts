@@ -1,3 +1,4 @@
+import { sleep } from '../../src/core/sleep'
 import {
   chmodSync,
   existsSync,
@@ -104,13 +105,13 @@ const walk = (root: string) => filesUnder(root).filter((path) => path !== MANIFE
 const readIn = (root: string, path: string) => readFileSync(join(root, path), 'utf8')
 const read = (lib: Library, path: string) => readIn(lib.root, path)
 
-async function until(holds: () => boolean, ms = 10_000) {
-  const end = Date.now() + ms
-  while (!holds()) {
-    if (Date.now() > end) throw new Error('E_TEST_TIMEOUT')
-    await new Promise((r) => setTimeout(r, 5))
-  }
-}
+const until = (holds: () => boolean, ms = 10_000) =>
+  vi.waitFor(
+    () => {
+      if (!holds()) throw new Error('E_TEST_TIMEOUT')
+    },
+    { timeout: ms, interval: 5 },
+  )
 
 /** A small library: nested notebooks, a tag, a status, an image, a template and the Trash. */
 async function sample() {
@@ -842,7 +843,7 @@ describe('the folder going away', () => {
     await until(() => lib.host.paused() === 'E_MIRROR_FOLDER_MISSING')
     expect(lib.errors).toContain('E_MIRROR_FOLDER_MISSING')
     // Devot never makes the folder itself, however often it checks.
-    await new Promise((r) => setTimeout(r, 50))
+    await sleep(50)
     expect(existsSync(lib.root)).toBe(false)
     renameSync(away, lib.root)
     // The next check (a timer here; window focus or the timer in the app) resumes with a reconcile.
@@ -895,7 +896,7 @@ describe('the folder going away', () => {
     await lib.notes.setBody((await lib.sqlite.listNotes())[0]!.id, 'Unsaved.\n')
     await lib.notes.flush()
     await until(() => lib.errors.includes('E_MIRROR_FOLDER_READ_ONLY'), 2000)
-    await new Promise((r) => setTimeout(r, 0))
+    await sleep(0)
     unblockManifest(lib)
     lib.runner.wake()
     await until(() => lib.host.paused() === null, 2000)

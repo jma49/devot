@@ -1,3 +1,4 @@
+import { sleep } from '../../../core/sleep'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   parseManifest,
@@ -388,7 +389,7 @@ describe('the plugin host', () => {
     const { host } = setup({ 'com.a': fake })
     host.load([plugin('com.a', ['commands'])])
     const running = host.run('com.a', 'go')
-    await new Promise((r) => setTimeout(r, 0))
+    await sleep(0)
     host.load([plugin('com.a', ['commands'], false)])
     await expect(running).rejects.toThrow('E_PLUGIN_STOPPED')
     await expect(host.run('com.a', 'go')).rejects.toThrow('E_PLUGIN_NOT_FOUND')

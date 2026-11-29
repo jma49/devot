@@ -1,3 +1,4 @@
+import { sleep } from '../../../core/sleep'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PREVIEW_API_VERSION } from '../../../core/preview/registry'
 import {
@@ -101,7 +102,7 @@ function testIsland() {
   return { island, requests, live: () => live }
 }
 
-const settle = () => new Promise((r) => setTimeout(r, 0))
+const settle = () => sleep(0)
 
 describe('createIslandMounter', () => {
   it.each([true, false])(

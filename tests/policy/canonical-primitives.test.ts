@@ -266,3 +266,26 @@ it('clamps numbers in src/ only through src/core/clamp.ts', () => {
   })
   expect(offenders).toEqual([])
 })
+
+const testSources = () =>
+  listFiles('.', 'src', 'tests').filter(
+    (file) =>
+      /\.tsx?$/.test(file) &&
+      (/\.test\.tsx?$/.test(file) || file.startsWith('tests/')) &&
+      !file.startsWith('tests/ui/') &&
+      !file.startsWith('tests/policy/'),
+  )
+
+it('tests sleep through src/core/sleep.ts, never a hand-rolled setTimeout promise', () => {
+  const offenders = testSources().filter((file) =>
+    /new Promise(?:<[^>]*>)?\(\(?\w+\)? => setTimeout\(\s*\w+\s*,/.test(readFileSync(file, 'utf8')),
+  )
+  expect(offenders).toEqual([])
+})
+
+it('tests settle synced devices through tests/support/sync-settle.ts', () => {
+  const offenders = testSources()
+    .filter((file) => file !== 'tests/support/sync-settle.ts')
+    .filter((file) => /function settle\(\.\.\.devices/.test(readFileSync(file, 'utf8')))
+  expect(offenders).toEqual([])
+})

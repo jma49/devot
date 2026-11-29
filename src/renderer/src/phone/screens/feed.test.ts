@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { sleep } from '../../../../core/sleep'
 import { afterAll, afterEach, describe, expect, it } from 'vitest'
 import { applyBatch } from '../../../../core/batch'
 import { createBookService } from '../../../../core/books'
@@ -41,7 +42,7 @@ function services() {
   return { notes, tags, books, searches }
 }
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+const settle = () => sleep(20)
 
 describe('the native lists feed', () => {
   it('names the notes a tag change or a purge changed, which no note save reports', async () => {

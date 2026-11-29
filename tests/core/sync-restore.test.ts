@@ -18,6 +18,7 @@ import { startNodeRelay } from '../../relay/src/node/server'
 import { createVault, enrolled, type RelayHost, type TestVault } from '../relay/client'
 import { openSqliteAdapter, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 import { RelayTransport } from '../support/sync-relay'
+import { settle } from '../support/sync-settle'
 import { tempDir } from '../support/temp-dirs'
 
 const SECRET = 'test-relay-secret-0123456789abcdef'
@@ -26,8 +27,6 @@ const cleanups: (() => Promise<void> | void)[] = []
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup()
 })
-
-type Device = ReturnType<typeof device>
 
 function device(name: string, host: RelayHost, vault: TestVault, token: string) {
   const path = tempSqlitePath(`devot-restore-${name}-`)
@@ -104,10 +103,6 @@ async function pair() {
   await a.live.engine.idle()
   await b.live.engine.idle()
   return { a, b }
-}
-
-async function settle(...devices: Device[]) {
-  for (let round = 0; round < 2; round += 1) for (const d of devices) await d.sync()
 }
 
 /** A backup on `a`, then a later edit everywhere, then the backup restored on `a`. */

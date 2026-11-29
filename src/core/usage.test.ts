@@ -1,3 +1,4 @@
+import { sleep } from './sleep'
 import { describe, expect, it } from 'vitest'
 import {
   COUNT_BUCKETS,
@@ -135,7 +136,7 @@ describe('createUsageTracker', () => {
       onError: (code) => errors.push(code),
     })
     expect(() => track('note.created', { from: 'link' })).not.toThrow()
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await sleep(0)
     expect(errors).toEqual(['W_USAGE_RECORD_FAILED'])
   })
 

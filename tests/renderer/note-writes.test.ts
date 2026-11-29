@@ -1,3 +1,4 @@
+import { sleep } from '../../src/core/sleep'
 import { describe, expect, it } from 'vitest'
 import { createClock, createIdGenerator, createNoteService, newWriter } from '../../src/core'
 import { reportingNoteWrites } from '../../src/renderer/src/noteWrites'
@@ -6,7 +7,7 @@ import { tempSqliteAdapter } from '../support/sqlite-adapter'
 
 const storage = () => tempSqliteAdapter('devot-writes-')
 
-const reported = () => new Promise((resolve) => setTimeout(resolve, 0))
+const reported = () => sleep(0)
 
 describe('reportingNoteWrites', () => {
   it('reports each completed note write with its new date', async () => {

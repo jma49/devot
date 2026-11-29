@@ -1,5 +1,6 @@
 // A window must hear the relay before its core asks for what it lacks (`want`): the answer comes
 // back on the event the page listens to, and Tauri registers a listener only after an IPC round.
+import { sleep } from '../../src/core/sleep'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { relayLink } from '../../src/renderer/src/noteRelay'
 import type { WireRelay } from '../../src/renderer/src/noteRelayWire'
@@ -43,7 +44,7 @@ async function track<T>(work: Promise<T>) {
   let done = false
   void work.finally(() => (done = true)).catch(() => {})
   await vi.waitFor(() => expect(tauri.register).toBeDefined())
-  await new Promise((resolve) => setTimeout(resolve, 0))
+  await sleep(0)
   return { work, done: () => done }
 }
 

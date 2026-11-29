@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { sleep } from '../../../core/sleep'
 import { act, type Dispatch, type SetStateAction } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -158,7 +159,7 @@ describe('useLibraryLists', () => {
     await act(async () => {
       await notes.setBody(id, 'typed')
       await notes.flush()
-      await new Promise((resolve) => setTimeout(resolve, 0))
+      await sleep(0)
     })
     await act(async () => {
       booksHeld()

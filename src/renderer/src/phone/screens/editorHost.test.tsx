@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { sleep } from '../../../../core/sleep'
 import { act, useEffect, useRef } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -203,7 +204,7 @@ describe('the editor host under the native screens', () => {
       await shell.notes.flush()
     })
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 10))
+      await sleep(10)
     })
     await swift('editor.show', { noteId: id })
     expect(editors.given).toStrictEqual([id])

@@ -1,3 +1,4 @@
+import { sleep } from '../../src/core/sleep'
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import {
@@ -273,7 +274,7 @@ describe('another note while one is on its way to the Trash', () => {
     await reached
     await expect(notes.setStatus(id, 'active')).rejects.toThrow('E_NOTE_TRASHED')
     const during = Promise.allSettled([notes.flush(), notes.purge(other), notes.release(id)])
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    await sleep(20)
     release()
     await trashing
     expect((await during).map((outcome) => outcome.status)).toEqual([

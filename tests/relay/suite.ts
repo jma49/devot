@@ -1,3 +1,4 @@
+import { sleep } from '../../src/core/sleep'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   CLOSE,
@@ -507,7 +508,7 @@ export function relaySuite(name: string, start: () => Promise<RelayHost>): void 
         await kept.socket.expect('changed')
         let after = before
         for (let tries = 0; tries < 100 && Number(after['storedBytes']) > 0; tries++) {
-          await new Promise((resolve) => setTimeout(resolve, 50))
+          await sleep(50)
           kept.socket.send({ type: 'usage' })
           after = (await kept.socket.expect('usage')).message
         }

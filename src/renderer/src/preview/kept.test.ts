@@ -1,7 +1,8 @@
+import { sleep } from '../../../core/sleep'
 import { describe, expect, it } from 'vitest'
 import { keptAnswers } from './kept'
 
-const settle = () => new Promise((r) => setTimeout(r, 0))
+const settle = () => sleep(0)
 
 describe('keptAnswers', () => {
   it('asks once per key, sharing an answer still on its way', async () => {
