@@ -265,7 +265,10 @@ it('CI compiles the app for macOS and iOS and the Rust gate waits for it', () =>
   expect(compat.jobs['mac-compat']!['runs-on']).toBe(`macos-${minimum.split('.')[0]}-intel`)
   expect(compat.jobs['mac-compat']!.env).toEqual({ MACOSX_DEPLOYMENT_TARGET: minimum })
   expect(parsed['mac-compat']!.needs).toEqual(['changes', 'iphone-build'])
-  expect(parsed['mac-compat']!.if).toBe(parsed['ios-check']!.if)
+  // The oldest macOS and the other architecture run in full runs only (docs/specs/quality.md, CI).
+  expect(parsed['mac-compat']!.if).toBe(
+    `${parsed['ios-check']!.if!.slice(0, -3)} && needs.changes.outputs.full == 'true' }}`,
+  )
   expect(commands(job('mac-compat'))).toContain('cargo test --test main_thread')
 })
 

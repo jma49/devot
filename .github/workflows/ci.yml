@@ -3,7 +3,8 @@ name: CI
 # CI runs on every pull request, every merge queue entry, every push to main,
 # or when started by hand. A new push to a pull request cancels its previous
 # run, and a newer main commit cancels main's: the merge queue's full run on
-# each entry is the result a release relies on.
+# each entry is the result a release relies on. A push to main of a commit the
+# queue passed runs only the always-on gates (scripts/ci/queue-tested.ts).
 #
 # A pull request runs only the jobs its files need: scripts/ci/changed-code.sh
 # says which paths need the web and the Rust jobs, scripts/ci/ui-plan.ts which
@@ -26,6 +27,9 @@ on:
     types: [checks_requested]
   push:
     branches: [main]
+  # Every test, nightly: what a pull request and the merge queue leave out still fails within a day.
+  schedule:
+    - cron: '30 18 * * *'
   workflow_dispatch:
 
 concurrency:
@@ -68,6 +72,8 @@ jobs:
       storekit: ${{ steps.diff.outputs.storekit }}
       ui: ${{ steps.diff.outputs.ui }}
       ui_matrix: ${{ steps.diff.outputs.ui_matrix }}
+      queue_run: ${{ steps.diff.outputs.queue_run }}
+      full: ${{ steps.diff.outputs.full }}
     steps:
       # A pull request is checked out as its merge with the base branch, whose
       # first parent is the base: HEAD^1..HEAD is what the PR changes.
@@ -87,22 +93,41 @@ jobs:
       - id: diff
         env:
           EVENT: ${{ github.event_name }}
+          QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
           GITHUB_TOKEN: ${{ github.token }}
         shell: bash
-        # A push to main is compared with main's last run that passed (scripts/ci/main-plan.sh);
-        # without one, and in the merge queue or a manual run, everything runs.
+        # A merge queue entry runs the plan of everything queued since main (its base), on the
+        # commit main will become; a release pull request's entry (it changes release-version), or
+        # one whose base cannot be read, runs in full. A push to main is
+        # compared with main's last run that passed (scripts/ci/main-plan.sh); without one, and in
+        # a nightly or manual run, everything runs. A push of a commit the merge queue passed runs
+        # only the always-on gates (scripts/ci/queue-tested.ts).
         run: |
           export DEVOT_UI_DURATIONS="$HOME/ci-durations/ui.json"
+          plan_base=
           if [ "$EVENT" = pull_request ]; then
-            git diff --no-renames --name-only HEAD^1 HEAD | sh scripts/ci/changed-code.sh >> "$GITHUB_OUTPUT"
-            git diff --no-renames --name-only HEAD^1 HEAD | node scripts/ci/ui-plan.ts >> "$GITHUB_OUTPUT"
+            plan_base=HEAD^1
+          elif [ "$EVENT" = merge_group ] && git fetch --no-tags --depth=1 origin "$QUEUE_BASE" && release=$(git diff --name-only "$QUEUE_BASE" HEAD -- release-version) && [ -z "$release" ]; then
+            plan_base=$QUEUE_BASE
+          fi
+          if [ -n "$plan_base" ]; then
+            git diff --no-renames --name-only "$plan_base" HEAD | sh scripts/ci/changed-code.sh >> "$GITHUB_OUTPUT"
+            git diff --no-renames --name-only "$plan_base" HEAD | node scripts/ci/ui-plan.ts >> "$GITHUB_OUTPUT"
             echo "iphone_ui_shards=$(node scripts/ci/iphone-ui-shards.ts --matrix pull_request)" >> "$GITHUB_OUTPUT"
           elif [ "$EVENT" = push ] && base=$(node scripts/ci/last-green.ts) && [ -n "$base" ] && git fetch --no-tags --depth=1 origin "$base"; then
-            git diff --no-renames --name-only "$base" HEAD | sh scripts/ci/main-plan.sh >> "$GITHUB_OUTPUT"
-            echo "iphone_ui_shards=$(node scripts/ci/iphone-ui-shards.ts --matrix full)" >> "$GITHUB_OUTPUT"
-            node scripts/ci/ui-plan.ts --full </dev/null >> "$GITHUB_OUTPUT"
+            if queue_run=$(git diff --no-renames --name-only "$base" HEAD | node scripts/ci/queue-tested.ts) && [ -n "$queue_run" ]; then
+              echo "queue_run=$queue_run" >> "$GITHUB_OUTPUT"
+              printf 'web=false\nrust=false\ndocs_only=true\niphone_ui=false\nscreens=false\nstorekit=false\n' >> "$GITHUB_OUTPUT"
+            else
+              plan=$(git diff --no-renames --name-only "$base" HEAD | sh scripts/ci/main-plan.sh)
+              echo "$plan" >> "$GITHUB_OUTPUT"
+              if echo "$plan" | grep -qx docs_only=false; then echo full=true >> "$GITHUB_OUTPUT"; fi
+              echo "iphone_ui_shards=$(node scripts/ci/iphone-ui-shards.ts --matrix full)" >> "$GITHUB_OUTPUT"
+              node scripts/ci/ui-plan.ts --full </dev/null >> "$GITHUB_OUTPUT"
+            fi
           else
             printf 'web=true\nrust=true\ndocs_only=false\niphone_ui=true\nscreens=true\nstorekit=true\n' >> "$GITHUB_OUTPUT"
+            echo full=true >> "$GITHUB_OUTPUT"
             echo "iphone_ui_shards=$(node scripts/ci/iphone-ui-shards.ts --matrix full)" >> "$GITHUB_OUTPUT"
             node scripts/ci/ui-plan.ts --full </dev/null >> "$GITHUB_OUTPUT"
           fi
@@ -222,9 +247,12 @@ jobs:
       - id: plan
         env:
           EVENT: ${{ github.event_name }}
+          QUEUE_RUN: ${{ needs.changes.outputs.queue_run }}
         run: |
           export DEVOT_VITEST_DURATIONS="$HOME/ci-durations/vitest.json"
-          if [ "$EVENT" = pull_request ]; then
+          if [ -n "$QUEUE_RUN" ]; then
+            echo unit=false >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" = pull_request ]; then
             git diff --no-renames --name-only HEAD^1 HEAD | node scripts/ci/vitest-plan.ts >> "$GITHUB_OUTPUT"
           else
             node scripts/ci/vitest-plan.ts --full </dev/null >> "$GITHUB_OUTPUT"
@@ -417,16 +445,21 @@ jobs:
             esac
           done
 
-  # After main's full run, each Vitest file's and UI spec's time from the shards' reports, over the
-  # last ones, for the next runs' shard plans (unit-plan, changes). A failed shard still measured
-  # its files; a cancelled run keeps the last durations.
+  # After main's full run, or from the merge queue run that passed main's commit, each Vitest
+  # file's and UI spec's time from the shards' reports, over the last ones, for the next runs' shard
+  # plans (unit-plan, changes). A failed shard still measured its files; a cancelled run keeps the
+  # last durations.
   unit-timings:
     name: Record test durations
-    needs: [unit-tests, ui]
+    needs: [changes, unit-tests, ui]
     if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true
+    permissions:
+      contents: read
+      # Downloads the merge queue run's reports.
+      actions: read
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
@@ -442,13 +475,17 @@ jobs:
         with:
           pattern: vitest-report-*
           path: ${{ runner.temp }}/vitest-reports
+          run-id: ${{ needs.changes.outputs.queue_run || github.run_id }}
+          github-token: ${{ github.token }}
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           pattern: playwright-results-*
           path: ${{ runner.temp }}/ui-reports
+          run-id: ${{ needs.changes.outputs.queue_run || github.run_id }}
+          github-token: ${{ github.token }}
       - env:
-          UNIT: ${{ needs.unit-tests.result }}
-          UI: ${{ needs.ui.result }}
+          UNIT: ${{ needs.changes.outputs.queue_run != '' && 'success' || needs.unit-tests.result }}
+          UI: ${{ needs.changes.outputs.queue_run != '' && 'success' || needs.ui.result }}
         run: |
           mkdir -p ~/ci-durations
           [ -f ~/ci-durations/vitest.json ] || cp scripts/ci/vitest-durations.json ~/ci-durations/vitest.json
@@ -469,7 +506,7 @@ jobs:
   cache-prune:
     name: Prune caches
     needs: [changes, policy, web, rust, unit-timings]
-    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.result == 'success' && (needs.changes.outputs.docs_only != 'true' || needs.changes.outputs.queue_run != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     continue-on-error: true
@@ -582,7 +619,7 @@ jobs:
   mac-compat:
     name: macOS 15 Intel native tests
     needs: [changes, iphone-build]
-    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' && needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.full == 'true' }}
     runs-on: macos-15-intel
     timeout-minutes: 45
     env:
@@ -857,3 +894,20 @@ jobs:
               failure|cancelled) exit 1 ;;
             esac
           done
+
+  # Marks a run that tested everything and passed, which a release requires on the tagged commit
+  # (scripts/ci/full-run.ts): a nightly or manual run, main's full run, and the merge queue's run of
+  # a release pull request. Main's full run leaves out the tests of a Swift package nothing touched
+  # since main's last passing run, which that run passed.
+  full-run:
+    name: Full run
+    needs: [changes, policy, web, rust]
+    if: ${{ always() && needs.changes.outputs.full == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          POLICY: ${{ needs.policy.result }}
+          WEB: ${{ needs.web.result }}
+          RUST: ${{ needs.rust.result }}
+        run: '[ "$POLICY" = success ] && [ "$WEB" = success ] && [ "$RUST" = success ]'

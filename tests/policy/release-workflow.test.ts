@@ -70,12 +70,7 @@ describe('the release workflow', () => {
     expect(gate).toContain('merge_commit_sha')
     // A pull request's own run tests only what its files need, so it does not count: the run
     // that does is a full one on the tagged commit itself.
-    expect(gate).toContain('ci.yml/runs?head_sha=$sha&per_page=100')
-    expect(gate).toContain('.conclusion == "success"')
-    expect(gate).toContain('(.event == "push" and .head_branch == "main")')
-    expect(gate).toContain('.event == "merge_group"')
-    expect(gate).toContain('.event == "workflow_dispatch"')
-    expect(gate).not.toContain('pull_request"')
+    expect(gate).toContain('green=$(node scripts/ci/full-run.ts "$sha")')
     expect(gate).toContain('release.ts ci-gate "$pr" "$green"')
     const script = (text: string) =>
       text.slice(
@@ -183,7 +178,7 @@ describe('the release workflow', () => {
     expect(uploads('build')).toEqual(['app', 'sentry'])
     expect(uploads('notarize')).toEqual(['bundles'])
     expect(jobNames().filter((name) => uploads(name).includes('bundles'))).toEqual(['notarize'])
-    expect(job('sign')).toMatch(/^    needs: \[build, notarize\]$/m)
+    expect(job('sign')).toMatch(/^    needs: \[verify, notarize\]$/m)
     // Symlinks and extended attributes survive ditto, not an artifact of the bare folder.
     expect(step('Verify and hand over the app')).toContain(
       'ditto -c -k --keepParent "$app" handover/Devot.app.zip',
@@ -269,11 +264,11 @@ describe('the release workflow', () => {
   })
 
   it('releases only a commit on main', () => {
-    const build = job('build')
-    const check = build.indexOf('git merge-base --is-ancestor HEAD origin/main')
-    expect(check).toBeGreaterThan(0)
-    expect(check).toBeLessThan(build.indexOf('pnpm install'))
-    expect(build).toMatch(/fetch-depth: 0/)
+    // In verify, which runs before any dependency code and also when a candidate skips the build.
+    const verify = job('verify')
+    expect(verify).toContain('git merge-base --is-ancestor HEAD origin/main')
+    expect(verify).toMatch(/fetch-depth: 0/)
+    expect(job('build')).toMatch(/^ {4}needs: verify$/m)
   })
 
   it('moves the feeds in one job at a time, and reads each back after uploading', () => {

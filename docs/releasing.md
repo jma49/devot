@@ -5,7 +5,9 @@ Releases are stable from 1.0.0 on; a beta is an optional preview of the next ver
 ## Versions and tags
 
 - Stable tags look like `vMAJOR.MINOR.PATCH`, for example `v1.0.1`; beta tags like `vMAJOR.MINOR.PATCH-betaN`, for example `v1.0.2-beta1`.
-- The tag decides the version. The workflow writes it (without the leading `v`) into `package.json` and `src-tauri/Cargo.toml` before building (`scripts/release/release.ts set-version`); `tauri.conf.json` takes its version from Cargo. The committed versions stay `0.0.0`.
+- `release-version` at the repository root names the version (without the leading `v`), and the tag must name the same one (`E_RELEASE_VERSION_FILE`).
+  The workflow writes it into `package.json` and `src-tauri/Cargo.toml` before building (`scripts/release/release.ts set-version`); `tauri.conf.json` takes its version from Cargo.
+  The committed versions there stay `0.0.0`, so a release changes neither manifest nor `Cargo.lock`, and no Rust cache.
 - Each release gets a new tag and a new release (a prerelease for a beta). Never replace an existing release or move an existing tag.
 - Every stable release raises PATCH (`v1.0.1`, then `v1.0.2`, ...); MINOR or MAJOR goes up only when the owner decides. A beta previews the next version and starts at `beta1` (`v1.0.2-beta1` before `v1.0.2`).
 - N goes up only for a rebuild of the same beta (`v1.0.2-beta2`). It stays a single digit, 1 to 9: as a semver prerelease identifier `beta10` would sort before `beta2`, so `set-version` refuses it.
@@ -19,7 +21,7 @@ Releases are stable from 1.0.0 on; a beta is an optional preview of the next ver
 Release only when both are true:
 
 1. The tag is a merged pull request's merge commit on `main`.
-2. A full CI run passed on that very commit: main's run on it, the merge queue's, or a manual run of the CI workflow.
+2. A full CI run passed on that very commit, which its `Full run` job marks: the merge queue's run of a release pull request, the nightly run, main's full run, or a manual run of the CI workflow (`scripts/ci/full-run.ts`).
    The pull request's own run does not count: it runs only what the pull request's files need, and of the iPhone UI tests only the smoke shard (docs/specs/quality.md, CI).
 
 The release workflow checks this before it builds.
@@ -30,6 +32,16 @@ When it failed, CI has already run its failed jobs again once (docs/specs/qualit
 When a newer push cancelled it, release the newer commit once its run has passed, or start a manual CI run on `main` while the commit is its head.
 
 ## Release
+
+1. Open a release pull request that changes only `release-version` to the new version, titled `chore(release): v<version>`, and merge it through the merge queue.
+   The queue gives a release pull request a full CI run, which the release gate accepts (`scripts/ci/full-run.ts`).
+2. Its push to `main` runs the release workflow's build job alone, which builds the candidate app of that commit with that version and keeps it as the run's `app` artifact for 30 days.
+3. Wait for that run to pass (Actions, Release, the `main` run of the commit), then tag that merge commit, as below.
+   A tag pushed while the candidate still builds does not wait for it and builds the app again.
+   The tag's run finds the candidate (`scripts/release/candidate.ts`), skips the build and only signs, notarizes and publishes it, in a few minutes.
+   Without a candidate (its build failed, or its artifacts expired) the tag's run builds the app itself first, and says so with `E_RELEASE_NO_CANDIDATE`.
+   With crash reporting set up, a candidate counts only when it also holds the `sentry` artifact, so set `SENTRY_PROJECT` before the release pull request merges.
+   Re-run a failed release run as a whole (Re-run all jobs), so `verify` looks for the candidate again.
 
 Write the notes in English, one line per issue the release closes (`- #148 Drag notes and notebooks out of the app as links`), then tag the merge commit with them and push the tag:
 
@@ -43,7 +55,7 @@ The tag's message becomes the release notes and the update's notes in the app. A
 
 The workflow refuses a tag whose commit is not on `main`. Then it runs five jobs, and a sixth, **sentry**, once crash reporting is set up:
 
-1. **build** (macOS 26, Apple Silicon): sets the version from the tag (a tag of any other form fails the run) and builds the `app` bundle for `universal-apple-darwin` (both Rust targets added with `rustup target add`), ad-hoc signed (`signingIdentity: "-"`), with the updater's public key built in and `requireSignedVersion` on, so an install takes an update only when its signature records the version the feed announces. It verifies it (`codesign --verify --deep --strict`, that the binary holds both `arm64` and `x86_64` (`E_RELEASE_NOT_UNIVERSAL`), that `LSMinimumSystemVersion` is the configured one (`E_RELEASE_MINIMUM_OS`), and that the app has its layered icon: `Assets.car` and `CFBundleIconName`, see `docs/specs/design-system.md`) and hands it on as a `ditto` archive, which keeps the bundle's symlinks and extended attributes. This job runs the dependencies' code, so it gets a read-only token and no Apple credential, updater key or Sentry token. With `SENTRY_PROJECT` set it leaves the UI's source maps (with their debug IDs written into the shipped scripts) and the app's `devot.dSYM` in a `sentry` artifact of their own (`DEVOT_SENTRY_STAGE`), and the app it hands on still holds no map nor a comment pointing to one.
+1. **build** (macOS 26, Apple Silicon), on the release pull request's push to `main`, or on the tag when no candidate was built: sets the version from `release-version` (a version of any other form fails the run) and builds the `app` bundle for `universal-apple-darwin` (both Rust targets added with `rustup target add`), ad-hoc signed (`signingIdentity: "-"`), with the updater's public key built in and `requireSignedVersion` on, so an install takes an update only when its signature records the version the feed announces. It verifies it (`codesign --verify --deep --strict`, that the binary holds both `arm64` and `x86_64` (`E_RELEASE_NOT_UNIVERSAL`), that `LSMinimumSystemVersion` is the configured one (`E_RELEASE_MINIMUM_OS`), and that the app has its layered icon: `Assets.car` and `CFBundleIconName`, see `docs/specs/design-system.md`) and hands it on as a `ditto` archive, which keeps the bundle's symlinks and extended attributes. This job runs the dependencies' code, so it gets a read-only token and no Apple credential, updater key or Sentry token. With `SENTRY_PROJECT` set it leaves the UI's source maps (with their debug IDs written into the shipped scripts) and the app's `devot.dSYM` in a `sentry` artifact of their own (`DEVOT_SENTRY_STAGE`), and the app it hands on still holds no map nor a comment pointing to one.
 2. **notarize** (macOS 26): signs the app with the Developer ID, has it notarized and staples it, makes the dmg and the updater bundle (`Devot.app.tar.gz`) from the stapled app, and signs, notarizes and staples the dmg (`scripts/release/macos-sign.sh`, see Signing the app). It holds the Apple credentials and runs only Apple's tools and the committed scripts, never `pnpm install`.
 3. **sign**: signs the notarize job's updater bundle with the updater key, recording the version (`scripts/release/release.ts sign`), and checks the signature against `TAURI_UPDATER_PUBKEY`: a private key that does not match the public key fails the run instead of shipping updates no install would accept. It runs only Node and `release.ts`, never `pnpm install`.
 4. **publish**: creates the release for the tag (a prerelease for a beta) with the dmg, the updater bundle and its signature.

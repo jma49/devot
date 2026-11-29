@@ -74,7 +74,7 @@ it('is how a push to main is planned, and anything else that is not a pull reque
   expect(run).toContain('base=$(node scripts/ci/last-green.ts)')
   expect(run).toContain('git fetch --no-tags --depth=1 origin "$base"')
   expect(run).toContain(
-    'git diff --no-renames --name-only "$base" HEAD | sh scripts/ci/main-plan.sh >> "$GITHUB_OUTPUT"',
+    'plan=$(git diff --no-renames --name-only "$base" HEAD | sh scripts/ci/main-plan.sh)',
   )
   expect(run).toContain(
     "printf 'web=true\\nrust=true\\ndocs_only=false\\niphone_ui=true\\nscreens=true\\nstorekit=true\\n'",
