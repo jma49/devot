@@ -1,4 +1,5 @@
-import { DAY_MS, localDay, systemOffset, weekday, type OffsetAt } from './activity'
+import { localDay, systemOffset, weekday, type OffsetAt } from './activity'
+import { DAY_MS } from './time'
 import { usageCounts, type StoredUsageEvent } from './usage'
 
 export type UsagePeriod = 7 | 30 | 90

@@ -1,5 +1,6 @@
 import type { HistoryEntry } from '../../core'
 import type { TextSegment } from '../../core/diff'
+import { DAY_MS } from '../../core/time'
 
 export interface HistoryStep {
   id: string
@@ -11,7 +12,6 @@ export interface HistoryStep {
   chars: number | null
 }
 
-const DAY = 86_400_000
 const PAGE = 10
 const LOWEST_TICK = 0.2
 
@@ -65,7 +65,7 @@ export function tickHeight(chars: number | null, most: number): number {
 
 /** Compaction keeps every version for a day only (revisions.ts): older history is thinned. */
 export function compactionLimited(steps: readonly HistoryStep[], now: number): boolean {
-  return steps.some((s) => s.at < now - DAY)
+  return steps.some((s) => s.at < now - DAY_MS)
 }
 
 /** The step a slider key moves to from `value`, in 0 (the oldest version) to `last` (the current text). */

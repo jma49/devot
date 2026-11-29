@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-
-const MINUTE_MS = 60_000
+import { MINUTE_MS } from '../../core/time'
 
 /** The time now, again every minute, for dates written relative to it. */
 export function useNow(): number {

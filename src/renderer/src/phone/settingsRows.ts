@@ -1,4 +1,5 @@
 import { format, t } from '../i18n'
+import { DAY_MS } from '../../../core/time'
 import {
   APP_STORE_UNREAD,
   soldOnAppStore,
@@ -6,8 +7,6 @@ import {
   trialRunning,
   type LicenceSnapshot,
 } from '../licence'
-
-const DAY_MS = 24 * 60 * 60 * 1000
 
 /** The Licence row's value, and whether it and the Settings tab show "!". */
 export function licenceRow(

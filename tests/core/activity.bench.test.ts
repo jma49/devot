@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { DAY_MS, formatHlc, loadActivity, type NoteRecord, type OffsetAt } from '../../src/core'
+import { formatHlc, loadActivity, type NoteRecord, type OffsetAt } from '../../src/core'
+import { DAY_MS } from '../../src/core/time'
 import { expectWithinBudget } from '../support/budget'
 import { openSqliteAdapter, type SqliteAdapter, tempSqlitePath } from '../support/sqlite-adapter'
 

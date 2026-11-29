@@ -1,3 +1,4 @@
+import { DAY_MS, HOUR_MS } from '../../core/time'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   bookDeleteDetail,
@@ -39,8 +40,8 @@ describe('relativeTime', () => {
     expect(relativeTime(now - 5_000, now, 'en')).toBe('Just now')
     expect(relativeTime(now - 60_000, now, 'en')).toBe('1 min ago')
     expect(relativeTime(now - 7 * 60_000, now, 'en')).toBe('7 min ago')
-    expect(relativeTime(now - 3 * 3_600_000, now, 'en')).toBe('3 hr ago')
-    expect(relativeTime(now - 3 * 86_400_000, now, 'en')).toBe('3 days ago')
+    expect(relativeTime(now - 3 * HOUR_MS, now, 'en')).toBe('3 hr ago')
+    expect(relativeTime(now - 3 * DAY_MS, now, 'en')).toBe('3 days ago')
   })
 
   it('falls back to the date after a month', () => {
@@ -81,7 +82,7 @@ describe('noteDate', () => {
     const made = countDateFormats()
     for (let i = 0; i < 500; i += 1) {
       noteDate(now - i * 60_000, now, 'en-GB')
-      noteDate(now - i * 86_400_000, now, 'en-GB')
+      noteDate(now - i * DAY_MS, now, 'en-GB')
     }
     expect(made.count).toBeLessThanOrEqual(2)
     // Another locale gets its own.
@@ -91,18 +92,18 @@ describe('noteDate', () => {
 
 describe('rowDate', () => {
   const now = new Date(2026, 9, 10, 15, 30).getTime()
-  const recent = now - 3 * 3_600_000
+  const recent = now - 3 * HOUR_MS
 
   it('shows how long ago in relative style', () => {
     expect(rowDate(recent, now, 'en', 'relative')).toBe('3 hr ago')
-    expect(rowDate(now - 3 * 86_400_000, now, 'en', 'relative')).toBe('3 days ago')
+    expect(rowDate(now - 3 * DAY_MS, now, 'en', 'relative')).toBe('3 days ago')
   })
 
   it('shows the time for today and the medium date otherwise in absolute style', () => {
     expect(rowDate(new Date(2026, 9, 10, 9, 5).getTime(), now, 'en', 'absolute')).toMatch(
       /^9:05\sAM$/,
     )
-    expect(rowDate(now - 3 * 86_400_000, now, 'en', 'absolute')).toBe('Oct 7, 2026')
+    expect(rowDate(now - 3 * DAY_MS, now, 'en', 'absolute')).toBe('Oct 7, 2026')
     expect(rowDate(new Date(2026, 7, 1).getTime(), now, 'en', 'absolute')).toBe('Aug 1, 2026')
   })
 
@@ -122,7 +123,7 @@ describe('noteCount', () => {
 
 describe('dayDate', () => {
   it('names a day number as its date, the same in every time zone', () => {
-    const day = Date.UTC(2026, 9, 25) / 86_400_000
+    const day = Date.UTC(2026, 9, 25) / DAY_MS
     expect(dayDate(day, 'en')).toBe('Oct 25, 2026')
     expect(dayDate(day + 1, 'en')).toBe('Oct 26, 2026')
   })

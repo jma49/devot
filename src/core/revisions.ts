@@ -4,6 +4,7 @@
 
 import { localDay as dayNumber, systemOffset } from './activity'
 import type { RevisionKind, RevisionSummary } from './storage'
+import { DAY_MS, HOUR_MS, WEEK_MS } from './time'
 
 export const REVISION_PAUSE_MS = 60_000
 export const REVISION_EVERY_MS = 10 * 60_000
@@ -12,10 +13,6 @@ export const COMPACT_EVERY_MS = 60 * 60_000
 export const KEEP_NEWEST = 10
 export const COMPACT_BATCH = 200
 export const COMPACT_PAGE = 500
-
-const HOUR = 3_600_000
-const DAY = 24 * HOUR
-const WEEK = 7 * DAY
 
 export function textLength(text: string): number {
   let count = 0
@@ -57,8 +54,9 @@ export function revisionsToDrop(
   if (newest > now) return []
   newestFirst.forEach((revision, i) => {
     const age = newest - revision.at
-    if (age < DAY) return
-    const bucket = age < WEEK ? `h${Math.floor(revision.at / HOUR)}` : `d${dayOf(revision.at)}`
+    if (age < DAY_MS) return
+    const bucket =
+      age < WEEK_MS ? `h${Math.floor(revision.at / HOUR_MS)}` : `d${dayOf(revision.at)}`
     if (kept.has(bucket) && i >= KEEP_NEWEST) drop.push(revision.id)
     else kept.add(bucket)
   })
@@ -68,8 +66,8 @@ export function revisionsToDrop(
 /** A sweep asks about notes with a body version taken in a range and more than one taken before its end. The first sweep (`last` undefined: none ran yet, or the clock was set back past the last) covers every version older than a day; a later one only versions that turned a day or a week old since, the only ages at which `revisionsToDrop` keeps less. */
 export function compactionWindows(last: number | undefined, now: number): [number, number][] {
   const before = (at: number, age: number) => Math.max(0, at - age)
-  if (last === undefined) return [[0, before(now, DAY)]]
-  return [DAY, WEEK].map((age): [number, number] => [before(last, age), before(now, age)])
+  if (last === undefined) return [[0, before(now, DAY_MS)]]
+  return [DAY_MS, WEEK_MS].map((age): [number, number] => [before(last, age), before(now, age)])
 }
 
 export type HistoryEntry =

@@ -20,6 +20,7 @@ Historical helpers, duplicate validators and one-off wrappers are migrated to th
 - UUIDs and `devot://` URIs: `src/core/ids.ts`, `src/core/files.ts` (`fileIdOf`), `src/core/links.ts` (`noteIdOf`) and `src-tauri/src/storage/records.rs` (`valid_note_id`, `valid_uuid`, `valid_hlc`).
 - Plain JSON object guards: `src/core/isRecord.ts`.
 - Binary base64 encoding and decoding: `src/core/base64.ts` (`toBase64`, `fromBase64`).
+- Millisecond time units: `src/core/time.ts` (`MINUTE_MS`, `HOUR_MS`, `DAY_MS`, `WEEK_MS`).
 - Web Storage access in the UI: `src/renderer/src/localStore.ts` (`localStore`, `sessionStore`).
 - Dismissing a popover or menu on a mouse press outside it: `useOutsidePress` in `src/renderer/src/outsidePress.ts`.
 - Window notice bars: `Notice` and `Notices` in `src/renderer/src/Notices.tsx`.

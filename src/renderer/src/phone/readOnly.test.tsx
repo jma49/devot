@@ -3,6 +3,7 @@ import { act, useEffect, useRef } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NoteSummary } from '../../../core/storage'
+import { DAY_MS } from '../../../core/time'
 import type { EditorHandle } from '../editor/handle'
 import { invoke } from '../ipc'
 import { readCurrentLicence, useLicence } from '../licence'
@@ -80,7 +81,7 @@ const RUNNING = {
   id: null,
   licensee: null,
   plan: null,
-  trial: { state: 'running', endsAt: Date.now() + 86_400_000, code: null, source: 'keychain' },
+  trial: { state: 'running', endsAt: Date.now() + DAY_MS, code: null, source: 'keychain' },
   activation: null,
   appStore: null,
 }

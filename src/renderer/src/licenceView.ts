@@ -1,5 +1,6 @@
 // What the windows say about the licence: why a key was refused, the state in a sentence, the
 // trial's time left and its reminder, and what a devot://licence link would change.
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '../../core/time'
 import type { LicenceState } from '../../core/entitlements'
 import { failureReason } from './failure'
 import { fullDate } from './format'
@@ -132,9 +133,6 @@ export function planLicenceLink(current: LicenceSnapshot, offer: LicenceOffer): 
   }
 }
 
-const MINUTE_MS = 60_000
-const HOUR_MS = 60 * MINUTE_MS
-const DAY_MS = 24 * HOUR_MS
 /** The reminder shows once less than this is left of the trial. */
 export const REMINDER_MS = DAY_MS
 
