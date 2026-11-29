@@ -188,7 +188,7 @@ it('formats a medium date with a short time only through fullDate in format.ts',
 it('orders plain strings through compareKeys in src/core/order.ts', () => {
   expect(
     sourcesMatching(
-      /\(\w+ < \w+ \? -1 : \w+ > \w+ \? 1 : 0\)/,
+      /\b\w+ < \w+ \? -1 : \w+ > \w+ \? 1 : 0\b/,
       ['src/core/order.ts'],
       'src',
       'clipper',
@@ -199,7 +199,7 @@ it('orders plain strings through compareKeys in src/core/order.ts', () => {
 it('compares lists item by item through sameItems in src/core/arrays.ts', () => {
   expect(
     sourcesMatching(
-      /\.length === \w+\.length && \w+\.every\(\(\w+, \w+\) => \w+ === \w+\[\w+\]\)/,
+      /\.length\s*===\s*\w+\.length\s*&&\s*\w+\.every\(\s*\(\w+,\s*\w+\)\s*=>\s*\w+\s*===\s*\w+\[\w+\]\s*,?\s*\)/,
       ['src/core/arrays.ts'],
       'src',
       'clipper',
