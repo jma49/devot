@@ -386,6 +386,8 @@ describe('the markers the Rust build saw', () => {
     const empty = run('marker-check-target', target)
     expect(empty.status).toBe(1)
     expect(empty.stdout).toContain('(none)')
+    // It shows where the build went instead.
+    expect(empty.stdout).toContain(join(target, 'aarch64-apple-ios-sim/release/deps'))
     expect(empty.stderr).toContain('E_APP_STORE_MARKER')
     const candidates = ['first', 'second'].map((name) =>
       join(target, name, 'aarch64-apple-ios/release/deps'),

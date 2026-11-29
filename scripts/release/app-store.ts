@@ -275,6 +275,25 @@ function main(args: string[]) {
       candidates.sort()
       console.log(`iPhone release build folders under ${deps}:`)
       console.log(candidates.length ? candidates.join('\n') : '(none)')
+      if (candidates.length === 0) {
+        // Where the build did go, so a failed run says it without another run.
+        const tree = (folder: string, depth: number): string[] =>
+          depth === 0
+            ? []
+            : readdirSync(folder, { withFileTypes: true })
+                .filter((entry) => entry.isDirectory() && entry.name !== 'incremental')
+                .flatMap((entry) => {
+                  const path = join(folder, entry.name)
+                  return [
+                    path,
+                    ...(entry.name === 'deps' || entry.name === 'build'
+                      ? []
+                      : tree(path, depth - 1)),
+                  ]
+                })
+        console.log(`Folders under ${deps}, four levels deep:`)
+        console.log(tree(deps, 4).sort().join('\n') || '(none)')
+      }
       const direct = join(deps, 'aarch64-apple-ios/release/deps')
       const selected = candidates.includes(direct)
         ? direct
