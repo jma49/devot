@@ -8,7 +8,7 @@ const Q = `['"\`]`
 const ARGS = `${Q}\\s*,\\s*\\[\\s*(?:${Q}-[^'"\`]*${Q}\\s*,\\s*(?:${Q}[^-'"\`][^'"\`]*${Q}\\s*,\\s*)?)*${Q}ls-files${Q}`
 const COMMAND = `(?:\\s+-\\S+(?:\\s+[^\\s-]\\S*)?)*\\s+ls-files\\b`
 const DIRECT_LISTING = new RegExp(
-  `\\b(?:execFileSync|spawnSync|spawn|execSync|exec)\\(\\s*${Q}git(?:${ARGS}|${COMMAND})`,
+  `\\b(?:execFileSync|execFile|spawnSync|spawn|execSync|exec)\\(\\s*${Q}git(?:${ARGS}|${COMMAND})`,
 )
 
 const ALLOWED = ['scripts/git-files.ts', 'tests/policy/git-environment.test.ts']
@@ -23,6 +23,7 @@ it('lists files through scripts/git-files.ts, which drops the environment git ho
 it('recognises both ways of spawning a git listing', () => {
   expect(DIRECT_LISTING.test("execFileSync('git', ['ls-files', '-z'])")).toBe(true)
   expect(DIRECT_LISTING.test("execSync('git ls-files', { cwd })")).toBe(true)
+  expect(DIRECT_LISTING.test("execFile('git', ['ls-files'], done)")).toBe(true)
   expect(DIRECT_LISTING.test("execFileSync('git', ['-c', 'core.quotepath=off', 'ls-files'])")).toBe(
     true,
   )
