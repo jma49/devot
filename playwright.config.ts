@@ -14,7 +14,11 @@ export default defineConfig({
   forbidOnly: !!process.env['CI'],
   // Leave runner capacity for the server and WebKit's rendering processes.
   workers: Number(process.env['DEVOT_UI_WORKERS'] ?? 2),
-  reporter: process.env['CI'] ? 'github' : 'list',
+  // On CI a failed test runs once more: one that passes then is reported as flaky, not failed.
+  retries: process.env['CI'] ? 1 : 0,
+  reporter: process.env['CI']
+    ? [['github'], ['./tests/support/flaky-playwright-reporter.ts']]
+    : 'list',
   // Reduce Motion is on so sliding panes never race an assertion; motion tests turn it off with `page.emulateMedia`.
   use: {
     baseURL: `http://localhost:${uiPort}`,

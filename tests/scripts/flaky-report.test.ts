@@ -1,13 +1,17 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { parse } from 'yaml'
+import { sightings } from '../../scripts/ci/flaky-tracker'
+import { flakyAnnotation } from '../support/flaky-annotation'
 
 const read = (path: string) => readFileSync(path, 'utf8')
 
-it('a failed Vitest or Playwright test fails CI on its first run, and the XCUITests run one once more', () => {
-  // A retry turned a flaky test green, so it stayed unfixed and each flake cost a run (docs/specs/quality.md, Flaky tests).
-  expect(read('vitest.config.ts')).not.toMatch(/\bretry\s*:/)
-  expect(read('playwright.config.ts')).not.toMatch(/\bretries\s*:/)
+it('CI runs a failed test once more and reports one that passes then as flaky, every suite alike', () => {
+  // A flaky test must not hold the merge queue; its sightings still rank it for a fix (docs/specs/quality.md, Flaky tests).
+  expect(read('vitest.config.ts')).toContain('retry: ci ? 1 : 0')
+  expect(read('vitest.config.ts')).toContain("'./tests/support/flaky-vitest-reporter.ts'")
+  expect(read('playwright.config.ts')).toContain("retries: process.env['CI'] ? 1 : 0")
+  expect(read('playwright.config.ts')).toContain("'./tests/support/flaky-playwright-reporter.ts'")
   expect(read('scripts/ci/devot-screens-tests.sh')).toContain(
     '[ "$status" -eq 0 ] || tail -n 80 "$log"',
   )
@@ -19,6 +23,19 @@ it('a failed Vitest or Playwright test fails CI on its first run, and the XCUITe
     })
     expect({ script, reports: text.includes('passed on retry') }).toEqual({ script, reports: true })
   }
+})
+
+it('annotates a flaky Vitest or UI test the way the flaky tracker reads it, on one line', () => {
+  const line = flakyAnnotation('UI', 'ui/notes.spec.ts › a note\n  opens')
+  expect(line).toBe('::warning title=Flaky UI test::ui/notes.spec.ts › a note opens')
+  const [, title, message] = /^::warning title=([^:]+)::(.*)$/.exec(line)!
+  expect(
+    sightings('UI (webkit, 1/14)', [
+      { annotation_level: 'warning', title: title!, message: message! },
+    ]),
+  ).toEqual([
+    { test: 'ui/notes.spec.ts › a note opens', kind: 'Flaky UI test', job: 'UI (webkit, 1/14)' },
+  ])
 })
 
 it("scales every wait of the iPhone UI test by CI's factor, so a loaded runner does not fail it", () => {
