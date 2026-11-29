@@ -24,7 +24,6 @@ it('runs commands only through the IPC wrapper', () => {
 
 it('hears Tauri events only through the window events module', () => {
   const direct = sources(ROOT)
-    .map((file) => relative('.', file))
     .filter((file) => file !== EVENTS)
     .filter((file) => {
       const source = readFileSync(file, 'utf8')
