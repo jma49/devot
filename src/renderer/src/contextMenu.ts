@@ -3,12 +3,13 @@
 // before it pops up, the menu shows, hides, relabels and checks its items
 // for the thing that was right-clicked.
 import type { CheckMenuItem, MenuItem, PredefinedMenuItem, Submenu } from '@tauri-apps/api/menu'
-import { useCallback, useEffect, useInsertionEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { shortcutAccelerator } from './commands/keys'
 import { changesNotes, command, commandKeys, type CommandId } from './commands/registry'
 import { currentKeymap } from './commands/shortcutSettings'
 import { t, type MessageKey } from './i18n'
 import { editingAllowed } from './licence'
+import { useStable } from './stable'
 
 export interface MenuEntry<A extends string, T> {
   action: A
@@ -270,10 +271,7 @@ export function useContextMenu<A extends string, T>(
   api: () => Promise<NativeMenuApi> = tauriMenus,
 ) {
   const spec = useRef({ name, groups, api })
-  const pick = useRef(onPick)
-  useInsertionEffect(() => {
-    pick.current = onPick
-  }, [onPick])
+  const pick = useStable(onPick)
   const menu = useRef<Promise<ContextMenu<T>>>(undefined)
   const builtWith = useRef<unknown>(undefined)
   useEffect(
@@ -282,31 +280,35 @@ export function useContextMenu<A extends string, T>(
     },
     [],
   )
-  return useCallback(async (next: T, at?: MenuPoint) => {
-    if (menu.current && builtWith.current !== currentKeymap()) {
-      const old = menu.current
-      menu.current = undefined
-      void old.then((m) => m.close()).catch(() => {})
-    }
-    builtWith.current = currentKeymap()
-    menu.current ??= spec.current
-      .api()
-      .then((native) =>
-        createContextMenu(
-          spec.current.name,
-          spec.current.groups,
-          (action, shown) => pick.current(action, shown),
-          native,
-          next,
-        ),
-      )
-    const built = menu.current
-    try {
-      await (await built).popup(next, at)
-    } catch {
-      menu.current = undefined
-      void built.then((m) => m.close()).catch(() => {})
-      console.warn('W_CONTEXT_MENU_FAILED', spec.current.name)
-    }
-  }, [])
+  return useCallback(
+    async (next: T, at?: MenuPoint) => {
+      if (menu.current && builtWith.current !== currentKeymap()) {
+        const old = menu.current
+        menu.current = undefined
+        void old.then((m) => m.close()).catch(() => {})
+      }
+      builtWith.current = currentKeymap()
+      menu.current ??= spec.current
+        .api()
+        .then((native) =>
+          createContextMenu(
+            spec.current.name,
+            spec.current.groups,
+            (action, shown) => pick(action, shown),
+            native,
+            next,
+          ),
+        )
+      const built = menu.current
+      try {
+        await (await built).popup(next, at)
+      } catch {
+        menu.current = undefined
+        void built.then((m) => m.close()).catch(() => {})
+        console.warn('W_CONTEXT_MENU_FAILED', spec.current.name)
+      }
+    },
+    // oxlint-disable-next-line react/memo-dependencies -- `pick` keeps its identity; the other rule asks for it.
+    [pick],
+  )
 }

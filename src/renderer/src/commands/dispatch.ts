@@ -4,6 +4,7 @@ import { isImeKey } from '../ime'
 import { bridgeEvent } from '../windowEvents'
 import { rememberKey } from './keys'
 import { windowCommand, type CommandHandlers } from './registry'
+import { useStable } from '../stable'
 
 /**
  * Whether a modal sheet (a `<dialog>`) is up; window commands wait for it to
@@ -100,10 +101,7 @@ export function useMenuEvent(
   pageEvent: string,
   run: (payload: unknown) => void,
 ) {
-  const latest = useRef(run)
-  useInsertionEffect(() => {
-    latest.current = run
-  })
+  const runMenuEvent = useStable(run)
   useEffect(() => {
     return bridgeEvent(
       {
@@ -113,8 +111,8 @@ export function useMenuEvent(
         failed: () => console.warn('W_MENU_LISTEN_FAILED', tauriEvent),
       },
       (detail) => {
-        if (!sheetOpen() && document.hasFocus()) latest.current(detail)
+        if (!sheetOpen() && document.hasFocus()) runMenuEvent(detail)
       },
     ).stop
-  }, [tauriEvent, pageEvent])
+  }, [tauriEvent, pageEvent, runMenuEvent])
 }

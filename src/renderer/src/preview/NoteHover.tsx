@@ -3,21 +3,14 @@
 // The card sits over the link (under it when there is no room), kept inside
 // the window, and goes when the pointer leaves, a button is pressed or the
 // pane scrolls.
-import {
-  useCallback,
-  useEffect,
-  useInsertionEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type RefObject,
-} from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { noteIdOf } from '../../../core/links'
 import { closingRef } from '../closing'
 import { noteCardDom } from '../noteCard'
 import type { LoadPreview, NotePreview } from '../notePreview'
 import { sizes } from '../theme/tokens'
 import { placeTip, type Box } from '../tipPlacement'
+import { useStable } from '../stable'
 
 const SHOW_AFTER_MS = Number.parseFloat(sizes['motion.delay.tooltip'])
 const LIMITS = {
@@ -47,10 +40,7 @@ export function NoteHover({
     card.current = el
     return cardCloseRef(el)
   }, [])
-  const loadRef = useRef(load)
-  useInsertionEffect(() => {
-    loadRef.current = load
-  })
+  const loadPreview = useStable(load)
   useEffect(() => {
     const root = pane.current
     if (!root) return
@@ -70,8 +60,7 @@ export function NoteHover({
       if (!link || !id) return
       over = link
       timer = setTimeout(() => {
-        void loadRef
-          .current(id)
+        void loadPreview(id)
           .then((preview) => {
             if (over !== link || !link.isConnected) return
             const r = link.getBoundingClientRect()
@@ -94,7 +83,7 @@ export function NoteHover({
       root.removeEventListener('pointerdown', hide)
       root.removeEventListener('scroll', hide)
     }
-  }, [pane])
+  }, [pane, loadPreview])
   // Drawn hidden, measured, then placed and shown, so it never jumps.
   useLayoutEffect(() => {
     const el = card.current

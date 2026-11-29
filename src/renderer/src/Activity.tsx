@@ -1,4 +1,4 @@
-import { useEffect, useInsertionEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 // Imported directly (not through the core index) so the main bundle does not
 // pull in the rest of the core.
 import { ACTIVITY_LEVELS, weekday, type ActivityHeatmap } from '../../core/activity'
@@ -12,14 +12,12 @@ import { currentLocale, format, t } from './i18n'
 import { bridgeEvent } from './windowEvents'
 import { failureText, logFailure } from './failure'
 import { useModalDialog } from './modalDialog'
+import { useStable } from './stable'
 
 const SHOW_ACTIVITY = 'devot:show-activity'
 
 export function useActivityMenu(open: () => void) {
-  const latest = useRef(open)
-  useInsertionEffect(() => {
-    latest.current = open
-  })
+  const showActivity = useStable(open)
   useEffect(() => {
     return bridgeEvent(
       {
@@ -29,10 +27,10 @@ export function useActivityMenu(open: () => void) {
         failed: () => console.warn('W_ACTIVITY_MENU_LISTEN_FAILED'),
       },
       () => {
-        if (!sheetOpen()) latest.current()
+        if (!sheetOpen()) showActivity()
       },
     ).stop
-  }, [])
+  }, [showActivity])
 }
 
 const listOf = (parts: string[], locale: string) =>

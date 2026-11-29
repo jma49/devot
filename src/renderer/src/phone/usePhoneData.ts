@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useInsertionEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SaveProblem, TakenIn } from '../../../core'
 import type {
   BookRecord,
@@ -19,6 +19,7 @@ import { createCoreGate } from './coreGate'
 import { reportingListWrites } from './screens/feed'
 import { externalChangesReported, noteWritesReported } from './screens/noteChanges'
 import { loadWelcome } from '../welcome/load'
+import { useStable } from '../stable'
 
 export interface PhoneData {
   readonly core: Core | null
@@ -77,12 +78,8 @@ export function usePhoneData(
   onSaveFailed: () => void = () => {},
 ): PhoneStore {
   const [data, setData] = useState<PhoneData>(EMPTY)
-  const listedRef = useRef(onListed)
-  const saveFailedRef = useRef(onSaveFailed)
-  useInsertionEffect(() => {
-    listedRef.current = onListed
-    saveFailedRef.current = onSaveFailed
-  })
+  const reportListed = useStable(onListed)
+  const saveFailed = useStable(onSaveFailed)
   const coreRef = useRef<Core | null>(null)
   const [takenIn] = useState(() => new Set<(change: TakenIn) => void>())
   const [gate] = useState(() => createCoreGate<Core>())
@@ -134,7 +131,7 @@ export function usePhoneData(
         problems = next
         // A licence refusal is the lock's to explain, through its Pro prompt (requireEditing.ts).
         if (fresh.some((p) => p.code !== LICENCE_REQUIRED && p.code !== LICENCE_UNREADABLE))
-          saveFailedRef.current()
+          saveFailed()
       },
       (writes) => {
         noteWritesReported(writes.keys())
@@ -166,7 +163,7 @@ export function usePhoneData(
         gate.fail()
       })
       .finally(() => {
-        if (alive) listedRef.current()
+        if (alive) reportListed()
       })
     return () => {
       alive = false
@@ -174,7 +171,7 @@ export function usePhoneData(
       if (started) stopCore(started)
     }
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The gate is made once and never changes.
-  }, [gate, load, refresh, takenIn])
+  }, [gate, load, refresh, takenIn, reportListed, saveFailed])
 
   // Sync wrote what other devices changed: the notes in memory take it in and are saved, then the lists reload.
   const { core } = data

@@ -40,3 +40,16 @@ export function dropdownNotchX(place: {
   const { anchorWidth, shift, panelWidth, clear } = place
   return Math.max(clear, Math.min(anchorWidth / 2 - shift, panelWidth - clear))
 }
+
+/** The top-left corner for a `panel` wanted at `point`, kept `margin` inside a window of `view` size; the near edge wins when it does not fit. */
+export function clampIntoView(
+  point: { x: number; y: number },
+  panel: Pick<Box, 'width' | 'height'>,
+  view: Pick<Box, 'width' | 'height'>,
+  margin: number,
+): { left: number; top: number } {
+  return {
+    left: Math.max(margin, Math.min(point.x, view.width - panel.width - margin)),
+    top: Math.max(margin, Math.min(point.y, view.height - panel.height - margin)),
+  }
+}

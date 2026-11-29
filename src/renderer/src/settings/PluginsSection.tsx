@@ -1,12 +1,4 @@
-import {
-  Fragment,
-  useCallback,
-  useEffect,
-  useId,
-  useInsertionEffect,
-  useRef,
-  useState,
-} from 'react'
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from 'react'
 import {
   fitsSetting,
   type InstalledPlugin,
@@ -37,6 +29,7 @@ import {
 } from '../plugins/api'
 import { failureText, logFailure } from '../failure'
 import { useModalDialog } from '../modalDialog'
+import { useStable } from '../stable'
 
 const PERMISSION_TEXT: Readonly<Record<PluginPermission, MessageKey>> = {
   'note.read': 'plugins.permission.note.read',
@@ -315,10 +308,7 @@ function OfficialPlugins(props: {
     if (!plugin) onFailure('E_PLUGIN_NOT_LISTED')
     else if (plugin.offer === 'install' || plugin.offer === 'update') fetchPlugin(plugin.id)
   }
-  const serveOffer = useRef(serve)
-  useInsertionEffect(() => {
-    serveOffer.current = serve
-  })
+  const serveOffer = useStable(serve)
 
   const load = useCallback(() => {
     const request = ++asked.current
@@ -327,14 +317,14 @@ function OfficialPlugins(props: {
         if (request !== asked.current) return
         listed.current = list
         setCatalog({ phase: 'ready', list })
-        serveOffer.current()
+        serveOffer()
       },
       (e: unknown) => {
         if (request === asked.current)
           setCatalog({ phase: 'failed', code: logFailure(errorCode(e), 'W_PLUGINS_FAILED') })
       },
     )
-  }, [])
+  }, [serveOffer])
 
   useEffect(() => {
     load()
@@ -354,13 +344,13 @@ function OfficialPlugins(props: {
         (id) => {
           if (!id) return
           wanted.current = id
-          serveOffer.current()
+          serveOffer()
         },
         () => console.warn('W_PLUGIN_OFFER_TAKE_FAILED'),
       )
     take()
     return watchPluginOffers(take)
-  }, [])
+  }, [serveOffer])
 
   return (
     <SettingsSection title="plugins.catalogTitle">
