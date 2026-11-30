@@ -40,6 +40,8 @@ mod fonts;
 mod format_menu;
 #[cfg(target_os = "macos")]
 mod grok;
+#[cfg(any(target_os = "macos", test))]
+mod grok_seal;
 mod hash;
 #[cfg(desktop)]
 mod http_api;
@@ -443,6 +445,8 @@ pub fn run() {
             sync::on_window_event(window, event);
             #[cfg(desktop)]
             updates::on_window_event(window, event);
+            #[cfg(target_os = "macos")]
+            grok::on_window_event(window, event);
             #[cfg(desktop)]
             background::on_window_event(window, event);
         })

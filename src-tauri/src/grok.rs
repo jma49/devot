@@ -23,7 +23,13 @@ const ORIGIN: Option<&str> = match option_env!("DEVOT_GROK_ORIGIN") {
 const EVENT: &str = "devot://grok-changed";
 const STORE: &str = "E_GROK_STORE";
 const STALE: &str = "E_GROK_STALE";
-const IDLE: Duration = Duration::from_secs(1);
+// The gateway keeps sealed articles until this Mac collects them: at launch, when a main window
+// comes to the front (at most once a minute) and every 15 minutes while Devot runs.
+const COLLECT_EVERY: Duration = Duration::from_secs(15 * 60);
+const COLLECT_AFTER_FOCUS: Duration = Duration::from_secs(60);
+// Pairing lasts as long as the owner is in the browser, at most the gateway's five minutes.
+const PAIRING_CHECK: Duration = Duration::from_secs(2);
+const PULL_LIMIT: usize = 20;
 const RETRY_FIRST: Duration = Duration::from_secs(5);
 const RETRY_MAX: Duration = Duration::from_secs(15 * 60);
 // A pending revocation keeps a credential valid at the gateway, so it is retried sooner.
@@ -43,6 +49,8 @@ struct Grant {
     notebook: String,
     name: String,
     phase: Phase,
+    /// The X25519 secret the gateway seals this grant's articles to (`grok_seal`).
+    seal: String,
 }
 
 pub(crate) struct Inbox {
@@ -53,6 +61,8 @@ pub(crate) struct Inbox {
     loaded: Mutex<bool>,
     wake: Condvar,
     changes: AtomicU64,
+    waiting: Mutex<u64>,
+    collected: Mutex<Option<Instant>>,
 }
 
 impl Inbox {
@@ -63,6 +73,16 @@ impl Inbox {
         *lock(&self.pending) = Some((ticket, Instant::now()));
         self.changed();
         crate::settings::open_integrations(&self.app);
+    }
+
+    /// A main window came to the front: collect now unless that happened a moment ago.
+    pub fn nudge(&self) {
+        if lock(&self.collected).is_some_and(|at| at.elapsed() < COLLECT_AFTER_FOCUS) {
+            return;
+        }
+        let _current = lock(&self.current);
+        self.changes.fetch_add(1, Ordering::SeqCst);
+        self.wake.notify_all();
     }
 
     fn changed(&self) {
@@ -114,7 +134,7 @@ impl Inbox {
         let current = lock(&self.current);
         if let Some(g) = &*current {
             return Ok(
-                json!({"kind":match g.phase {Phase::Revoking=>"revoking",Phase::Pairing=>"pairing",Phase::Active=>"bound"},"notebook":g.name,"revision":hash::sha256_hex(g.device.as_bytes())}),
+                json!({"kind":match g.phase {Phase::Revoking=>"revoking",Phase::Pairing=>"pairing",Phase::Active=>"bound"},"notebook":g.name,"revision":hash::sha256_hex(g.device.as_bytes()),"waiting":*lock(&self.waiting)}),
             );
         }
         let pending = lock(&self.pending);
@@ -162,8 +182,9 @@ impl Inbox {
         let name = book_name(&books, &notebook)
             .ok_or("E_BOOK_NOT_FOUND")?
             .to_owned();
+        let (seal, public) = crate::grok_seal::keys()?;
         let (device, finish) = consume_offer(&self.pending, revision, |ticket| {
-            let (_, approval) = post("/device/approve", json!({"ticket":ticket}))?;
+            let (_, approval) = post("/device/approve", json!({"ticket":ticket,"key":public}))?;
             Ok((
                 field(&approval, "device")?.to_owned(),
                 field(&approval, "finish")?.to_owned(),
@@ -176,6 +197,7 @@ impl Inbox {
             notebook,
             name,
             phase: Phase::Pairing,
+            seal: seal.to_string(),
         };
         if let Err(error) = self.persist(Some(&grant)) {
             // Do not open finish. Keep the credential for the worker to revoke before discarding it.
@@ -214,7 +236,8 @@ impl Inbox {
         Ok(())
     }
 
-    fn poll(&self) -> Result<(), String> {
+    /// One exchange with the gateway; answers how long to wait before the next.
+    fn step(&self) -> Result<Duration, String> {
         self.load()?;
         let guard = self
             .wake
@@ -225,7 +248,7 @@ impl Inbox {
         let path = match grant.phase {
             Phase::Revoking => "/device/revoke",
             Phase::Pairing => "/device/check",
-            Phase::Active => "/device/poll",
+            Phase::Active => "/device/pull",
         };
         let (status, data) = post(path, json!({"device":grant.device}))?;
         let mut current = lock(&self.current);
@@ -233,15 +256,19 @@ impl Inbox {
             .as_ref()
             .is_some_and(|g| g.device == grant.device && g.phase == grant.phase)
         {
-            return Ok(());
+            return Ok(Duration::ZERO);
         }
         if matches!(grant.phase, Phase::Revoking) || status == 401 {
             self.persist(None)?;
             *current = None;
+            *lock(&self.waiting) = 0;
             self.changed();
-            return Ok(());
+            return Ok(Duration::ZERO);
         }
-        if matches!(grant.phase, Phase::Pairing) && status == 200 {
+        if matches!(grant.phase, Phase::Pairing) {
+            if status != 200 {
+                return Ok(PAIRING_CHECK);
+            }
             let active = Grant {
                 phase: Phase::Active,
                 ..grant
@@ -249,38 +276,51 @@ impl Inbox {
             self.persist(Some(&active))?;
             *current = Some(active);
             self.changed();
-            return Ok(());
+            return Ok(Duration::ZERO);
         }
         drop(current);
-        if data.get("job").is_none() {
-            // The gateway may answer at once with nothing to do; never ask again without a pause.
-            std::thread::sleep(IDLE);
-            return Ok(());
-        }
-        let job = field(&data, "job")?;
-        if !self.holds(&grant.device, true) {
-            return Ok(());
-        }
-        let mut result = match self.capture(&grant, &data) {
-            Ok(value) => value,
-            Err(code) => {
-                json!({"error": if crate::logs::is_error_code(&code) {code.as_str()} else {"E_CAPTURE_UNCONFIRMED"}})
+        *lock(&self.collected) = Some(Instant::now());
+        let jobs = data["jobs"].as_array().ok_or(STALE)?;
+        let mut done = Vec::new();
+        for job in jobs.iter().take(PULL_LIMIT) {
+            if !self.holds(&grant.device) {
+                break;
             }
-        };
-        // A disconnect during the write still reports what was written, while the credential lasts.
-        if !self.holds(&grant.device, false) {
-            return Ok(());
+            let id = field(job, "job")?;
+            match self.collect(&grant, job["sealed"].as_str().unwrap_or_default()) {
+                Ok(()) => done.push(id.to_owned()),
+                Err(code) => log::warn!("W_GROK_CAPTURE code={code} job={}", &id[..8]),
+            }
         }
-        result["job"] = json!(job);
-        result["device"] = json!(grant.device);
-        post("/device/receipt", result)?;
-        Ok(())
+        let waiting = data["waiting"].as_u64().unwrap_or(0);
+        *lock(&self.waiting) = waiting.saturating_sub(done.len() as u64);
+        let more = jobs.len() >= PULL_LIMIT && done.len() == jobs.len();
+        if !done.is_empty() && self.holds(&grant.device) {
+            post("/device/ack", json!({"device":grant.device,"jobs":done}))?;
+        }
+        self.notify_settings();
+        Ok(if more { Duration::ZERO } else { COLLECT_EVERY })
     }
 
-    fn holds(&self, device: &str, active: bool) -> bool {
+    /// Opens one sealed article and saves it; an article that cannot be opened is dropped,
+    /// since no later try can open it either.
+    fn collect(&self, grant: &Grant, sealed: &str) -> Result<(), String> {
+        let Ok(plain) = crate::grok_seal::open(&grant.seal, sealed) else {
+            log::warn!("W_GROK_SEAL_DROPPED code={}", crate::grok_seal::OPEN_FAILED);
+            return Ok(());
+        };
+        let article: Value = serde_json::from_str(&plain).map_err(|_| STALE)?;
+        self.capture(grant, &article).map(|_| ())
+    }
+
+    fn notify_settings(&self) {
+        let _ = self.app.emit_to(crate::settings::LABEL, EVENT, ());
+    }
+
+    fn holds(&self, device: &str) -> bool {
         lock(&self.current)
             .as_ref()
-            .is_some_and(|g| g.device == device && (!active || g.phase == Phase::Active))
+            .is_some_and(|g| g.device == device && g.phase == Phase::Active)
     }
 
     fn revoking(&self) -> bool {
@@ -481,6 +521,16 @@ fn rest<T>(wake: &Condvar, guarded: &Mutex<T>, changes: &AtomicU64, delay: Durat
     });
 }
 
+pub fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
+    if ORIGIN.is_some()
+        && matches!(event, tauri::WindowEvent::Focused(true))
+        && crate::main_windows::is_main(window.label())
+        && let Some(inbox) = window.app_handle().try_state::<Arc<Inbox>>()
+    {
+        inbox.nudge();
+    }
+}
+
 pub(crate) fn install(app: &tauri::App, dir: &Path) {
     let inbox = Arc::new(Inbox {
         app: app.handle().clone(),
@@ -490,6 +540,8 @@ pub(crate) fn install(app: &tauri::App, dir: &Path) {
         loaded: Mutex::default(),
         wake: Condvar::new(),
         changes: AtomicU64::new(0),
+        waiting: Mutex::default(),
+        collected: Mutex::default(),
     });
     app.manage(inbox.clone());
     if ORIGIN.is_some() {
@@ -497,8 +549,11 @@ pub(crate) fn install(app: &tauri::App, dir: &Path) {
             let mut failures = 0;
             loop {
                 let seen = inbox.changes.load(Ordering::SeqCst);
-                if inbox.poll().is_ok() {
+                if let Ok(wait) = inbox.step() {
                     failures = 0;
+                    if !wait.is_zero() {
+                        rest(&inbox.wake, &inbox.current, &inbox.changes, wait, seen);
+                    }
                 } else {
                     failures += 1;
                     let delay = if inbox.revoking() {

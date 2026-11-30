@@ -30,7 +30,7 @@ Docs are written one sentence per line, so a change touches only the sentences i
 - [Local HTTP API](specs/local-http-api.md): the guards every request passes, the calls, and how they reach the core.
 - [Menu bar mode](specs/menu-bar-mode.md): keeping Devot in the menu bar, quick capture and capture links, and the background start for AI tools.
 - [AI](specs/ai.md): MCP through the bridge, access control, writes and authorship, connecting clients, models and providers, Edit with AI and next edit suggestions.
-- [Grok reading inbox](specs/grok-reading-inbox.md): an optional hosted MCP gateway connects Grok Bot to a single notebook through a revocable Mac grant, without a Devot account or a cloud copy of the library.
+- [Grok reading inbox](specs/grok-reading-inbox.md): an optional hosted MCP gateway keeps Grok Bot's articles sealed to one Mac until it collects them into a single notebook, through a revocable grant, without a Devot account or a cloud copy of the library.
 - [Extensions](specs/extensions.md): the internal extension API and third-party plugins.
 - [Localisation](specs/localisation.md): the message catalog, placeholders, `Intl` and the rule against CJK characters in code.
 - [Design system](specs/design-system.md): the design direction, the assets in `design/`, the app icon, and theming.

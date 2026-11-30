@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { format, t } from '../i18n'
+import { formatNumber } from '../format'
+import { currentLocale, format, t } from '../i18n'
 import { invoke } from '../ipc'
 import { bridgeEvent } from '../windowEvents'
 import { SettingsSection } from './controls'
@@ -9,7 +10,12 @@ type Status =
   | null
   | { kind: 'idle'; listing: string | null }
   | { kind: 'offer'; revision: string; books: { id: string; name: string }[] }
-  | { kind: 'bound' | 'pairing' | 'revoking'; revision: string; notebook: string }
+  | {
+      kind: 'bound' | 'pairing' | 'revoking'
+      revision: string
+      notebook: string
+      waiting?: number
+    }
 
 export function GrokSection({ onReviewAccess }: { onReviewAccess: () => void }) {
   const [status, setStatus] = useState<Status>(null)
@@ -139,6 +145,18 @@ export function GrokSection({ onReviewAccess }: { onReviewAccess: () => void }) 
                 ? t('integrations.grokPairing')
                 : format(t('integrations.grokConnected'), { book: status.notebook })}
             </span>
+            {status.kind === 'bound' && status.waiting ? (
+              <span className="setting-description">
+                {format(
+                  t(
+                    status.waiting === 1
+                      ? 'integrations.grokWaitingOne'
+                      : 'integrations.grokWaitingOther',
+                  ),
+                  { count: formatNumber(status.waiting, currentLocale()) },
+                )}
+              </span>
+            ) : null}
             <button
               type="button"
               className="button"

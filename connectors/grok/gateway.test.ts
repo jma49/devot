@@ -7,6 +7,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { expect, test } from 'vitest'
 import { tempDir } from '../../tests/support/temp-dirs'
 import { gateway } from './gateway.js'
+import { open, sealKeys } from './seal.js'
 import { toolValue } from './devot.js'
 
 test('only browser-bound Mac consent can issue a scoped, refreshable and revocable grant', async (t) => {
@@ -19,11 +20,11 @@ test('only browser-bound Mac consent can issue a scoped, refreshable and revocab
     db.close()
   })
   const base = `http://127.0.0.1:${listener.address().port}`
-  const post = (path: string, data: Record<string, string>, form = false) =>
+  const post = (path: string, data: Record<string, string | string[]>, form = false) =>
     fetch(base + path, {
       method: 'POST',
       headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' },
-      body: form ? new URLSearchParams(data) : JSON.stringify(data),
+      body: form ? new URLSearchParams(data as Record<string, string>) : JSON.stringify(data),
     })
   const verifier = 'a'.repeat(48)
   const query = new URLSearchParams({
@@ -34,12 +35,13 @@ test('only browser-bound Mac consent can issue a scoped, refreshable and revocab
     code_challenge: createHash('sha256').update(verifier).digest('base64url'),
     state: 'original',
   })
-  const authorize = async () => {
+  const authorize = async (keys = sealKeys()) => {
     const page = await fetch(`${base}/authorize?${query}`)
     expect(page.status).toBe(200)
     const ticket = (await page.text()).match(/devot:\/\/grok\/([\w-]+)/)![1]!
     const cookie = page.headers.get('set-cookie')!.split(';')[0]!
-    const approval = await (await post('/device/approve', { ticket })).json()
+    expect((await post('/device/approve', { ticket, key: 'short' })).status).toBe(400)
+    const approval = await (await post('/device/approve', { ticket, key: keys.public })).json()
     const finish = `${base}/finish/${approval.finish}`
     expect((await fetch(finish, { redirect: 'manual' })).status).toBe(403)
     const callback = await fetch(finish, { headers: { cookie }, redirect: 'manual' })
@@ -59,9 +61,9 @@ test('only browser-bound Mac consent can issue a scoped, refreshable and revocab
     const tokens = await (await post('/token', exchange, true)).json()
     expect(tokens.scope).toBe('article:save')
     expect((await post('/token', exchange, true)).status).not.toBe(200)
-    return { tokens, approval }
+    return { tokens, approval, keys }
   }
-  const { tokens, approval } = await authorize()
+  const { tokens, approval, keys } = await authorize()
   const other = await authorize()
   const refresh = {
     client_id: 'grok-bot',
@@ -89,34 +91,35 @@ test('only browser-bound Mac consent can issue a scoped, refreshable and revocab
       },
     })
   expect((await mcp.listTools()).tools.map((tool) => tool.name)).toEqual(['save_article'])
-  expect((await capture()).isError).toBe(true)
   const device = approval.device
-  const poll = await post('/device/poll', { device })
-  const saved = capture()
-  const { job, markdown } = await poll.json()
-  const duplicate = capture()
-  expect(markdown).toContain('https://example.org/a')
-  expect((await post('/device/receipt', { device, job: 'other' })).status).toBe(409)
-  expect((await post('/device/receipt', { device: rotated.access_token, job })).status).toBe(401)
-  expect(
-    (
-      await post('/device/receipt', {
-        device: other.approval.device,
-        job,
-        id: 'wrong',
-        status: 'saved',
-      })
-    ).status,
-  ).toBe(409)
-  const id = '019b0000-0000-7000-8000-000000000001'
-  expect((await post('/device/receipt', { device, job, id, status: 'saved' })).status).toBe(200)
-  expect(toolValue(await saved)).toEqual({ id, status: 'saved' })
-  expect(toolValue(await duplicate)).toEqual({ id, status: 'already_collected' })
+  const pull = async (who = device) => (await post('/device/pull', { device: who })).json()
+  expect(await pull()).toEqual({ jobs: [], waiting: 0 })
+  expect(toolValue(await capture())).toEqual({ status: 'queued' })
+  expect(toolValue(await capture())).toEqual({ status: 'queued' })
+  const { jobs, waiting } = await pull()
+  expect(waiting).toBe(1)
+  expect(jobs).toHaveLength(1)
+  const stored = db.prepare('SELECT sealed FROM inbox').all() as { sealed: string }[]
+  expect(stored.map((row) => row.sealed)).toEqual([jobs[0].sealed])
+  expect(stored[0]!.sealed).not.toContain('example.org')
+  const article = JSON.parse(open(keys.secret, jobs[0].sealed))
+  expect(article.markdown).toContain('https://example.org/a')
+  expect(article.key).toMatch(/^[0-9a-f]{64}$/)
+  expect(() => open(other.keys.secret, jobs[0].sealed)).toThrow('E_SEAL_OPEN')
+  expect(await pull(other.approval.device)).toEqual({ jobs: [], waiting: 0 })
+  await post('/device/ack', { device: other.approval.device, jobs: [jobs[0].job] })
+  expect((await pull()).waiting).toBe(1)
+  expect((await post('/device/ack', { device, jobs: 'all' })).status).toBe(400)
+  expect((await post('/device/ack', { device, jobs: [jobs[0].job] })).status).toBe(200)
+  expect(await pull()).toEqual({ jobs: [], waiting: 0 })
+  expect(toolValue(await capture())).toEqual({ status: 'queued' })
+  expect((await pull()).waiting).toBe(1)
   expect((await post('/device/revoke', { device: approval.device })).status).toBe(200)
   expect(
     (await post('/token', { ...refresh, refresh_token: rotated.refresh_token }, true)).status,
   ).not.toBe(200)
-  expect((await post('/device/poll', { device: approval.device })).status).toBe(401)
+  expect((await post('/device/pull', { device: approval.device })).status).toBe(401)
+  expect(db.prepare('SELECT count(*) AS n FROM inbox').get()).toEqual({ n: 0 })
   await expect(mcp.listTools()).rejects.toThrow(/invalid_token/)
   await mcp.close()
   const secondRefresh = { ...refresh, refresh_token: other.tokens.refresh_token }
