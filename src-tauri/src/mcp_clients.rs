@@ -53,12 +53,18 @@ const HOME_UNAVAILABLE: &str = "E_MCP_HOME_UNAVAILABLE";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Client {
+    Antigravity,
     ClaudeCode,
     Codex,
     ClaudeDesktop,
 }
 
-const CLIENTS: [Client; 3] = [Client::ClaudeCode, Client::Codex, Client::ClaudeDesktop];
+const CLIENTS: [Client; 4] = [
+    Client::ClaudeCode,
+    Client::Codex,
+    Client::ClaudeDesktop,
+    Client::Antigravity,
+];
 
 impl Client {
     fn parse(id: &str) -> Result<Self, &'static str> {
@@ -71,6 +77,7 @@ impl Client {
     fn id(self) -> &'static str {
         match self {
             Client::ClaudeCode => "claudeCode",
+            Client::Antigravity => "antigravity",
             Client::Codex => "codex",
             Client::ClaudeDesktop => "claudeDesktop",
         }
@@ -86,6 +93,7 @@ impl Client {
                 .unwrap_or(default)
         };
         match self {
+            Client::Antigravity => home.join(".gemini/config/mcp_config.json"),
             Client::ClaudeCode => {
                 folder("CLAUDE_CONFIG_DIR", home.to_path_buf()).join(".claude.json")
             }
@@ -544,6 +552,8 @@ fn write_config_checking(
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ConnectionState {
+    NotInstalled,
+    Disabled,
     NotConnected,
     Connected,
     /// Devot's entry names the bridge of an app that has moved or was replaced.
@@ -575,6 +585,7 @@ pub struct ClientStatus {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Via {
+    AgyCli,
     /// Devot edits the file itself.
     File,
     /// Claude Code's own `claude mcp`, which merges with the file Claude Code keeps rewriting.
@@ -604,6 +615,7 @@ fn status(client: Client, path: &Path, launch: Option<&Launch>) -> ClientStatus 
         revision: String::new(),
         via: Via::File,
     };
+    let mut disabled = false;
     let read = read_config(path).and_then(|text| {
         found.revision = revision_of(text.as_deref());
         match text {
@@ -611,7 +623,17 @@ fn status(client: Client, path: &Path, launch: Option<&Launch>) -> ClientStatus 
                 found.missing = true;
                 Ok(None)
             }
-            Some(text) => read_entry(client, &text),
+            Some(text) => {
+                if client == Client::Antigravity {
+                    let config: serde_json::Value =
+                        serde_json::from_str(&text).map_err(|_| UNPARSABLE)?;
+                    disabled = config
+                        .pointer("/mcpServers/devot/disabled")
+                        .and_then(|v| v.as_bool())
+                        == Some(true);
+                }
+                read_entry(client, &text)
+            }
         }
     });
     match read {
@@ -620,6 +642,9 @@ fn status(client: Client, path: &Path, launch: Option<&Launch>) -> ClientStatus 
             found.code = Some(code);
         }
         Ok(None) => {}
+        Ok(Some(entry)) if disabled && launch == Some(&entry) => {
+            found.state = ConnectionState::Disabled
+        }
         Ok(Some(entry)) if launch == Some(&entry) => found.state = ConnectionState::Connected,
         Ok(Some(entry)) if is_bridge(&entry) => found.state = ConnectionState::Stale,
         Ok(Some(_)) => found.state = ConnectionState::Other,
@@ -781,11 +806,80 @@ fn disconnect_with_cli(
 
 /// Claude Code's status as Settings shows it: through its CLI when there is one.
 fn shown_status(client: Client, path: &Path, launch: Option<&Launch>, home: &Path) -> ClientStatus {
-    let found = status(client, path, launch);
+    let mut found = status(client, path, launch);
+    if client == Client::Antigravity {
+        found.via = Via::AgyCli;
+        let cli = agy_cli(home);
+        found.preview = cli
+            .as_ref()
+            .zip(launch)
+            .map(|(cli, launch)| shown_command(cli, &agy_args(Some(launch))));
+        if cli.is_none() {
+            found.state = ConnectionState::NotInstalled;
+        }
+        return found;
+    }
     match (client, claude_cli(home)) {
         (Client::ClaudeCode, Some(cli)) => via_cli(found, &cli, launch),
         _ => found,
     }
+}
+
+fn agy_cli(home: &Path) -> Option<PathBuf> {
+    crate::ai::cli::find_cli(
+        "agy",
+        &["/opt/homebrew/bin/agy", "/usr/local/bin/agy"],
+        &[".local/bin/agy"],
+        std::env::var_os("PATH").as_deref(),
+        Some(home),
+        crate::ai::cli::is_executable,
+    )
+}
+
+fn agy_args(add: Option<&Launch>) -> Vec<String> {
+    let Some(launch) = add else {
+        return ["mcp", "remove", SERVER].map(String::from).to_vec();
+    };
+    let mut args = ["mcp", "add", SERVER, "--"].map(String::from).to_vec();
+    args.push(launch.command.clone());
+    args.extend_from_slice(&launch.args);
+    args
+}
+
+fn change_agy(
+    cli: &Path,
+    path: &Path,
+    launch: Option<&Launch>,
+    revision: &str,
+    connecting: bool,
+) -> Result<ClientStatus, &'static str> {
+    let _guard = WRITING.lock().map_err(|_| WRITE_FAILED)?;
+    let before = status(Client::Antigravity, path, launch);
+    if before.revision != revision {
+        return Err(CHANGED);
+    }
+    if before.state == ConnectionState::Unreadable {
+        return Err(UNREADABLE);
+    }
+    let add = if connecting {
+        Some(launch.ok_or(NO_APP)?)
+    } else {
+        None
+    };
+    run_cli(cli, &agy_args(add), CLI_WAIT)?;
+    let mut after = status(Client::Antigravity, path, launch);
+    if after.state
+        != (if connecting {
+            ConnectionState::Connected
+        } else {
+            ConnectionState::NotConnected
+        })
+    {
+        return Err(CLI_FAILED);
+    }
+    after.via = Via::AgyCli;
+    after.preview = launch.map(|launch| shown_command(cli, &agy_args(Some(launch))));
+    Ok(after)
 }
 
 /// The manifest of a Claude Desktop extension: a launcher, and nothing that runs a server itself,
@@ -930,6 +1024,9 @@ pub async fn settings_mcp_connect(
             .then(|| claude_cli(&home))
             .flatten();
         let done = match &cli {
+            _ if client == Client::Antigravity => agy_cli(&home)
+                .ok_or(CLI_FAILED)
+                .and_then(|cli| change_agy(&cli, &path, Some(&launch), &revision, true)),
             Some(cli) => connect_with_cli(cli, &path, &launch, CLI_WAIT),
             None => connect(client, &path, &launch, &revision),
         };
@@ -963,6 +1060,9 @@ pub async fn settings_mcp_disconnect(
             .then(|| claude_cli(&home))
             .flatten();
         let done = match &cli {
+            _ if client == Client::Antigravity => agy_cli(&home)
+                .ok_or(CLI_FAILED)
+                .and_then(|cli| change_agy(&cli, &path, launch.as_ref(), &revision, false)),
             Some(cli) => disconnect_with_cli(cli, &path, launch.as_ref(), CLI_WAIT),
             None => disconnect(client, &path, launch.as_ref(), &revision),
         };
@@ -1023,6 +1123,39 @@ mod tests {
 
     const BRIDGE: &str = "/Applications/My Apps/Devot.app/Contents/MacOS/devot";
     const OLD_BRIDGE: &str = "/Users/me/Downloads/Devot.app/Contents/MacOS/devot";
+
+    #[test]
+    fn agy_uses_its_own_stdio_registration_and_refuses_changed_previews() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = config_in(&dir, Client::Antigravity);
+        assert_eq!(path, dir.path().join(".gemini/config/mcp_config.json"));
+        assert_eq!(
+            agy_args(Some(&launch())),
+            ["mcp", "add", "devot", "--", BRIDGE, "--cli", "mcp"]
+        );
+        assert_eq!(agy_args(None), ["mcp", "remove", "devot"]);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let entry = serde_json::json!({"mcpServers":{"devot":{"command":BRIDGE,"args":args(),"disabled":true}}});
+        std::fs::write(&path, entry.to_string()).unwrap();
+        assert_eq!(
+            status(Client::Antigravity, &path, Some(&launch())).state,
+            ConnectionState::Disabled
+        );
+        assert_eq!(
+            change_agy(
+                Path::new("/usr/bin/true"),
+                &path,
+                Some(&launch()),
+                &shown(&path),
+                true
+            ),
+            Err(CLI_FAILED)
+        );
+        assert_eq!(
+            change_agy(Path::new("/no/agy"), &path, Some(&launch()), "stale", true),
+            Err(CHANGED)
+        );
+    }
 
     fn args() -> Vec<String> {
         BRIDGE_ARGS.map(String::from).to_vec()

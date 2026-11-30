@@ -24,7 +24,6 @@ export const messages = {
   'aiSettings.suggestOnIdle': 'Suggest When I Pause',
   'aiSettings.lede':
     'Choose the model Devot uses to edit text and suggest what to write next. These tools use only notebooks you allow; they do not connect other apps.',
-  'aiSettings.navHint': 'Writing & suggestions',
   'aiSettings.openConnections': 'Connect an external app',
   'aiSettings.modelTitle': 'Model',
   'aiSettings.modelValue': '{label}: {model}, {provider}',

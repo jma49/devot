@@ -90,10 +90,6 @@ public enum L10n {
     text("aiSettings.lede", "Choose the model Devot uses to edit text and suggest what to write next. These tools use only notebooks you allow; they do not connect other apps.")
   }
 
-  public static func aiSettingsNavHint() -> String {
-    text("aiSettings.navHint", "Writing & suggestions")
-  }
-
   public static func aiSettingsOpenConnections() -> String {
     text("aiSettings.openConnections", "Connect an external app")
   }
@@ -4602,10 +4598,6 @@ public enum L10n {
     text("integrations.detail", "Connect the app where you want to use your notes. You choose which notebooks it can access. No writing model or API key is needed here.")
   }
 
-  public static func integrationsNavHint() -> String {
-    text("integrations.navHint", "External apps")
-  }
-
   public static func integrationsOpenWriting() -> String {
     text("integrations.openWriting", "Set up writing assistance")
   }
@@ -4648,6 +4640,30 @@ public enum L10n {
 
   public static func integrationsClaudeCode() -> String {
     text("integrations.claudeCode", "Claude Code")
+  }
+
+  public static func integrationsAntigravity() -> String {
+    text("integrations.antigravity", "Antigravity CLI (agy)")
+  }
+
+  public static func integrationsAgyMissing() -> String {
+    text("integrations.agyMissing", "Install the Antigravity CLI, then return here to connect.")
+  }
+
+  public static func integrationsAgyDisabled() -> String {
+    text("integrations.agyDisabled", "Disabled in Antigravity")
+  }
+
+  public static func integrationsAgyHint() -> String {
+    text("integrations.agyHint", "Or register Devot with the Antigravity CLI in Terminal.")
+  }
+
+  public static func integrationsAgyConfirm() -> String {
+    text("integrations.agyConfirm", "Devot runs this command to register its MCP server with Antigravity. Start a new agy session to use it.")
+  }
+
+  public static func integrationsAgyRemove() -> String {
+    text("integrations.agyRemove", "Devot runs agy mcp remove devot. Other Antigravity servers are not changed.")
   }
 
   public static func integrationsClaudeCodeHint() -> String {

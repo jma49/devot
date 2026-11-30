@@ -11,7 +11,7 @@ const SHARED = shared as {
 }
 
 describe('searchSettings', () => {
-  it.each(['MCP', 'connectors', 'Claude Desktop', 'Codex'])(
+  it.each(['MCP', 'connectors', 'Claude Desktop', 'Codex', 'agy', 'Antigravity'])(
     'finds external app setup for %s on Mac',
     (query) => {
       expect(searchSettings(query, t).some((result) => result.pane === 'integrations')).toBe(true)

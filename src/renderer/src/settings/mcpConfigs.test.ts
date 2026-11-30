@@ -3,6 +3,7 @@ import {
   asMcpAccess,
   asMcpClientStatus,
   asMcpSetup,
+  agyCommand,
   asRunMode,
   BRIDGE_ARGS,
   claudeCodeCommand,
@@ -35,6 +36,7 @@ describe('MCP client configs', () => {
 
   it('keeps a path with spaces whole', () => {
     const setup = { command: SPACED, args }
+    expect(agyCommand(setup)).toBe(`agy mcp add devot -- '${SPACED}' --cli mcp`)
     expect(claudeCodeCommand(setup)).toBe(
       `claude mcp add --scope user devot -- '${SPACED}' --cli mcp`,
     )

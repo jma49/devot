@@ -242,10 +242,11 @@ test('Integrations offers configs to copy that run this app as the bridge', asyn
   await toggle.click()
   const command = `claude mcp add --scope user devot -- '${BRIDGE}' --cli mcp`
   const codes = clients.locator('code')
-  await expect(codes).toHaveCount(4)
+  await expect(codes).toHaveCount(5)
   await expect(codes.nth(0)).toHaveText(command)
   await expect(codes.nth(1)).toHaveText(CODEX_PREVIEW.trimEnd())
-  await expect(codes.nth(3)).toContainText('"mcpServers"')
+  await expect(codes.nth(3)).toHaveText(`agy mcp add devot -- '${BRIDGE}' --cli mcp`)
+  await expect(codes.nth(4)).toContainText('"mcpServers"')
   await expect(clients).toContainText('Other MCP Clients')
   await expect(page.getByRole('tabpanel')).not.toContainText(/\bnode\b/i)
   // Each card follows the one before at the block spacing: nothing sits between them.
@@ -271,9 +272,9 @@ test('app connections and writing assistance point to each other without connect
   page,
 }) => {
   await openSettings(page, 'Integrations')
-  await expect(
-    page.getByRole('tab', { name: 'Integrations', exact: true }),
-  ).toHaveAccessibleDescription('External apps')
+  for (const name of ['AI', 'Integrations']) {
+    await expect(page.getByRole('tab', { name, exact: true })).toHaveText(name)
+  }
   await page.getByRole('button', { name: 'Set up writing assistance' }).click()
   await expect(page.getByRole('tab', { name: 'AI', exact: true })).toHaveAttribute(
     'aria-selected',
@@ -284,6 +285,29 @@ test('app connections and writing assistance point to each other without connect
     'aria-selected',
     'true',
   )
+  expect(await calls(page, 'settings_mcp_connect')).toEqual([])
+})
+
+test('Antigravity previews the agy command without installing a writer or editing the file', async ({
+  page,
+}) => {
+  const setup = setupWith()
+  const preview = `agy mcp add devot -- '${BRIDGE}' --cli mcp`
+  setup.clients.push(
+    clientStatus('antigravity', '/home/me/.gemini/config/mcp_config.json', 'notConnected', {
+      via: 'agyCli',
+      preview,
+    }),
+  )
+  await page.addInitScript((configured) => {
+    window.devotIpcMocks = { settings_mcp_setup: configured }
+  }, setup)
+  await openSettings(page, 'Integrations')
+  await page.getByRole('button', { name: 'Connect Antigravity CLI (agy)', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('code')).toHaveText(preview)
+  await expect(dialog).toContainText('Start a new agy session')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
   expect(await calls(page, 'settings_mcp_connect')).toEqual([])
 })
 

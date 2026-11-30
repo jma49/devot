@@ -6,11 +6,11 @@ const clients: ReadonlyMap<string, MarkName> = new Map([
   ['grok bot', 'grok'],
   ['grok', 'grok'],
   ['claude', 'claude'],
-  ['claude code', 'claude'],
+  ['claude code', 'claudeCode'],
   ['claude desktop', 'claude'],
   ['codex', 'codex'],
   ['antigravity', 'antigravity'],
-  ['antigravity-cli', 'antigravity'],
+  ['antigravity cli', 'antigravity'],
   ['gemini', 'gemini'],
   ['gemini-cli', 'gemini'],
   ['cursor', 'cursor'],
@@ -20,7 +20,7 @@ const clients: ReadonlyMap<string, MarkName> = new Map([
 export function AgentIcon({ writer }: { writer: WriterRef }) {
   const product = productOf(writer)
   const mark =
-    product === 'claudeCode' || product === 'claudeDesktop'
+    product === 'claudeDesktop'
       ? 'claude'
       : (product ??
         (writer.kind === 'mcp' ? clients.get(writer.name.trim().toLowerCase()) : undefined))

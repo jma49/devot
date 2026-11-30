@@ -2551,23 +2551,6 @@
         }
       }
     },
-    "aiSettings.navHint" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Writing & suggestions"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "写作与编辑建议"
-          }
-        }
-      }
-    },
     "aiSettings.notSetUpGroup" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17545,6 +17528,108 @@
         }
       }
     },
+    "integrations.agyConfirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devot runs this command to register its MCP server with Antigravity. Start a new agy session to use it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devot 将运行这条命令，在 Antigravity 中注册 MCP 服务。请在新的 agy 会话中使用。"
+          }
+        }
+      }
+    },
+    "integrations.agyDisabled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disabled in Antigravity"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在 Antigravity 中停用"
+          }
+        }
+      }
+    },
+    "integrations.agyHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or register Devot with the Antigravity CLI in Terminal."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也可以在终端中通过 Antigravity CLI 注册 Devot。"
+          }
+        }
+      }
+    },
+    "integrations.agyMissing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install the Antigravity CLI, then return here to connect."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先安装 Antigravity CLI，然后回到这里连接。"
+          }
+        }
+      }
+    },
+    "integrations.agyRemove" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devot runs agy mcp remove devot. Other Antigravity servers are not changed."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devot 将运行 agy mcp remove devot。其他 Antigravity 服务不会更改。"
+          }
+        }
+      }
+    },
+    "integrations.antigravity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antigravity CLI (agy)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antigravity CLI (agy)"
+          }
+        }
+      }
+    },
     "integrations.byHand" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18459,23 +18544,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "把这段添加到客户端的 MCP 配置文件（mcpServers）中。"
-          }
-        }
-      }
-    },
-    "integrations.navHint" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "External apps"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "外部应用连接"
           }
         }
       }

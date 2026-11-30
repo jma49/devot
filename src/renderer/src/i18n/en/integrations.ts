@@ -23,7 +23,6 @@ export const messages = {
   'integrations.title': 'Integrations',
   'integrations.detail':
     'Connect the app where you want to use your notes. You choose which notebooks it can access. No writing model or API key is needed here.',
-  'integrations.navHint': 'External apps',
   'integrations.openWriting': 'Set up writing assistance',
   'integrations.clientsHint':
     'Choose Connect to review the setup before anything changes. Then choose notebooks and permissions under AI Tools.',
@@ -39,6 +38,14 @@ export const messages = {
   'integrations.noNotebooks':
     'Devot has no notebooks yet, so AI tools see no notes. Create one in the sidebar, then turn on Allow AI Access; an AI tool can also create one with create_notebook.',
   'integrations.claudeCode': 'Claude Code',
+  'integrations.antigravity': 'Antigravity CLI (agy)',
+  'integrations.agyMissing': 'Install the Antigravity CLI, then return here to connect.',
+  'integrations.agyDisabled': 'Disabled in Antigravity',
+  'integrations.agyHint': 'Or register Devot with the Antigravity CLI in Terminal.',
+  'integrations.agyConfirm':
+    'Devot runs this command to register its MCP server with Antigravity. Start a new agy session to use it.',
+  'integrations.agyRemove':
+    'Devot runs agy mcp remove devot. Other Antigravity servers are not changed.',
   'integrations.claudeCodeHint': 'Or run this command in Terminal.',
   'integrations.codex': 'Codex',
   'integrations.codexHint': 'Or add this to ~/.codex/config.toml.',

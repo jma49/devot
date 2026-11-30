@@ -22,7 +22,6 @@ export const messages: Record<keyof typeof en, string> = {
   'integrations.title': '集成',
   'integrations.detail':
     '连接你想用来处理笔记的应用，并选择允许它访问的笔记本。这里不需要设置写作模型或填写模型 API 密钥。',
-  'integrations.navHint': '外部应用连接',
   'integrations.openWriting': '设置写作辅助',
   'integrations.clientsHint':
     '点击「连接」先预览配置，确认后才会更改。然后在「AI 工具」中选择笔记本和访问权限。',
@@ -38,6 +37,13 @@ export const messages: Record<keyof typeof en, string> = {
   'integrations.noNotebooks':
     'Devot 还没有笔记本，所以 AI 工具看不到任何笔记。在边栏中新建一个，然后打开“允许 AI 访问”；AI 工具也可以用 create_notebook 新建一个。',
   'integrations.claudeCode': 'Claude Code',
+  'integrations.antigravity': 'Antigravity CLI (agy)',
+  'integrations.agyMissing': '请先安装 Antigravity CLI，然后回到这里连接。',
+  'integrations.agyDisabled': '已在 Antigravity 中停用',
+  'integrations.agyHint': '也可以在终端中通过 Antigravity CLI 注册 Devot。',
+  'integrations.agyConfirm':
+    'Devot 将运行这条命令，在 Antigravity 中注册 MCP 服务。请在新的 agy 会话中使用。',
+  'integrations.agyRemove': 'Devot 将运行 agy mcp remove devot。其他 Antigravity 服务不会更改。',
   'integrations.claudeCodeHint': '也可以在“终端”中运行这条命令。',
   'integrations.codex': 'Codex',
   'integrations.codexHint': '也可以把这段添加到 ~/.codex/config.toml。',

@@ -10,13 +10,15 @@ export interface WriterRef {
   name: string
 }
 
-type Product = 'claudeCode' | 'claudeDesktop' | 'codex'
+type Product = 'claudeCode' | 'claudeDesktop' | 'codex' | 'antigravity'
 
 const PRODUCTS: ReadonlyMap<string, Product> = new Map([
   ['claude-code', 'claudeCode'],
   ['claude-ai', 'claudeDesktop'],
   ['local-agent-mode-devot', 'claudeDesktop'],
   ['codex-mcp-client', 'codex'],
+  ['agy', 'antigravity'],
+  ['antigravity-cli', 'antigravity'],
 ])
 
 export const productOf = (writer: WriterRef): Product | undefined =>

@@ -24,7 +24,6 @@ export const messages: Record<keyof typeof en, string> = {
   'aiSettings.suggestOnIdle': '停顿时给出建议',
   'aiSettings.lede':
     '为 Devot 内的改写、续写和编辑建议选择模型。这些功能仅使用你允许访问的笔记本，不会把笔记连接到其他应用。',
-  'aiSettings.navHint': '写作与编辑建议',
   'aiSettings.openConnections': '连接外部应用',
   'aiSettings.modelTitle': '模型',
   'aiSettings.modelValue': '{label}：{model}，{provider}',

@@ -85,6 +85,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   { pane: 'integrations', label: 'integrations.claudeCode', only: 'mac' },
   { pane: 'integrations', label: 'integrations.claudeDesktop', only: 'mac' },
   { pane: 'integrations', label: 'integrations.codex', only: 'mac' },
+  { pane: 'integrations', label: 'integrations.antigravity', only: 'mac' },
   { pane: 'integrations', label: 'httpApi.enabled' },
   { pane: 'integrations', label: 'httpApi.port' },
   { pane: 'integrations', label: 'httpApi.token' },

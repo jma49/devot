@@ -98,6 +98,7 @@ enum SettingsIndex {
     Entry(pane: "integrations", label: "integrations.claudeCode", only: .mac),
     Entry(pane: "integrations", label: "integrations.claudeDesktop", only: .mac),
     Entry(pane: "integrations", label: "integrations.codex", only: .mac),
+    Entry(pane: "integrations", label: "integrations.antigravity", only: .mac),
     Entry(pane: "integrations", label: "httpApi.enabled", only: nil),
     Entry(pane: "integrations", label: "httpApi.port", only: nil),
     Entry(pane: "integrations", label: "httpApi.token", only: nil),

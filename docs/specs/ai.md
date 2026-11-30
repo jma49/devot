@@ -118,7 +118,7 @@ Part of the [architecture overview](../architecture.md).
     The window reads its rows again when the lists reload, when a write of its core changed a note's rows (`reportingNoteWrites`; storage is given rows only then), when another window's save did (`authored` on the relay's `saved`), and after rows are marked seen; the owner's own saves read nothing.
   - **Clear Authorship** (the note context menu and the More menu, for a note with records, after a confirmation): `NoteService.clearAuthorship` in one transaction, which the open editor takes in; a write another device made that the clear had not seen counts as cleared until its session writes again (see ADR 0007).
 - **The pane** (`IntegrationsSection.tsx`, `McpAccessSection.tsx`): on Mac, Integrations connects external apps to notes; AI configures writing and suggestions inside Devot.
-  Each pane names its purpose in the sidebar and links to the other without changing settings.
+  Sidebar tabs show only an icon and a name; each pane explains its purpose and links to the other without changing settings.
   Integrations leads with Grok when available and App Connectors (MCP), with a marked row for each supported local app, configuration status and actions; Set Up by Hand stays collapsed.
   Configured means the client configuration was written, not that the client is running or that a notebook has been shared.
   The AI Tools card follows with Allow AI Tools, Notebooks (how many allow AI access, with Choose… for the main window's picker), Access (Read and Write or Read Only), Start in the Background, and Status ("Open as usual.", or "Running in the background for AI tools." with Quit Devot).
@@ -129,6 +129,8 @@ Part of the [architecture overview](../architecture.md).
   Claude Code rewrites its file all the time, so when its CLI is installed (on PATH, or where Homebrew, npm and its own installer put it, since a GUI app's PATH is short) Devot runs `claude mcp add --scope user devot -- <bridge> --cli mcp` and `claude mcp remove --scope user devot` instead, each argument passed as it is with no shell, with Homebrew's and the system's folders on the child's PATH so an npm install finds `node`, its output never read, stopped after 30 s (`E_MCP_CLI_FAILED`, `E_MCP_CLI_TIMEOUT`); an entry already there is removed first, since `add` refuses a taken name.
   The dialog shows that command, and Claude Code can stay open.
   Without the CLI, Devot edits the file as for the others.
+  Antigravity connects only through its `agy` CLI: Devot reads `~/.gemini/config/mcp_config.json` for status and checks the preview revision before running `agy mcp add devot -- <bridge> --cli mcp` or `agy mcp remove devot`.
+  A missing CLI is an installation hint, never a fallback file write; connecting does not select a writing model.
   The page names a client, never a file.
   A dialog shows the exact file and text first.
   JSON goes through raw values in their order; TOML is changed by replacing Devot's lines and parsing the result to prove nothing else changed, and an entry written another way is refused.

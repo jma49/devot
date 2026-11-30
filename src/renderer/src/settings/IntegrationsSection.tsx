@@ -13,6 +13,7 @@ import { focusSetting } from './searchNavigation'
 import { openNotebookPicker } from './notebookPicker'
 import {
   claudeCodeCommand,
+  agyCommand,
   clientStateLog,
   codexConfig,
   mcpServersJson,
@@ -63,6 +64,13 @@ const CLIENTS: readonly {
     text: mcpServersJson,
   },
   {
+    id: 'antigravity',
+    connects: 'antigravity',
+    title: 'integrations.antigravity',
+    where: 'integrations.agyHint',
+    text: agyCommand,
+  },
+  {
     id: 'json',
     title: 'integrations.json',
     where: 'integrations.jsonHint',
@@ -71,6 +79,8 @@ const CLIENTS: readonly {
 ]
 
 const STATE_TEXT: Readonly<Record<McpConnectionState, MessageKey>> = {
+  notInstalled: 'integrations.agyMissing',
+  disabled: 'integrations.agyDisabled',
   notConnected: 'integrations.stateNotConnected',
   connected: 'integrations.stateConnected',
   stale: 'integrations.stateStale',
@@ -80,6 +90,8 @@ const STATE_TEXT: Readonly<Record<McpConnectionState, MessageKey>> = {
 
 /** The primary change a row offers in each state; none for a file Devot leaves alone. */
 const CONNECT_LABEL: Readonly<Record<McpConnectionState, MessageKey | null>> = {
+  notInstalled: null,
+  disabled: 'integrations.reconnect',
   notConnected: 'integrations.connect',
   connected: null,
   stale: 'integrations.reconnect',
@@ -159,16 +171,21 @@ function ConfirmChange(props: {
   const client = t(title)
   const connecting = action === 'connect'
   const message = connecting ? 'integrations.confirmConnect' : 'integrations.confirmDisconnect'
-  const cli = status.via === 'claudeCli'
-  const detail = cli
-    ? connecting
-      ? 'integrations.confirmCliConnectDetail'
-      : 'integrations.confirmCliDisconnectDetail'
-    : !connecting
-      ? 'integrations.confirmDisconnectDetail'
-      : status.missing
-        ? 'integrations.confirmCreateDetail'
-        : 'integrations.confirmConnectDetail'
+  const cli = status.via !== 'file'
+  const detail =
+    status.via === 'agyCli'
+      ? connecting
+        ? 'integrations.agyConfirm'
+        : 'integrations.agyRemove'
+      : cli
+        ? connecting
+          ? 'integrations.confirmCliConnectDetail'
+          : 'integrations.confirmCliDisconnectDetail'
+        : !connecting
+          ? 'integrations.confirmDisconnectDetail'
+          : status.missing
+            ? 'integrations.confirmCreateDetail'
+            : 'integrations.confirmConnectDetail'
   return (
     <dialog
       {...dialog}
@@ -310,7 +327,7 @@ export function IntegrationsSection() {
           )
           const done =
             action === 'connect'
-              ? updated.via === 'claudeCli'
+              ? updated.via !== 'file'
                 ? 'integrations.connectedCli'
                 : 'integrations.connected'
               : 'integrations.disconnected'
@@ -355,7 +372,10 @@ export function IntegrationsSection() {
     if (!status) return null
     const name = t(client.title)
     const primary = CONNECT_LABEL[status.state]
-    const connected = status.state !== 'notConnected' && status.state !== 'unreadable'
+    const connected =
+      status.state !== 'notConnected' &&
+      status.state !== 'unreadable' &&
+      status.state !== 'notInstalled'
     const label = (action: MessageKey) =>
       format(t('integrations.changeLabel'), { action: t(action), client: name })
     return (
@@ -368,7 +388,7 @@ export function IntegrationsSection() {
       >
         <div className="setting-text">
           <span className="setting-label connector-name">
-            <ProductMark name={status.client === 'codex' ? 'codex' : 'claude'} />
+            <ProductMark name={status.client === 'claudeDesktop' ? 'claude' : status.client} />
             {name}
           </span>
           <span className="setting-description client-state">
