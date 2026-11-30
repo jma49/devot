@@ -15,13 +15,17 @@ const INFO = 'devot-grok-inbox-v1'
 const SPKI = Buffer.from('302a300506032b656e032100', 'hex')
 const PKCS8 = Buffer.from('302e020100300506032b656e04220420', 'hex')
 
-export const isSealKey = (value) =>
+const isSealKey = (value) =>
   typeof value === 'string' &&
   /^[\w-]{43}$/.test(value) &&
   Buffer.from(value, 'base64url').length === 32
 
 const publicKey = (raw) =>
-  createPublicKey({ key: Buffer.concat([SPKI, raw]), format: 'der', type: 'spki' })
+  createPublicKey({
+    key: Buffer.concat([SPKI, raw]),
+    format: 'der',
+    type: 'spki',
+  })
 const rawPublic = (key) => key.export({ format: 'der', type: 'spki' }).subarray(SPKI.length)
 
 function agree(privateKey, raw) {
@@ -52,6 +56,16 @@ export function seal(recipientKey, plaintext) {
     cipher.getAuthTag(),
   ])
   return Buffer.concat([sender, nonce, body]).toString('base64url')
+}
+
+/** A well-formed key can still be a low-order point that no article could be sealed to. */
+export function usableSealKey(value) {
+  try {
+    seal(value, '')
+    return true
+  } catch {
+    return false
+  }
 }
 
 /** The Mac opens sealed articles in Rust; this mirror serves tests. */

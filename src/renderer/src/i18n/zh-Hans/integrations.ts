@@ -6,7 +6,7 @@ export const messages: Record<keyof typeof en, string> = {
   'integrations.grokBrowserHint':
     '在保存笔记库的 Mac 上打开 Devot，选择一个笔记本。仅批准你刚刚在 Grok Bot 中发起的连接。',
   'integrations.grokConsent':
-    '允许 Grok Bot 向这个笔记本添加文章。Devot 网关会把每篇文章加密，只有这台 Mac 能解开，并保存到这台 Mac 取走为止。Grok 不能读取、编辑或删除已有笔记。',
+    '允许 Grok Bot 向这个笔记本添加文章。Devot 网关会把每篇文章加密，只有这台 Mac 能解开，并保存到这台 Mac 取走为止，最长七天。Grok 不能读取、编辑或删除已有笔记。',
   'integrations.grokIdle':
     '在 Grok Bot 中添加 Devot，然后在这台 Mac 上授权。文章会加密暂存，等这台 Mac 打开 Devot 时再存入。',
   'integrations.grokAllow': '允许',

@@ -4547,7 +4547,7 @@ public enum L10n {
   }
 
   public static func integrationsGrokConsent() -> String {
-    text("integrations.grokConsent", "Allow Grok Bot to add articles to this notebook. Devot’s gateway seals each article so only this Mac can read it, and keeps it until this Mac collects it. Grok cannot read, edit or delete existing notes.")
+    text("integrations.grokConsent", "Allow Grok Bot to add articles to this notebook. Devot’s gateway seals each article so only this Mac can read it, and keeps it until this Mac collects it, for at most seven days. Grok cannot read, edit or delete existing notes.")
   }
 
   public static func integrationsGrokIdle() -> String {

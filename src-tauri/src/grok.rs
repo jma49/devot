@@ -50,6 +50,8 @@ struct Grant {
     name: String,
     phase: Phase,
     /// The X25519 secret the gateway seals this grant's articles to (`grok_seal`).
+    /// Empty in a grant saved before sealing, which is revoked so the owner can pair again.
+    #[serde(default)]
     seal: String,
 }
 
@@ -61,6 +63,9 @@ pub(crate) struct Inbox {
     loaded: Mutex<bool>,
     wake: Condvar,
     changes: AtomicU64,
+    // Rests wait on their own lock, so a focus nudge never waits behind a consent's request.
+    signal: Mutex<()>,
+    rested: Condvar,
     waiting: Mutex<u64>,
     collected: Mutex<Option<Instant>>,
 }
@@ -80,15 +85,19 @@ impl Inbox {
         if lock(&self.collected).is_some_and(|at| at.elapsed() < COLLECT_AFTER_FOCUS) {
             return;
         }
-        let _current = lock(&self.current);
-        self.changes.fetch_add(1, Ordering::SeqCst);
-        self.wake.notify_all();
+        self.end_rest();
     }
 
     fn changed(&self) {
-        self.changes.fetch_add(1, Ordering::SeqCst);
         self.wake.notify_all();
+        self.end_rest();
         let _ = self.app.emit_to(crate::settings::LABEL, EVENT, ());
+    }
+
+    fn end_rest(&self) {
+        self.changes.fetch_add(1, Ordering::SeqCst);
+        let _signal = lock(&self.signal);
+        self.rested.notify_all();
     }
 
     fn item(&self) -> Item<'_> {
@@ -245,6 +254,19 @@ impl Inbox {
             .map_err(|_| STORE)?;
         let grant = guard.clone().ok_or(STALE)?;
         drop(guard);
+        if grant.seal.is_empty() && grant.phase != Phase::Revoking {
+            let mut current = lock(&self.current);
+            if current.as_ref().is_some_and(|g| g.device == grant.device) {
+                let revoked = Grant {
+                    phase: Phase::Revoking,
+                    ..grant
+                };
+                self.persist(Some(&revoked))?;
+                *current = Some(revoked);
+                self.changed();
+            }
+            return Ok(Duration::ZERO);
+        }
         let path = match grant.phase {
             Phase::Revoking => "/device/revoke",
             Phase::Pairing => "/device/check",
@@ -491,7 +513,7 @@ fn post(path: &str, body: Value) -> Result<(u16, Value), String> {
         accept: "application/json",
         content_type: "application/json",
         timeout: Duration::from_secs(28),
-        max_bytes: 128 * 1024,
+        max_bytes: 1024 * 1024,
     })?;
     if answer.status == 401 {
         return Ok((401, Value::Null));
@@ -514,7 +536,8 @@ fn backoff(failures: u32) -> Duration {
 }
 
 /// Waits out a retry delay, ending it early once a consent or disconnect changes the grant.
-/// `changed` counts under the grant lock, so a change between the failure and the wait is not lost.
+/// `changes` is counted before the waker takes `guarded`, so a change between the failure and
+/// the wait is not lost.
 fn rest<T>(wake: &Condvar, guarded: &Mutex<T>, changes: &AtomicU64, delay: Duration, seen: u64) {
     let _ = wake.wait_timeout_while(lock(guarded), delay, |_| {
         changes.load(Ordering::SeqCst) == seen
@@ -540,6 +563,8 @@ pub(crate) fn install(app: &tauri::App, dir: &Path) {
         loaded: Mutex::default(),
         wake: Condvar::new(),
         changes: AtomicU64::new(0),
+        signal: Mutex::default(),
+        rested: Condvar::new(),
         waiting: Mutex::default(),
         collected: Mutex::default(),
     });
@@ -552,7 +577,7 @@ pub(crate) fn install(app: &tauri::App, dir: &Path) {
                 if let Ok(wait) = inbox.step() {
                     failures = 0;
                     if !wait.is_zero() {
-                        rest(&inbox.wake, &inbox.current, &inbox.changes, wait, seen);
+                        rest(&inbox.rested, &inbox.signal, &inbox.changes, wait, seen);
                     }
                 } else {
                     failures += 1;
@@ -561,7 +586,7 @@ pub(crate) fn install(app: &tauri::App, dir: &Path) {
                     } else {
                         backoff(failures)
                     };
-                    rest(&inbox.wake, &inbox.current, &inbox.changes, delay, seen);
+                    rest(&inbox.rested, &inbox.signal, &inbox.changes, delay, seen);
                 }
             }
         });
@@ -627,6 +652,16 @@ mod tests {
             started.elapsed() < Duration::from_secs(30),
             "a change before the wait is not lost"
         );
+    }
+
+    #[test]
+    fn a_grant_saved_before_sealing_still_loads_for_revocation() {
+        let grant: Grant = serde_json::from_str(
+            r#"{"origin":"https://g.example","device":"d","notebook":"n","name":"N","phase":"Active"}"#,
+        )
+        .unwrap();
+        assert!(grant.seal.is_empty());
+        assert_eq!(grant.device, "d");
     }
 
     #[test]

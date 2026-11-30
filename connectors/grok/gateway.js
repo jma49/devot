@@ -12,7 +12,7 @@ import {
 } from '@modelcontextprotocol/sdk/server/auth/errors.js'
 import { mountCapture } from './server.js'
 import { canonicalSource, articleBody } from './inbox.js'
-import { isSealKey, seal } from './seal.js'
+import { usableSealKey, seal } from './seal.js'
 import { messages } from '../../src/renderer/src/i18n/en/integrations.ts'
 import { messages as translated } from '../../src/renderer/src/i18n/zh-Hans/integrations.ts'
 
@@ -27,6 +27,8 @@ const cookie = '__Host-devot-grok'
 const kept = 7 * 24 * 60 * minute
 const queueLimit = 200
 const pullLimit = 20
+// One pull stays well below the Mac's response cap (1 MiB); a larger article goes out alone.
+const pullBytes = 256 * 1024
 
 export function gateway({ db, origin, redirect, scheme = 'devot' }) {
   const issuer = new URL(origin)
@@ -44,7 +46,9 @@ export function gateway({ db, origin, redirect, scheme = 'devot' }) {
     token_endpoint_auth_method: 'none',
     scope,
   }
-  const app = createMcpExpressApp({ allowedHosts: [issuer.hostname, '127.0.0.1'] })
+  const app = createMcpExpressApp({
+    allowedHosts: [issuer.hostname, '127.0.0.1'],
+  })
   app.use((_req, res, next) => {
     res.set({
       'Cache-Control': 'no-store',
@@ -54,6 +58,12 @@ export function gateway({ db, origin, redirect, scheme = 'devot' }) {
     })
     next()
   })
+  // Grants from before sealing have no key to seal to: drop them, and Grok and the Mac pair again.
+  if (
+    db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='grants'").get() &&
+    !db.prepare("SELECT 1 FROM pragma_table_info('grants') WHERE name='seal'").get()
+  )
+    db.exec('DROP TABLE IF EXISTS used_refresh; DROP TABLE grants')
   db.exec(
     'CREATE TABLE IF NOT EXISTS grants (device TEXT PRIMARY KEY, access TEXT UNIQUE, refresh TEXT UNIQUE, expires INTEGER NOT NULL, until INTEGER NOT NULL, seal TEXT NOT NULL) STRICT',
   )
@@ -64,10 +74,16 @@ export function gateway({ db, origin, redirect, scheme = 'devot' }) {
   db.exec(
     'CREATE TABLE IF NOT EXISTS inbox (job TEXT PRIMARY KEY, device TEXT NOT NULL REFERENCES grants(device) ON DELETE CASCADE, marker TEXT NOT NULL, sealed TEXT NOT NULL, until INTEGER NOT NULL, UNIQUE (device, marker)) STRICT',
   )
+  const expire = () => db.prepare('DELETE FROM inbox WHERE until<=?').run(Date.now())
+  expire()
+  setInterval(expire, 60 * minute).unref()
   function remember(key, entry) {
     for (const [id, item] of pending) if (item.deadline <= Date.now()) pending.delete(id)
     if (pending.size >= 1024) throw new InvalidRequestError('E_BUSY')
-    pending.set(digest(key), { ...entry, deadline: entry.deadline ?? Date.now() + 5 * minute })
+    pending.set(digest(key), {
+      ...entry,
+      deadline: entry.deadline ?? Date.now() + 5 * minute,
+    })
   }
   function lookup(key, phase) {
     const row = pending.get(digest(key))
@@ -88,11 +104,12 @@ export function gateway({ db, origin, redirect, scheme = 'devot' }) {
         ...tokens,
         sealKey,
       )
-    else
-      db.prepare('UPDATE grants SET access=?,refresh=?,expires=?,until=? WHERE device=?').run(
-        ...tokens,
-        device,
-      )
+    else if (
+      db
+        .prepare('UPDATE grants SET access=?,refresh=?,expires=?,until=? WHERE device=?')
+        .run(...tokens, device).changes === 0
+    )
+      throw new InvalidGrantError('E_REFRESH')
     return {
       token_type: 'Bearer',
       access_token: access,
@@ -108,7 +125,9 @@ export function gateway({ db, origin, redirect, scheme = 'devot' }) {
     db.prepare('DELETE FROM grants WHERE device=?').run(device)
   }
   const provider = {
-    clientsStore: { getClient: (id) => (id === client.client_id ? client : undefined) },
+    clientsStore: {
+      getClient: (id) => (id === client.client_id ? client : undefined),
+    },
     authorize(_client, params, res) {
       checkResource(params.resource)
       if (
@@ -210,11 +229,16 @@ export function gateway({ db, origin, redirect, scheme = 'devot' }) {
     } catch {
       return res.sendStatus(403)
     }
-    if (!isSealKey(sealKey)) return res.sendStatus(400)
+    if (!usableSealKey(sealKey)) return res.sendStatus(400)
     const device = secret(),
       finish = secret()
     pending.delete(digest(ticket))
-    remember(finish, { ...row, phase: 'approved', device: hash(device), seal: sealKey })
+    remember(finish, {
+      ...row,
+      phase: 'approved',
+      device: hash(device),
+      seal: sealKey,
+    })
     return res.json({ device, finish })
   })
   app.get('/finish/:finish', (req, res) => {
@@ -259,12 +283,17 @@ export function gateway({ db, origin, redirect, scheme = 'devot' }) {
     res.json({})
   })
   app.post('/device/pull', (_req, res) => {
-    const device = res.locals.device,
-      now = Date.now()
-    db.prepare('DELETE FROM inbox WHERE until<=?').run(now)
-    const jobs = db
+    const device = res.locals.device
+    expire()
+    const jobs = []
+    let bytes = 0
+    for (const job of db
       .prepare('SELECT job,sealed FROM inbox WHERE device=? ORDER BY rowid LIMIT ?')
-      .all(device, pullLimit)
+      .iterate(device, pullLimit)) {
+      bytes += job.sealed.length
+      if (jobs.length > 0 && bytes > pullBytes) break
+      jobs.push(job)
+    }
     const { waiting } = db
       .prepare('SELECT count(*) AS waiting FROM inbox WHERE device=?')
       .get(device)
@@ -298,7 +327,7 @@ export function gateway({ db, origin, redirect, scheme = 'devot' }) {
     if (!grant) throw new Error('E_ACCESS')
     const source = canonicalSource(article.url),
       marker = hash(source)
-    db.prepare('DELETE FROM inbox WHERE until<=?').run(now)
+    expire()
     if (db.prepare('SELECT 1 FROM inbox WHERE device=? AND marker=?').get(device, marker))
       return { status: 'queued' }
     const { count } = db.prepare('SELECT count(*) AS count FROM inbox WHERE device=?').get(device)
