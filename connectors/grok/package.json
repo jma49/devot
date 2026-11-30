@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "start": "node setup.js",
-    "test": "vitest run --root ../.. connectors/grok/inbox.test.ts"
+    "gateway": "node host.js",
+    "test": "vitest run --root ../.. connectors/grok"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

@@ -38,6 +38,11 @@ pub fn open_plugins(app: &AppHandle) {
     open_at(app, Some(PLUGINS_PANE));
 }
 
+#[cfg(target_os = "macos")]
+pub fn open_integrations(app: &AppHandle) {
+    open_at(app, Some("integrations"));
+}
+
 /// `pane` is one of this module's, never one a page names.
 fn open_at(app: &AppHandle, pane: Option<&'static str>) {
     if let Some(window) = app.get_webview_window(LABEL) {

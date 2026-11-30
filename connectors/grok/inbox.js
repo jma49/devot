@@ -23,7 +23,7 @@ export const articleSchema = {
     .describe('Use post_only if only the discovery post was read'),
 }
 
-function articleBody(article, source, key) {
+export function articleBody(article, source, key) {
   return [
     article.coverage === 'post_only'
       ? 'Summary of the X post (article unavailable)'
@@ -87,17 +87,7 @@ export function readingInbox(db, notebook, call) {
     return { status: 'saved', id: created.id }
   }
   return async (article) => {
-    const url = new URL(article.url)
-    url.hash = ''
-    if (
-      /^(?:(?:www|mobile)\.)?(?:twitter|x)\.com$/.test(url.hostname) &&
-      /^\/(?:\w+|i\/web)\/status\/\d+\/?$/.test(url.pathname)
-    ) {
-      url.hostname = 'x.com'
-      url.protocol = 'https:'
-      url.search = ''
-    }
-    const source = cleanUrl(url)
+    const source = canonicalSource(article.url)
     const key = createHash('sha256')
       .update(JSON.stringify([notebook, source]))
       .digest('hex')
@@ -111,4 +101,18 @@ export function readingInbox(db, notebook, call) {
       pending.delete(key)
     }
   }
+}
+
+export function canonicalSource(value) {
+  const url = new URL(value)
+  url.hash = ''
+  if (
+    /^(?:(?:www|mobile)\.)?(?:twitter|x)\.com$/.test(url.hostname) &&
+    /^\/(?:\w+|i\/web)\/status\/\d+\/?$/.test(url.pathname)
+  ) {
+    url.hostname = 'x.com'
+    url.protocol = 'https:'
+    url.search = ''
+  }
+  return cleanUrl(url)
 }

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-grok-consent"
+description = "Enables the grok_consent command without any pre-configured scope."
+commands.allow = ["grok_consent"]
+
+[[permission]]
+identifier = "deny-grok-consent"
+description = "Denies the grok_consent command without any pre-configured scope."
+commands.deny = ["grok_consent"]

@@ -3,7 +3,33 @@
 Collect articles from X into one Devot notebook and retrieve them from another agent.
 The Mac, the connector and Devot must be available when a routine runs.
 
-## Connect
+## Connect from Grok Bot
+
+The Marketplace integration requires a configured Devot release and a reviewed listing; this repository alone does not publish either.
+Once available, add **Devot** in Grok Bot, choose **Authorize** and open Devot from the browser on the Mac that holds the library.
+In **Settings > Integrations**, select the reading notebook and choose **Allow**.
+The notebook must allow AI access and AI tools must have read/write permission.
+Devot returns to the same browser to finish connecting; keep it running to receive articles.
+To stop collection, choose **Disconnect** in Devot.
+There is no Devot account, terminal command or token to copy.
+
+## Publisher setup
+
+1. Run one instance of `pnpm --filter @devot/grok-reading-inbox gateway` under Node 24+ from the installed workspace as a dedicated service user.
+   Set `DEVOT_GRANTS_DB` to a private persistent SQLite file, `DEVOT_GATEWAY_ORIGIN` to the fixed HTTPS origin (no path or trailing slash), and `GROK_REDIRECT_URI` to the exact HTTPS callback registered with Grok.
+   Do not guess the callback or accept wildcard redirects.
+2. Terminate TLS at a reverse proxy and forward to the loopback listener on port `27486` (`PORT` overrides it).
+   Preserve the public Host, allow long polls for at least 30 seconds, limit requests and connections per IP at the edge, and disable request body, URL, query, cookie and authorization logging for these routes.
+   Keep one process per database because pending OAuth requests and live device calls are process-local.
+3. Set the macOS release variable `DEVOT_GROK_ORIGIN` to the same origin.
+   For a debug build, use a separate gateway, database and credentials, and set the gateway's `DEVOT_LINK_SCHEME=devot-dev`.
+4. Register remote HTTPS MCP at the origin's `/mcp`, client ID `grok-bot`, public client (no secret), authorization code with PKCE, scope `article:save`.
+   Verify SDK discovery, authorization, delivery to the chosen notebook and revocation in Grok Bot before submitting to the [Marketplace](https://x.ai/bot/marketplace/submit-a-plugin).
+   Configure the optional macOS release variable `DEVOT_GROK_PLUGIN_ID` only after Grok assigns the listing ID; it enables the reverse link from Devot Settings.
+
+## Developer pilot only
+
+The original single-user tunnel below is for development and does not test Marketplace OAuth.
 
 1. Install Devot on the Mac and turn on **Allow AI Tools** with read/write access in **Settings > Integrations**.
 2. From the repository, with Node 24+, pnpm and cloudflared installed, run `pnpm install` and `pnpm grok:connect`.

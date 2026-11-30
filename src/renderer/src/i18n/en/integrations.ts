@@ -1,6 +1,25 @@
 export const prefixes = ['integrations', 'mcpAccess', 'httpApi', 'plugins', 'deepLink']
 
 export const messages = {
+  'integrations.grok': 'Grok Bot',
+  'integrations.grokOpen': 'Open Devot',
+  'integrations.grokBrowserHint':
+    'On the Mac with your library, open Devot to choose a notebook. Only approve a connection you just started in Grok Bot.',
+  'integrations.grokConsent':
+    'Allow Grok Bot to add articles to this notebook. Devot’s gateway forwards articles to this Mac without storing them. Grok cannot read, edit or delete existing notes.',
+  'integrations.grokIdle':
+    'Add Devot in Grok Bot, then authorize it on this Mac. Keep Devot running to receive articles.',
+  'integrations.grokAllow': 'Allow',
+  'integrations.grokPairing': 'Finish authorizing in your browser.',
+  'integrations.grokChoose': 'Choose a notebook',
+  'integrations.grokPrerequisite':
+    'Enable AI tools with Read and Write access and allow at least one notebook above.',
+  'integrations.grokRevoking': 'Disconnected on this Mac. Waiting to confirm revocation with Grok.',
+  'integrations.grokListing': 'Add in Grok Bot',
+  'integrations.grokBook': 'Reading notebook',
+  'integrations.grokConnected': 'Authorized notebook: {book}',
+  'integrations.grokFailed':
+    'Could not complete the connection. Check AI write access and try again.',
   'integrations.title': 'Integrations',
   'integrations.detail':
     'Claude Code, Codex and Claude Desktop can search, read, create and edit notes through Devot. Nothing else needs to be installed.',

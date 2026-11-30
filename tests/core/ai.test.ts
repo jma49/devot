@@ -281,6 +281,8 @@ describe('creating notes', () => {
     const inside = await s.books.create('Inside', shared)
     const priv = await s.books.create('Private', null)
     const gone = await s.books.create('Gone', null)
+    const misleading = await s.books.create(gone, null)
+    await s.books.setAiAccess(misleading, true)
     await s.books.setAiAccess(shared, true)
     await s.books.setAiAccess(gone, true)
     await s.books.remove(gone)

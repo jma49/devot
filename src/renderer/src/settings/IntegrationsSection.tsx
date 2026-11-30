@@ -6,6 +6,7 @@ import { format, t, type MessageKey } from '../i18n'
 import { SettingsSection } from './controls'
 import { HttpApiSection } from './HttpApiSection'
 import { McpAccessSection } from './McpAccessSection'
+import { GrokSection } from './GrokSection'
 import { openNotebookPicker } from './notebookPicker'
 import {
   claudeCodeCommand,
@@ -414,6 +415,7 @@ export function IntegrationsSection() {
         summary={summary}
         onChooseNotebooks={openNotebookPicker}
       />
+      <GrokSection key={`${access.enabled}:${access.scope}:${summary?.allowed}`} />
       {setup ? (
         <SettingsSection
           title="integrations.clientsTitle"

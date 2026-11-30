@@ -4526,6 +4526,62 @@ public enum L10n {
     text("activityStrip.edited", "Edited")
   }
 
+  public static func integrationsGrok() -> String {
+    text("integrations.grok", "Grok Bot")
+  }
+
+  public static func integrationsGrokOpen() -> String {
+    text("integrations.grokOpen", "Open Devot")
+  }
+
+  public static func integrationsGrokBrowserHint() -> String {
+    text("integrations.grokBrowserHint", "On the Mac with your library, open Devot to choose a notebook. Only approve a connection you just started in Grok Bot.")
+  }
+
+  public static func integrationsGrokConsent() -> String {
+    text("integrations.grokConsent", "Allow Grok Bot to add articles to this notebook. Devot’s gateway forwards articles to this Mac without storing them. Grok cannot read, edit or delete existing notes.")
+  }
+
+  public static func integrationsGrokIdle() -> String {
+    text("integrations.grokIdle", "Add Devot in Grok Bot, then authorize it on this Mac. Keep Devot running to receive articles.")
+  }
+
+  public static func integrationsGrokAllow() -> String {
+    text("integrations.grokAllow", "Allow")
+  }
+
+  public static func integrationsGrokPairing() -> String {
+    text("integrations.grokPairing", "Finish authorizing in your browser.")
+  }
+
+  public static func integrationsGrokChoose() -> String {
+    text("integrations.grokChoose", "Choose a notebook")
+  }
+
+  public static func integrationsGrokPrerequisite() -> String {
+    text("integrations.grokPrerequisite", "Enable AI tools with Read and Write access and allow at least one notebook above.")
+  }
+
+  public static func integrationsGrokRevoking() -> String {
+    text("integrations.grokRevoking", "Disconnected on this Mac. Waiting to confirm revocation with Grok.")
+  }
+
+  public static func integrationsGrokListing() -> String {
+    text("integrations.grokListing", "Add in Grok Bot")
+  }
+
+  public static func integrationsGrokBook() -> String {
+    text("integrations.grokBook", "Reading notebook")
+  }
+
+  public static func integrationsGrokConnected(book p0: String) -> String {
+    fill(text("integrations.grokConnected", "Authorized notebook: {book}"), ["book": p0])
+  }
+
+  public static func integrationsGrokFailed() -> String {
+    text("integrations.grokFailed", "Could not complete the connection. Check AI write access and try again.")
+  }
+
   public static func integrationsTitle() -> String {
     text("integrations.title", "Integrations")
   }

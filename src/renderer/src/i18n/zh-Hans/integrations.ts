@@ -1,6 +1,23 @@
 import type { messages as en } from '../en/integrations'
 
 export const messages: Record<keyof typeof en, string> = {
+  'integrations.grok': 'Grok Bot',
+  'integrations.grokOpen': '打开 Devot',
+  'integrations.grokBrowserHint':
+    '在保存笔记库的 Mac 上打开 Devot，选择一个笔记本。仅批准你刚刚在 Grok Bot 中发起的连接。',
+  'integrations.grokConsent':
+    '允许 Grok Bot 向这个笔记本添加文章。Devot 网关会将文章转发到这台 Mac，但不会存储文章。Grok 不能读取、编辑或删除已有笔记。',
+  'integrations.grokIdle':
+    '在 Grok Bot 中添加 Devot，然后在这台 Mac 上授权。接收文章时请保持 Devot 运行。',
+  'integrations.grokAllow': '允许',
+  'integrations.grokPairing': '请在浏览器中完成授权。',
+  'integrations.grokChoose': '选择一个笔记本',
+  'integrations.grokPrerequisite': '请在上方开启 AI 工具的读写权限，并允许访问至少一个笔记本。',
+  'integrations.grokRevoking': '已在此 Mac 上断开连接，正在等待服务端确认撤销授权。',
+  'integrations.grokListing': '在 Grok Bot 中添加',
+  'integrations.grokBook': '阅读笔记本',
+  'integrations.grokConnected': '已授权的笔记本：{book}',
+  'integrations.grokFailed': '无法完成连接。请检查 AI 写入权限并重试。',
   'integrations.title': '集成',
   'integrations.detail':
     'Claude Code、Codex 和 Claude Desktop 可以通过 Devot 搜索、阅读、新建和编辑笔记，无需安装其他东西。',

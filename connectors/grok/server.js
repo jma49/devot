@@ -15,6 +15,13 @@ export async function startServer({ token, capture, port }) {
     }
     next()
   })
+  mountCapture(app, () => capture)
+  const listener = app.listen(port, '127.0.0.1')
+  await once(listener, 'listening')
+  return listener
+}
+
+export function mountCapture(app, forRequest) {
   app.post('/mcp', async (req, res) => {
     const server = new McpServer({ name: 'Devot Reading Inbox', version: '1' })
     server.registerTool(
@@ -32,7 +39,7 @@ export async function startServer({ token, capture, port }) {
         },
       },
       async (article) => {
-        const result = await capture(article)
+        const result = await forRequest(req)(article)
         return { content: [{ type: 'text', text: JSON.stringify(result) }] }
       },
     )
@@ -47,7 +54,4 @@ export async function startServer({ token, capture, port }) {
     await transport.handleRequest(req, res, req.body)
   })
   app.all('/mcp', (_req, res) => res.set('Allow', 'POST').sendStatus(405))
-  const listener = app.listen(port, '127.0.0.1')
-  await once(listener, 'listening')
-  return listener
 }

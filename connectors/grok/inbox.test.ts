@@ -2,11 +2,12 @@ import assert from 'node:assert/strict'
 import { expect, test } from 'vitest'
 import { join } from 'node:path'
 import { tempDir } from '../../tests/support/temp-dirs'
-import { DatabaseSync } from 'node:sqlite'
+import DatabaseSync from 'better-sqlite3'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { startServer } from './server.js'
 import { readingInbox } from './inbox.js'
+import { toolValue } from './devot.js'
 
 const book = '019b0000-0000-7000-8000-000000000001'
 const article = {
@@ -20,8 +21,8 @@ const article = {
 
 test('remote MCP only offers capture, and retries keep one receipt and the original note', async (t) => {
   const db = new DatabaseSync(join(tempDir('devot-grok-'), 'receipts.sqlite'))
-  const notes = []
-  const call = async (name, args) => {
+  const notes: { markdown: string }[] = []
+  const call = async (name: string, args: { notebook: string; markdown: string }) => {
     if (name === 'list_notebooks') return { notebooks: [{ id: book }] }
     assert.equal(name, 'create_note')
     assert.equal(args.notebook, book)
@@ -50,32 +51,29 @@ test('remote MCP only offers capture, and retries keep one receipt and the origi
     (await client.listTools()).tools.map((tool) => tool.name),
     ['save_article'],
   )
-  const save = (args) => client.callTool({ name: 'save_article', arguments: args })
+  const save = (args: typeof article) => client.callTool({ name: 'save_article', arguments: args })
   const results = await Promise.all([
     save(article),
     save({ ...article, url: 'https://example.org/article?page=1' }),
   ])
-  assert.deepEqual(results.map((r) => JSON.parse(r.content[0].text).status).sort(), [
-    'already_collected',
-    'saved',
-  ])
+  assert.deepEqual(results.map((r) => toolValue(r).status).sort(), ['already_collected', 'saved'])
   expect(notes).toHaveLength(1)
-  assert.ok(notes[0].markdown.includes(article.postUrl))
-  assert.ok(notes[0].markdown.includes(article.relevance))
+  assert.ok(notes[0]?.markdown.includes(article.postUrl))
+  assert.ok(notes[0]?.markdown.includes(article.relevance))
   assert.equal((await save({ ...article, url: 'file:///etc/passwd' })).isError, true)
 })
 
 test('an interrupted reply reconciles the committed note without replaying the write', async (t) => {
   const db = new DatabaseSync(join(tempDir('devot-grok-'), 'receipts.sqlite'))
-  t.onTestFinished(() => db.close())
+  t.onTestFinished(() => void db.close())
   let writes = 0
-  let markdown
+  let markdown = ''
   let permitted = true
-  const call = async (name, args) => {
+  const call = async (name: string, args: { query: string; markdown: string }) => {
     if (name === 'list_notebooks') return { notebooks: permitted ? [{ id: book }] : [] }
     if (name === 'search_notes') {
       const marker = args.query.split(' ').at(-1)
-      assert.ok(markdown.includes(marker))
+      assert.ok(marker && markdown.includes(marker))
       return { results: [{ id: 'recovered' }] }
     }
     assert.equal(name, 'create_note')
@@ -93,9 +91,9 @@ test('an interrupted reply reconciles the committed note without replaying the w
 
 test('a write refused before commit can be retried when the owner enables writes', async (t) => {
   const db = new DatabaseSync(join(tempDir('devot-grok-'), 'receipts.sqlite'))
-  t.onTestFinished(() => db.close())
+  t.onTestFinished(() => void db.close())
   let writable = false
-  const save = readingInbox(db, book, async (name) => {
+  const save = readingInbox(db, book, async (name: string) => {
     if (name === 'list_notebooks') return { notebooks: [{ id: book }] }
     assert.equal(name, 'create_note')
     if (!writable) throw new Error('E_HTTP_READ_ONLY: Choose read and write.')
@@ -125,7 +123,7 @@ test('X share links match the post after a relaunch and a notebook rename', asyn
     first.close()
   }
   const reopened = new DatabaseSync(file)
-  t.onTestFinished(() => reopened.close())
+  t.onTestFinished(() => void reopened.close())
   const receipt = await readingInbox(
     reopened,
     book,

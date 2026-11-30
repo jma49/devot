@@ -331,6 +331,7 @@ export function createAiService(options: AiServiceOptions): AiService {
     const books = await allowed()
     const byId = books.get(notebook)
     if (byId) return byId
+    if (UUID_V7.test(notebook)) throw new Error('E_BOOK_NOT_FOUND')
     const named = [...books.values()].filter((b) => b.name === notebook)
     if (named.length > 1) throw new Error('E_BOOK_AMBIGUOUS')
     const [book] = named

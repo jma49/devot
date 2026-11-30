@@ -1,0 +1,159 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { format, t } from '../i18n'
+import { invoke } from '../ipc'
+import { bridgeEvent } from '../windowEvents'
+import { SettingsSection } from './controls'
+
+type Status =
+  | null
+  | { kind: 'idle'; listing: string | null }
+  | { kind: 'offer'; revision: string; books: { id: string; name: string }[] }
+  | { kind: 'bound' | 'pairing' | 'revoking'; revision: string; notebook: string }
+
+export function GrokSection() {
+  const [status, setStatus] = useState<Status>(null)
+  const [choice, setChoice] = useState<{ revision: string; id: string }>()
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const request = useRef(0)
+  const refresh = useCallback(async () => {
+    const id = ++request.current
+    try {
+      const answer = await invoke<Status>('grok_status')
+      if (request.current === id) setStatus(answer)
+    } catch {
+      if (request.current === id) setFailed(true)
+    }
+  }, [])
+  useEffect(() => {
+    const invalidate = () => {
+      request.current++
+    }
+    const events = bridgeEvent(
+      { event: 'devot://grok-changed', pageEvent: 'devot:grok-changed', here: true },
+      refresh,
+    )
+    void events.ready.then(
+      () => {
+        if (!events.stopped()) void refresh()
+      },
+      () => setFailed(true),
+    )
+    window.addEventListener('focus', refresh)
+    return () => {
+      invalidate()
+      events.stop()
+      window.removeEventListener('focus', refresh)
+    }
+  }, [refresh])
+  const act = async (cmd: string, args: Record<string, unknown>) => {
+    setBusy(true)
+    setFailed(false)
+    try {
+      await invoke(cmd, args)
+    } catch {
+      setFailed(true)
+    } finally {
+      await refresh()
+      setBusy(false)
+    }
+  }
+  if (!status && !failed) return null
+  const book =
+    status?.kind === 'offer'
+      ? choice?.revision === status.revision && status.books.some((b) => b.id === choice.id)
+        ? choice.id
+        : undefined
+      : undefined
+  return (
+    <SettingsSection title="integrations.grok">
+      <div className="setting setting-stacked">
+        {status?.kind === 'offer' ? (
+          <>
+            <p className="setting-description">{t('integrations.grokConsent')}</p>
+            {status.books.length ? (
+              <label>
+                {t('integrations.grokBook')}{' '}
+                <select
+                  value={book ?? ''}
+                  disabled={busy}
+                  onChange={(e) => setChoice({ revision: status.revision, id: e.target.value })}
+                >
+                  <option value="" disabled>
+                    {t('integrations.grokChoose')}
+                  </option>
+                  {status.books.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <p>{t('integrations.grokPrerequisite')}</p>
+            )}
+            <div className="settings-buttons">
+              <button
+                type="button"
+                className="button"
+                disabled={busy || !book}
+                onClick={() =>
+                  void act('grok_consent', { revision: status.revision, notebook: book })
+                }
+              >
+                {t('integrations.grokAllow')}
+              </button>
+              <button
+                type="button"
+                className="button"
+                disabled={busy}
+                onClick={() =>
+                  void act('grok_consent', { revision: status.revision, notebook: null })
+                }
+              >
+                {t('integrations.cancel')}
+              </button>
+            </div>
+          </>
+        ) : status?.kind === 'bound' || status?.kind === 'pairing' ? (
+          <>
+            <span className="setting-description">
+              {status.kind === 'pairing'
+                ? t('integrations.grokPairing')
+                : format(t('integrations.grokConnected'), { book: status.notebook })}
+            </span>
+            <button
+              type="button"
+              className="button"
+              disabled={busy}
+              onClick={() => void act('grok_disconnect', { revision: status.revision })}
+            >
+              {t('integrations.disconnect')}
+            </button>
+          </>
+        ) : status?.kind === 'revoking' ? (
+          <span role="status">{t('integrations.grokRevoking')}</span>
+        ) : status?.kind === 'idle' ? (
+          <>
+            <span className="setting-description">{t('integrations.grokIdle')}</span>
+            {status.listing ? (
+              <button
+                type="button"
+                className="button"
+                disabled={busy}
+                onClick={() => void act('open_external', { url: status.listing })}
+              >
+                {t('integrations.grokListing')}
+              </button>
+            ) : null}
+          </>
+        ) : null}
+        {failed ? (
+          <p role="alert" className="settings-error">
+            {t('integrations.grokFailed')}
+          </p>
+        ) : null}
+      </div>
+    </SettingsSection>
+  )
+}

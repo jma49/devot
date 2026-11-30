@@ -21,8 +21,8 @@ See [Grok Bot apps and X access](https://docs.x.ai/grok-bot/computer-and-apps) a
 
 ## Reader workflow
 
-1. In Devot, the owner selects an existing AI-enabled notebook, for example “X Reading”, and authorizes this connector to add articles there.
-2. In Grok Bot, the owner connects the HTTPS endpoint and configures sources, interests, schedule, time zone and an optional maximum number of articles per run.
+1. In Grok Bot, the owner adds Devot and follows Authorize to the Mac; in Devot the owner selects an existing AI-enabled notebook, for example “X Reading”, and allows the connector to add articles there.
+2. Back in Grok Bot, the owner configures sources, interests, schedule, time zone and an optional maximum number of articles per run.
 3. Grok tests the selection once before scheduling it.
    An example instruction is “Every weekday at 08:00 Pacific, review the public posts from these communities and accounts since the last successful run and save up to three articles about local-first software; include why each is worth reading.”
    A run with no relevant articles creates zero notes.
@@ -82,10 +82,29 @@ The pilot can demonstrate this path with read access and external edit read-back
 | Shared recall        | Start a fresh Claude conversation without the original chat or link. Ask by topic. Claude finds the note and cites the original URL. Repeat with Antigravity and record which access method worked.                                                                   |
 | File access          | Enable the mirror in a test library. An agent granted the reading subfolder can find the same title and source URL in its Markdown file.                                                                                                                              |
 
+## Accountless Marketplace connection
+
+The Marketplace build uses a fixed Devot-operated HTTPS origin and a pre-registered Grok OAuth client, not the pilot tunnel or a user-managed bearer token.
+The origin is pinned at build time and the macOS Settings entry stays hidden in builds without it.
+The gateway handles the MCP SDK's authorization-code flow with S256 PKCE, one registered HTTPS callback, the `article:save` scope and the `/mcp` resource.
+The authorization page opens an opaque single-use request in Devot on the same Mac.
+Opening the link does not grant anything: the reader chooses an AI-enabled notebook and presses Allow in Settings.
+Devot returns the approval to the original browser, which must still hold the secure, HTTP-only request cookie before the gateway will redirect to Grok.
+Requests expire after five minutes, codes are single-use, access tokens last fifteen minutes and rotating refresh tokens expire after thirty days without renewal.
+The Mac keeps a separate device credential in its Keychain and never receives the OAuth tokens.
+The gateway persists only credential digests and expiry times, not article text, notebook names or a copy of the note library.
+It sees the incoming article in plaintext while forwarding it over TLS; this is not end-to-end encrypted sync.
+The Mac long-polls outbound, binds the destination locally and uses the licensed, notebook-scoped write path.
+With no waiting device, a busy device or a lost acknowledgement, the gateway does not claim the article was saved.
+The Mac keeps receipts across restarts to reconcile ambiguous writes without repeating them.
+Disconnecting in Devot stops local acceptance before contacting the gateway and persists a pending revocation for retry if offline.
+The first hosted version supports one grant per Mac and one gateway process; it neither queues articles for sleeping Macs nor transfers grants between devices.
+Mac and hosted setup details are in the [connector runbook](../../connectors/grok/README.md).
+
 ## Distribution after the pilot
 
 The first release decision follows a successful scheduled capture and independent retrieval from a fresh agent session.
-For broader distribution, design guided pairing and revocation so each reader can connect their own library without operating a tunnel.
+Before submission, verify the hosted authorization callback, background delivery, refresh and revocation in Grok Bot with a release-candidate build and a clean library.
 Submit the tested connector to the Grok Bot Marketplace with its endpoint or public repository, publisher information, logo, description and reproducible review instructions.
 Marketplace approval is a separate distribution milestone.
 See the [official submission form](https://x.ai/bot/marketplace/submit-a-plugin).
