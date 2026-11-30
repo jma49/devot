@@ -42479,7 +42479,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共 {days} 天"
+            "value" : "/ {days} 天"
           }
         }
       }

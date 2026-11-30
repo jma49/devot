@@ -15,7 +15,7 @@ export const messages: Record<keyof typeof en, string> = {
   'usage.total': '事件',
   'usage.active': '活跃天数',
   'usage.notes': '新建的笔记',
-  'usage.ofDays': '共 {days} 天',
+  'usage.ofDays': '/ {days} 天',
   'usage.periodDetail': '所选时间段内',
   'usage.dayShare': '占天数的 {percent}',
   'usage.activity': '活动',
