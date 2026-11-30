@@ -16,13 +16,14 @@ async function fakeRust(
     holdFirstSet?: boolean
     rejectOrigins?: boolean
     extensionOrigins?: string[]
+    enabled?: boolean
   } = {},
 ) {
   await page.addInitScript(
-    ([first, second, problem, initialToken, holdFirstSet, rejectOrigins, initialOrigins]) => {
+    ([first, second, problem, initialToken, holdFirstSet, rejectOrigins, initialOrigins, on]) => {
       const w = window
       const state: Record<string, any> = {
-        enabled: false,
+        enabled: on,
         port: 27484,
         scope: 'read',
         extensionOrigins: initialOrigins,
@@ -81,6 +82,7 @@ async function fakeRust(
       options.holdFirstSet ?? false,
       options.rejectOrigins ?? false,
       options.extensionOrigins ?? [],
+      options.enabled ?? false,
     ] as const,
   )
 }
@@ -99,12 +101,15 @@ test('is off by default and turns on at the port shown, making a token', async (
   const api = section(page)
   const toggle = api.getByRole('switch', { name: 'Allow Local HTTP API' })
   await expect(toggle).not.toBeChecked()
-  await expect(api.getByRole('button', { name: 'Show' })).toBeDisabled()
+  // Off, the section is its switch alone: no port, token or command to read past.
+  await expect(api.getByRole('spinbutton')).toHaveCount(0)
+  await expect(api.getByRole('button')).toHaveCount(0)
+  await expect(api.locator('code')).toHaveCount(0)
+  await toggle.check()
   await expect(api.getByRole('spinbutton', { name: 'Port' })).toHaveValue('27484')
   await expect(api.locator('code').last()).toHaveText(
     'curl -H "Authorization: Bearer $DEVOT_TOKEN" http://127.0.0.1:27484/v1/notebooks',
   )
-  await toggle.check()
   await expect(api).toContainText('Listening on 127.0.0.1:27484.')
   expect(await calls(page, 'http_api_set')).toEqual([
     { enabled: true, port: 27484, extensionOrigins: [] },
@@ -136,7 +141,7 @@ test('changes the port once typing pauses', async ({ page }) => {
 })
 
 test('the port field is wide enough for five digits', async ({ page }) => {
-  await fakeRust(page)
+  await fakeRust(page, { enabled: true })
   await openSettings(page, 'Integrations')
   const port = section(page).getByRole('spinbutton', { name: 'Port' })
   await expect(port).toHaveValue('27484')
@@ -198,7 +203,7 @@ test('a new token or another access replaces the token', async ({ page }) => {
 })
 
 test('says a failure without its code', async ({ page }) => {
-  await fakeRust(page, { token: 'unknown' })
+  await fakeRust(page, { token: 'unknown', enabled: true })
   await openSettings(page, 'Integrations')
   const api = section(page)
   await api.getByRole('button', { name: 'Show' }).click()
@@ -210,7 +215,7 @@ const ORIGIN = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop'
 test('adds and removes browser extension origins, with no registration by default', async ({
   page,
 }) => {
-  await fakeRust(page)
+  await fakeRust(page, { enabled: true })
   await openSettings(page, 'Integrations')
   const api = section(page)
   await expect(api).toContainText('No browser extensions registered.')
@@ -221,7 +226,7 @@ test('adds and removes browser extension origins, with no registration by defaul
   const remove = api.getByRole('button', { name: `Remove ${ORIGIN}`, exact: true })
   await expect(remove).toBeEnabled()
   expect(await calls(page, 'http_api_set')).toEqual([
-    { enabled: false, port: 27484, extensionOrigins: [ORIGIN] },
+    { enabled: true, port: 27484, extensionOrigins: [ORIGIN] },
   ])
   await api.getByRole('textbox', { name: 'Extension origin' }).fill(ORIGIN)
   await expect(add).toBeDisabled()
@@ -229,13 +234,13 @@ test('adds and removes browser extension origins, with no registration by defaul
   await expect(remove).toHaveCount(0)
   await expect(add).toBeEnabled()
   expect(await calls(page, 'http_api_set')).toEqual([
-    { enabled: false, port: 27484, extensionOrigins: [ORIGIN] },
-    { enabled: false, port: 27484, extensionOrigins: [] },
+    { enabled: true, port: 27484, extensionOrigins: [ORIGIN] },
+    { enabled: true, port: 27484, extensionOrigins: [] },
   ])
 })
 
 test('shows origin validation failures and restores the registered list', async ({ page }) => {
-  await fakeRust(page, { rejectOrigins: true })
+  await fakeRust(page, { rejectOrigins: true, enabled: true })
   await openSettings(page, 'Integrations')
   const api = section(page)
   await api.getByRole('textbox', { name: 'Extension origin' }).fill('https://example.com')
@@ -252,7 +257,7 @@ test('caps the registered list at eight entries', async ({ page }) => {
     { length: 8 },
     (_, i) => `chrome-extension://${String.fromCharCode(97 + i).repeat(32)}`,
   )
-  await fakeRust(page, { extensionOrigins: origins })
+  await fakeRust(page, { extensionOrigins: origins, enabled: true })
   await openSettings(page, 'Integrations')
   const api = section(page)
   await api.getByRole('textbox', { name: 'Extension origin' }).fill(ORIGIN)

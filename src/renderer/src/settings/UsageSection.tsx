@@ -98,16 +98,13 @@ function GlassUsageSection() {
     () => ({
       time: new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'medium' }),
       number: new Intl.NumberFormat(locale),
-      list: new Intl.ListFormat(locale, { style: 'short', type: 'unit' }),
     }),
     [locale],
   )
   const properties = (event: StoredUsageEvent) =>
-    formats.list.format(
-      Object.entries(event.properties).map(([key, value]) =>
-        format(t('usage.property'), { key, value: String(value) }),
-      ),
-    )
+    Object.entries(event.properties)
+      .map(([key, value]) => format(t('usage.property'), { key, value: String(value) }))
+      .join(t('usage.propertySeparator'))
   const errors = [
     readError && failureText('usage.failed', readError),
     clearError && failureText('usage.clearFailed', clearError),

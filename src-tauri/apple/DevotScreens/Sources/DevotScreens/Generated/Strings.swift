@@ -4050,6 +4050,10 @@ public enum L10n {
     fill(text("usage.property", "{key}: {value}"), ["key": p0, "value": p1])
   }
 
+  public static func usagePropertySeparator() -> String {
+    text("usage.propertySeparator", ", ")
+  }
+
   public static func usageFailed() -> String {
     text("usage.failed", "The usage data could not be read.")
   }
@@ -4931,7 +4935,7 @@ public enum L10n {
   }
 
   public static func httpApiEnabledHint() -> String {
-    text("httpApi.enabledHint", "Listens on 127.0.0.1 only. Off by default.")
+    text("httpApi.enabledHint", "Only apps on this Mac can reach it. Off by default.")
   }
 
   public static func httpApiNoKeychain() -> String {
@@ -5200,6 +5204,10 @@ public enum L10n {
 
   public static func pluginsCatalogUpdateLabel(name p0: String, version p1: String) -> String {
     fill(text("plugins.catalogUpdateLabel", "Update {name} to version {version}"), ["name": p0, "version": p1])
+  }
+
+  public static func pluginsCatalogFetching() -> String {
+    text("plugins.catalogFetching", "Downloading…")
   }
 
   public static func pluginsCatalogInstalled() -> String {

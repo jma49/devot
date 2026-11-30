@@ -9252,21 +9252,13 @@ button.popup:focus-visible {
 }
 
 .plugin-row {
-  align-items: flex-start;
   padding: var(--space-6) 0;
-}
-
-/* A plugin's name sets one line box, and its controls sit on one row centred on that line, whichever control a row has. */
-.plugin-row .setting-label {
-  line-height: var(--space-8);
 }
 
 .plugin-row .setting-control {
   flex-direction: row;
   align-items: center;
   gap: var(--space-4);
-  height: var(--size-settings-control);
-  margin-top: calc((var(--space-8) - var(--size-settings-control)) / 2);
 }
 
 /* Remove… is secondary to the switch beside it: a borderless label until the pointer is on it. */

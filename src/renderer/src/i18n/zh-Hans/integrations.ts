@@ -124,7 +124,7 @@ export const messages: Record<keyof typeof en, string> = {
   'httpApi.detail':
     'Devot 运行时，这台 Mac 上的脚本和其他应用可以通过本地 HTTP API 读写笔记。它们只能看到开启了“允许 AI 访问”的笔记本，每个请求都需要令牌。',
   'httpApi.enabled': '允许本地 HTTP API',
-  'httpApi.enabledHint': '只监听 127.0.0.1。默认关闭。',
+  'httpApi.enabledHint': '只有这台 Mac 上的应用能连接。默认关闭。',
   'httpApi.noKeychain': '需要钥匙串，而这个版本的 Devot 无法使用钥匙串。',
   'httpApi.port': '端口',
   'httpApi.portHint': 'API 打开时，Devot 会监听这个端口。',
@@ -195,6 +195,7 @@ export const messages: Record<keyof typeof en, string> = {
   'plugins.catalogInstallLabel': '安装 {name}',
   'plugins.catalogUpdate': '更新…',
   'plugins.catalogUpdateLabel': '将 {name} 更新到版本 {version}',
+  'plugins.catalogFetching': '正在下载…',
   'plugins.catalogInstalled': '已安装',
   'plugins.catalogNeedsApp': '需要更新 Devot',
   'plugins.catalogNotListed': '这个链接指向的不是官方插件。',

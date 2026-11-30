@@ -152,6 +152,13 @@ describe('slashItems', () => {
     expect(items.find((i) => i.id === 'alert-tip')?.tone).toBe('tip')
   })
 
+  it('keeps Devot’s own addresses out of the hints', () => {
+    const s = state('/^')
+    const hints = slashItems(s, slashTrigger(s)!).map((i) => i.hint)
+    expect(hints.filter((hint) => hint.includes('devot://'))).toEqual([])
+    expect(hints).toContain('![alt](…)')
+  })
+
   it('writes the configured bullet in the list hints', () => {
     const s = state('/list^')
     const items = slashItems(s, slashTrigger(s)!)

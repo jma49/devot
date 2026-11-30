@@ -15256,13 +15256,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Listens on 127.0.0.1 only. Off by default."
+            "value" : "Only apps on this Mac can reach it. Off by default."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "只监听 127.0.0.1。默认关闭。"
+            "value" : "只有这台 Mac 上的应用能连接。默认关闭。"
           }
         }
       }
@@ -29581,6 +29581,23 @@
         }
       }
     },
+    "plugins.catalogFetching" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloading…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在下载…"
+          }
+        }
+      }
+    },
     "plugins.catalogInstall" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -43075,6 +43092,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{key}：{value}"
+          }
+        }
+      }
+    },
+    "usage.propertySeparator" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ", "
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "，"
           }
         }
       }

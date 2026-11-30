@@ -131,7 +131,7 @@ it('a refused Local HTTP API save is not sent again when the port changes', asyn
   const extensionOrigins = [`chrome-extension://${'a'.repeat(32)}`]
   const rust = fakeRust(
     {
-      enabled: false,
+      enabled: true,
       port: 8080,
       scope: 'read',
       extensionOrigins,
@@ -145,7 +145,7 @@ it('a refused Local HTTP API save is not sent again when the port changes', asyn
   await act(async () => root.render(<HttpApiSection />))
   await flip(switches()[0]!)
   await rust.answer('E_SETTINGS_WRITE')
-  expect(switches()[0]!.checked).toBe(false)
+  expect(switches()[0]!.checked).toBe(true)
 
   const port = host.querySelector<HTMLInputElement>('input[type="number"]')!
   act(() => {
@@ -156,8 +156,32 @@ it('a refused Local HTTP API save is not sent again when the port changes', asyn
   act(() => port.blur())
   await rust.answer()
   expect(rust.sent).toEqual([
-    { enabled: true, port: 8080, extensionOrigins },
-    { enabled: false, port: 9090, extensionOrigins },
+    { enabled: false, port: 8080, extensionOrigins },
+    { enabled: true, port: 9090, extensionOrigins },
   ])
+  expect(switches()[0]!.checked).toBe(true)
+})
+
+it('the Local HTTP API details open with the switch, and close again when its save is refused', async () => {
+  const rust = fakeRust(
+    {
+      enabled: false,
+      port: 8080,
+      scope: 'read',
+      extensionOrigins: [],
+      listening: null,
+      problem: null,
+      token: 'unset',
+    },
+    'http_api_set',
+    'http_api_get',
+  )
+  await act(async () => root.render(<HttpApiSection />))
+  const port = () => host.querySelector('input[type="number"]')
+  expect(port()).toBeNull()
+  await flip(switches()[0]!)
+  expect(port()).not.toBeNull()
+  await rust.answer('E_SETTINGS_WRITE')
   expect(switches()[0]!.checked).toBe(false)
+  expect(port()).toBeNull()
 })

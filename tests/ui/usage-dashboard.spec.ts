@@ -62,6 +62,19 @@ test('filters real activity by local day and event type, including unknown types
   ).toBe(true)
 })
 
+test('a stored event lists its properties apart, in Chinese too', async ({ page }) => {
+  await page.getByRole('button', { name: 'Show Events', exact: true }).click()
+  const search = page.locator('.usage-events li').nth(1).locator('.usage-properties')
+  await expect(search).toHaveText('scope: all, clauses: 1, results: 0')
+  await page.addInitScript(() => {
+    ;(window as { devotLanguage?: string }).devotLanguage = 'zh-Hans'
+  })
+  await page.reload()
+  await page.getByRole('tab').nth(10).click()
+  await page.locator('.usage-storage button').first().click()
+  await expect(search).toHaveText('scope\uff1aall\uff0cclauses\uff1a1\uff0cresults\uff1a0')
+})
+
 test('clearing removes the chart data and list and keeps the empty dashboard usable', async ({
   page,
 }) => {
