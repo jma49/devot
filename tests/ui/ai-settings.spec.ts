@@ -116,7 +116,7 @@ test('one Model pop-up picks a provider’s model, and its reasoning starts at t
   await fakeRust(page)
   await openSettings(page, 'AI')
   const panel = page.getByRole('tabpanel')
-  await expect(panel).toContainText('only when you start an AI action')
+  await expect(panel).toContainText('use only notebooks you allow; they do not connect other apps')
   await expect
     .poll(() => calls(page, 'ai_models'))
     .toEqual([{ providers: ['claudeCli', 'codexCli'], refresh: false }])
