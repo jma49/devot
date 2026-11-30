@@ -26,6 +26,8 @@ const STALE: &str = "E_GROK_STALE";
 const IDLE: Duration = Duration::from_secs(1);
 const RETRY_FIRST: Duration = Duration::from_secs(5);
 const RETRY_MAX: Duration = Duration::from_secs(15 * 60);
+// A pending revocation keeps a credential valid at the gateway, so it is retried sooner.
+const REVOKE_RETRY_MAX: Duration = Duration::from_secs(60);
 
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 enum Phase {
@@ -256,22 +258,35 @@ impl Inbox {
             return Ok(());
         }
         let job = field(&data, "job")?;
+        if !self.holds(&grant.device, true) {
+            return Ok(());
+        }
         let mut result = match self.capture(&grant, &data) {
             Ok(value) => value,
             Err(code) => {
                 json!({"error": if crate::logs::is_error_code(&code) {code.as_str()} else {"E_CAPTURE_UNCONFIRMED"}})
             }
         };
-        if !lock(&self.current)
-            .as_ref()
-            .is_some_and(|g| g.device == grant.device && g.phase == Phase::Active)
-        {
+        // A disconnect during the write still reports what was written, while the credential lasts.
+        if !self.holds(&grant.device, false) {
             return Ok(());
         }
         result["job"] = json!(job);
         result["device"] = json!(grant.device);
         post("/device/receipt", result)?;
         Ok(())
+    }
+
+    fn holds(&self, device: &str, active: bool) -> bool {
+        lock(&self.current)
+            .as_ref()
+            .is_some_and(|g| g.device == device && (!active || g.phase == Phase::Active))
+    }
+
+    fn revoking(&self) -> bool {
+        lock(&self.current)
+            .as_ref()
+            .is_some_and(|g| g.phase == Phase::Revoking)
     }
 
     fn capture(&self, grant: &Grant, data: &Value) -> Result<Value, String> {
@@ -486,13 +501,12 @@ pub(crate) fn install(app: &tauri::App, dir: &Path) {
                     failures = 0;
                 } else {
                     failures += 1;
-                    rest(
-                        &inbox.wake,
-                        &inbox.current,
-                        &inbox.changes,
-                        backoff(failures),
-                        seen,
-                    );
+                    let delay = if inbox.revoking() {
+                        backoff(failures).min(REVOKE_RETRY_MAX)
+                    } else {
+                        backoff(failures)
+                    };
+                    rest(&inbox.wake, &inbox.current, &inbox.changes, delay, seen);
                 }
             }
         });
