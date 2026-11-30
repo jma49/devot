@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
@@ -22,6 +23,11 @@ const ORIGIN: Option<&str> = match option_env!("DEVOT_GROK_ORIGIN") {
 const EVENT: &str = "devot://grok-changed";
 const STORE: &str = "E_GROK_STORE";
 const STALE: &str = "E_GROK_STALE";
+const IDLE: Duration = Duration::from_secs(1);
+const RETRY_FIRST: Duration = Duration::from_secs(5);
+const RETRY_MAX: Duration = Duration::from_secs(15 * 60);
+// A pending revocation keeps a credential valid at the gateway, so it is retried sooner.
+const REVOKE_RETRY_MAX: Duration = Duration::from_secs(60);
 
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 enum Phase {
@@ -46,6 +52,7 @@ pub(crate) struct Inbox {
     current: Mutex<Option<Grant>>,
     loaded: Mutex<bool>,
     wake: Condvar,
+    changes: AtomicU64,
 }
 
 impl Inbox {
@@ -59,6 +66,7 @@ impl Inbox {
     }
 
     fn changed(&self) {
+        self.changes.fetch_add(1, Ordering::SeqCst);
         self.wake.notify_all();
         let _ = self.app.emit_to(crate::settings::LABEL, EVENT, ());
     }
@@ -243,25 +251,42 @@ impl Inbox {
             self.changed();
             return Ok(());
         }
+        drop(current);
         if data.get("job").is_none() {
-            drop(current);
-            if status == 202 {
-                std::thread::sleep(Duration::from_secs(1));
-            }
+            // The gateway may answer at once with nothing to do; never ask again without a pause.
+            std::thread::sleep(IDLE);
             return Ok(());
         }
         let job = field(&data, "job")?;
+        if !self.holds(&grant.device, true) {
+            return Ok(());
+        }
         let mut result = match self.capture(&grant, &data) {
             Ok(value) => value,
             Err(code) => {
                 json!({"error": if crate::logs::is_error_code(&code) {code.as_str()} else {"E_CAPTURE_UNCONFIRMED"}})
             }
         };
-        drop(current);
+        // A disconnect during the write still reports what was written, while the credential lasts.
+        if !self.holds(&grant.device, false) {
+            return Ok(());
+        }
         result["job"] = json!(job);
         result["device"] = json!(grant.device);
         post("/device/receipt", result)?;
         Ok(())
+    }
+
+    fn holds(&self, device: &str, active: bool) -> bool {
+        lock(&self.current)
+            .as_ref()
+            .is_some_and(|g| g.device == device && (!active || g.phase == Phase::Active))
+    }
+
+    fn revoking(&self) -> bool {
+        lock(&self.current)
+            .as_ref()
+            .is_some_and(|g| g.phase == Phase::Revoking)
     }
 
     fn capture(&self, grant: &Grant, data: &Value) -> Result<Value, String> {
@@ -440,6 +465,22 @@ fn post(path: &str, body: Value) -> Result<(u16, Value), String> {
     ))
 }
 
+/// 5 s after one failure, doubling to at most 15 minutes, so an outage or a revoked origin
+/// does not keep the Mac's network busy.
+fn backoff(failures: u32) -> Duration {
+    RETRY_FIRST
+        .saturating_mul(1 << failures.saturating_sub(1).min(16))
+        .min(RETRY_MAX)
+}
+
+/// Waits out a retry delay, ending it early once a consent or disconnect changes the grant.
+/// `changed` counts under the grant lock, so a change between the failure and the wait is not lost.
+fn rest<T>(wake: &Condvar, guarded: &Mutex<T>, changes: &AtomicU64, delay: Duration, seen: u64) {
+    let _ = wake.wait_timeout_while(lock(guarded), delay, |_| {
+        changes.load(Ordering::SeqCst) == seen
+    });
+}
+
 pub(crate) fn install(app: &tauri::App, dir: &Path) {
     let inbox = Arc::new(Inbox {
         app: app.handle().clone(),
@@ -448,13 +489,24 @@ pub(crate) fn install(app: &tauri::App, dir: &Path) {
         current: Mutex::default(),
         loaded: Mutex::default(),
         wake: Condvar::new(),
+        changes: AtomicU64::new(0),
     });
     app.manage(inbox.clone());
     if ORIGIN.is_some() {
         std::thread::spawn(move || {
+            let mut failures = 0;
             loop {
-                if inbox.poll().is_err() {
-                    std::thread::sleep(Duration::from_secs(5));
+                let seen = inbox.changes.load(Ordering::SeqCst);
+                if inbox.poll().is_ok() {
+                    failures = 0;
+                } else {
+                    failures += 1;
+                    let delay = if inbox.revoking() {
+                        backoff(failures).min(REVOKE_RETRY_MAX)
+                    } else {
+                        backoff(failures)
+                    };
+                    rest(&inbox.wake, &inbox.current, &inbox.changes, delay, seen);
                 }
             }
         });
@@ -491,6 +543,37 @@ pub async fn grok_disconnect(inbox: State<'_, Arc<Inbox>>, revision: String) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn failures_back_off_to_a_cap() {
+        assert_eq!(backoff(1), Duration::from_secs(5));
+        assert_eq!(backoff(2), Duration::from_secs(10));
+        assert_eq!(backoff(5), Duration::from_secs(80));
+        assert_eq!(backoff(9), RETRY_MAX);
+        assert_eq!(backoff(u32::MAX), RETRY_MAX);
+    }
+
+    #[test]
+    fn a_grant_change_ends_the_retry_delay() {
+        let shared = Arc::new((Condvar::new(), Mutex::new(()), AtomicU64::new(0)));
+        let other = shared.clone();
+        let started = Instant::now();
+        let changer = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(50));
+            let _guard = lock(&other.1);
+            other.2.fetch_add(1, Ordering::SeqCst);
+            other.0.notify_all();
+        });
+        rest(&shared.0, &shared.1, &shared.2, Duration::from_secs(60), 0);
+        changer.join().unwrap();
+        assert!(started.elapsed() < Duration::from_secs(30));
+        let started = Instant::now();
+        rest(&shared.0, &shared.1, &shared.2, Duration::from_secs(60), 0);
+        assert!(
+            started.elapsed() < Duration::from_secs(30),
+            "a change before the wait is not lost"
+        );
+    }
+
     #[test]
     fn failed_approval_preserves_offer_and_completion_does_not_clear_a_newer_offer() {
         let pending = Mutex::new(Some(("first".to_owned(), Instant::now())));

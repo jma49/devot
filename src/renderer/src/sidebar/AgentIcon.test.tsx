@@ -15,9 +15,8 @@ it.each([
   const html = renderToStaticMarkup(<AgentIcon writer={{ kind: 'mcp', name }} />)
   expect(html).toContain(`data-agent-mark="${mark}"`)
   expect(html).toContain('aria-hidden="true"')
-  expect(html.includes('<img')).toBe(
-    ['claude', 'claudeCode', 'codex', 'antigravity'].includes(mark),
-  )
+  expect(html).toContain('fill="currentColor"')
+  expect(html).not.toContain('<img')
 })
 
 it('keeps the generic icon for other writers and lookalike names', () => {
