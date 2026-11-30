@@ -4550,6 +4550,10 @@ public enum L10n {
     text("integrations.grokPageTitle", "Connect Grok Bot")
   }
 
+  public static func integrationsGrokPageTitleAccent() -> String {
+    text("integrations.grokPageTitleAccent", "to your Mac.")
+  }
+
   public static func integrationsGrokPageScope() -> String {
     text("integrations.grokPageScope", "Grok Bot can only add articles to the notebook you choose. It cannot read, edit or delete your notes.")
   }

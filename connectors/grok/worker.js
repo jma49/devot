@@ -306,7 +306,7 @@ async function authorize(request, url, settings, store, env) {
     {
       headers: {
         ...securityHeaders,
-        'Content-Security-Policy': `default-src 'none'; style-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
+        'Content-Security-Policy': `default-src 'none'; style-src 'nonce-${nonce}'; font-src data:; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
         'Content-Type': 'text/html; charset=utf-8',
         'Set-Cookie': `${cookie}=${browser}; Max-Age=300; Path=/; Secure; HttpOnly; SameSite=Lax`,
       },

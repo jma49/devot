@@ -18497,6 +18497,23 @@
         }
       }
     },
+    "integrations.grokPageTitleAccent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "to your Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到你的 Mac。"
+          }
+        }
+      }
+    },
     "integrations.grokPairing" : {
       "extractionState" : "manual",
       "localizations" : {

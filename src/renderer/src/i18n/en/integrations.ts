@@ -6,6 +6,7 @@ export const messages = {
   'integrations.grokBrowserHint':
     'On the Mac with your library, open Devot to choose a notebook. Only approve a connection you just started in Grok Bot.',
   'integrations.grokPageTitle': 'Connect Grok Bot',
+  'integrations.grokPageTitleAccent': 'to your Mac.',
   'integrations.grokPageScope':
     'Grok Bot can only add articles to the notebook you choose. It cannot read, edit or delete your notes.',
   'integrations.grokPageExpires':

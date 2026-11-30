@@ -6,6 +6,7 @@ export const messages: Record<keyof typeof en, string> = {
   'integrations.grokBrowserHint':
     '在保存笔记库的 Mac 上打开 Devot，选择一个笔记本。仅批准你刚刚在 Grok Bot 中发起的连接。',
   'integrations.grokPageTitle': '连接 Grok Bot',
+  'integrations.grokPageTitleAccent': '到你的 Mac。',
   'integrations.grokPageScope':
     'Grok Bot 只能向你选择的笔记本添加文章，不能读取、编辑或删除你的笔记。',
   'integrations.grokPageExpires':
