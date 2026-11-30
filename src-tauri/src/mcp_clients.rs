@@ -623,8 +623,12 @@ fn status(client: Client, path: &Path, launch: Option<&Launch>) -> ClientStatus 
                 found.missing = true;
                 Ok(None)
             }
-            Some(text) => {
-                if client == Client::Antigravity && !text.trim().is_empty() {
+            Some(mut text) => {
+                if client == Client::Antigravity {
+                    json_strip_comments::strip(&mut text).map_err(|_| UNPARSABLE)?;
+                    if text.trim().is_empty() {
+                        return Ok(None);
+                    }
                     let config: serde_json::Value =
                         serde_json::from_str(&text).map_err(|_| UNPARSABLE)?;
                     disabled = config
@@ -1519,6 +1523,21 @@ mod tests {
             disconnect(Client::Codex, &path, Some(&launch()), &shown(&path)),
             Err(NOT_CONNECTED),
         );
+    }
+
+    #[test]
+    fn agy_reads_jsonc_without_changing_its_revision() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("mcp_config.json");
+        let text = format!(
+            r#"{{// settings
+          "other":"https://example.org/", "mcpServers":{{"devot":{{"command":{},"args":["--cli","mcp",],/* local */"disabled":true,}},}},}}"#,
+            serde_json::to_string(BRIDGE).unwrap()
+        );
+        std::fs::write(&path, &text).unwrap();
+        let found = status(Client::Antigravity, &path, Some(&launch()));
+        assert_eq!(found.state, ConnectionState::Disabled);
+        assert_eq!(found.revision, revision_of(Some(&text)));
     }
 
     #[test]

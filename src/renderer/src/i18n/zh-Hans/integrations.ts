@@ -38,7 +38,7 @@ export const messages: Record<keyof typeof en, string> = {
     'Devot 还没有笔记本，所以 AI 工具看不到任何笔记。在边栏中新建一个，然后打开“允许 AI 访问”；AI 工具也可以用 create_notebook 新建一个。',
   'integrations.claudeCode': 'Claude Code',
   'integrations.antigravity': 'Antigravity CLI (agy)',
-  'integrations.agyMissing': '请先安装 Antigravity CLI，然后回到这里连接。',
+  'integrations.agyMissing': '安装 Antigravity CLI 后，即可连接或移除已有连接。',
   'integrations.agyDisabled': '已在 Antigravity 中停用',
   'integrations.agyHint': '也可以在终端中通过 Antigravity CLI 注册 Devot。',
   'integrations.agyConfirm':

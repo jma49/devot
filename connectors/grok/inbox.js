@@ -44,6 +44,23 @@ export function articleBody(article, source, key) {
   ].join('\n\n')
 }
 
+function captureKey(notebook, source) {
+  return createHash('sha256')
+    .update(JSON.stringify([notebook, source]))
+    .digest('hex')
+}
+
+export async function recoverMissing(db, notebook, url, call, confirm) {
+  const key = captureKey(notebook, canonicalSource(url))
+  if (!db.prepare('SELECT 1 FROM receipts WHERE key=? AND note IS NULL').get(key))
+    throw new Error('No unconfirmed delivery for this URL and notebook.')
+  const { notebooks } = await call('list_notebooks', {})
+  if (!notebooks.some((book) => book.id === notebook)) throw new Error('E_BOOK_NOT_FOUND')
+  const { results } = await call('search_notes', { query: 'bookId:' + notebook + ' ' + key })
+  if (results.length !== 0 || !(await confirm())) return false
+  return db.prepare('DELETE FROM receipts WHERE key=? AND note IS NULL').run(key).changes === 1
+}
+
 export function readingInbox(db, notebook, call) {
   db.exec('CREATE TABLE IF NOT EXISTS receipts (key TEXT PRIMARY KEY, note TEXT) STRICT')
   const pending = new Map()
@@ -59,7 +76,7 @@ export function readingInbox(db, notebook, call) {
       const { results } = await call('search_notes', { query: 'bookId:' + notebook + ' ' + key })
       if (results.length !== 1)
         throw new Error(
-          'E_CAPTURE_UNCONFIRMED: Check the earlier delivery in Devot before submitting again.',
+          'E_CAPTURE_UNCONFIRMED: No unique receipt. Ask the local owner to check Devot; if the note is absent, use the pilot recovery procedure.',
         )
       record(results[0].id)
       return { status: 'already_collected', id: results[0].id }
@@ -76,7 +93,7 @@ export function readingInbox(db, notebook, call) {
     } catch (error) {
       // These refusals precede any write. An ambiguous transport failure keeps the reservation.
       if (
-        /^E_(HTTP_READ_ONLY|LICENCE_REQUIRED|BOOK_NOT_FOUND|MCP_ACCESS_OFF|HTTP_RATE_LIMITED|MCP_BACKGROUND_START_OFF|APP_QUITTING)\b/.test(
+        /^E_(HTTP_READ_ONLY|LICENCE_REQUIRED|BOOK_NOT_FOUND|MCP_ACCESS_OFF|HTTP_RATE_LIMITED|MCP_BACKGROUND_START_OFF|MCP_NOT_READY|MCP_START_TIMEOUT|APP_QUITTING)\b/.test(
           error.message,
         )
       ) {
@@ -89,9 +106,7 @@ export function readingInbox(db, notebook, call) {
   }
   return async (article) => {
     const source = canonicalSource(article.url)
-    const key = createHash('sha256')
-      .update(JSON.stringify([notebook, source]))
-      .digest('hex')
+    const key = captureKey(notebook, source)
     const previous = pending.get(key)
     if (previous) return { status: 'already_collected', id: (await previous).id }
     const work = save(article, source, key)

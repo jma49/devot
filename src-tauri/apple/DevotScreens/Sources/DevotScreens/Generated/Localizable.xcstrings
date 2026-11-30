@@ -17585,13 +17585,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Install the Antigravity CLI, then return here to connect."
+            "value" : "Install the Antigravity CLI to connect or remove an existing connection."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请先安装 Antigravity CLI，然后回到这里连接。"
+            "value" : "安装 Antigravity CLI 后，即可连接或移除已有连接。"
           }
         }
       }

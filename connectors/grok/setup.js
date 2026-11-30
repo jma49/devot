@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { DatabaseSync } from 'node:sqlite'
 import { openDevot } from './devot.js'
-import { readingInbox } from './inbox.js'
+import { readingInbox, recoverMissing } from './inbox.js'
 import { startServer } from './server.js'
 
 function quickTunnel(port) {
@@ -38,16 +38,16 @@ function quickTunnel(port) {
 
 async function main() {
   const terminal = createInterface({ input: process.stdin, output: process.stdout })
-  const devot = await openDevot()
-  let listener, tunnel, receipts
+  let devot, listener, tunnel, receipts
   const close = async () => {
     terminal.close()
     tunnel?.process.kill()
     if (listener?.listening) await new Promise((resolve) => listener.close(resolve))
-    await devot.close()
+    await devot?.close()
     receipts?.close()
   }
   try {
+    devot = await openDevot()
     const { notebooks } = await devot.call('list_notebooks', {})
     let book = notebooks.find((b) => b.id === process.env.DEVOT_INBOX_ID)
     if (process.env.DEVOT_INBOX_ID && !book)
@@ -65,6 +65,29 @@ async function main() {
     const folder = join(homedir(), 'Library/Application Support/Devot Reading Inbox')
     await mkdir(folder, { recursive: true, mode: 0o700 })
     receipts = new DatabaseSync(join(folder, 'receipts.sqlite'))
+    if (process.argv[2] === '--recover') {
+      if (!process.stdin.isTTY || !process.argv[3])
+        throw new Error('Recovery needs a local terminal and the original article URL.')
+      const released = await recoverMissing(
+        receipts,
+        book.id,
+        process.argv[3],
+        devot.call,
+        async () => {
+          return (
+            (await terminal.question(
+              'After stopping other connectors, restarting Devot and checking all notebooks and Trash for the missing note, type RETRY to release this delivery: ',
+            )) === 'RETRY'
+          )
+        },
+      )
+      console.log(
+        released
+          ? 'Reservation released. Restart the connector to submit the article again.'
+          : 'Reservation unchanged.',
+      )
+      return
+    }
     const token = process.env.DEVOT_INBOX_TOKEN || randomBytes(32).toString('base64url')
     const capture = readingInbox(receipts, book.id, devot.call)
     listener = await startServer({

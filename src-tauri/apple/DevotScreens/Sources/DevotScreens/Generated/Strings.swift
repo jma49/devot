@@ -4647,7 +4647,7 @@ public enum L10n {
   }
 
   public static func integrationsAgyMissing() -> String {
-    text("integrations.agyMissing", "Install the Antigravity CLI, then return here to connect.")
+    text("integrations.agyMissing", "Install the Antigravity CLI to connect or remove an existing connection.")
   }
 
   public static func integrationsAgyDisabled() -> String {

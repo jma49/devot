@@ -62,6 +62,10 @@ Supply its full HTTPS `/mcp` URL in `DEVOT_INBOX_URL`, the notebook ID in `DEVOT
 Use `Authorization: Bearer <connector token>` in Grok.
 The connector runs in the signed-in user's session alongside Devot; `DEVOT_INBOX_PORT` overrides the origin port.
 Stopping it disconnects remote access.
+For an unconfirmed pilot capture, stop every pilot instance and restart Devot so the old request cannot still be running.
+Check all notebooks and Trash for the original article, including moved or edited notes.
+Only if it is genuinely missing, run `node connectors/grok/setup.js --recover '<original article URL>'`, select the original notebook, and confirm locally; then restart the connector and retry.
+Recovery cannot release a completed receipt or a reservation with a matching search result.
 Rotate the dedicated token and restart to revoke a previous credential.
 
 ## Verify

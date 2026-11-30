@@ -169,7 +169,15 @@ impl Inbox {
             name,
             phase: Phase::Pairing,
         };
-        self.persist(Some(&grant))?;
+        if let Err(error) = self.persist(Some(&grant)) {
+            // Do not open finish. Keep the credential for the worker to revoke before discarding it.
+            *current = Some(Grant {
+                phase: Phase::Revoking,
+                ..grant
+            });
+            self.changed();
+            return Err(error);
+        }
         *current = Some(grant);
         self.changed();
         let opened = crate::external::open_external(format!("{origin}/finish/{finish}"));

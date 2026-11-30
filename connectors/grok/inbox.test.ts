@@ -6,7 +6,7 @@ import DatabaseSync from 'better-sqlite3'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { startServer } from './server.js'
-import { canonicalSource, readingInbox } from './inbox.js'
+import { canonicalSource, readingInbox, recoverMissing } from './inbox.js'
 import { toolValue } from './devot.js'
 
 const book = '019b0000-0000-7000-8000-000000000001'
@@ -95,19 +95,47 @@ test('an interrupted reply reconciles the committed note without replaying the w
   expect(writes).toBe(1)
 })
 
-test('a write refused before commit can be retried when the owner enables writes', async (t) => {
+test('an unreachable Devot can be retried without a reservation', async (t) => {
   const db = new DatabaseSync(join(tempDir('devot-grok-'), 'receipts.sqlite'))
   t.onTestFinished(() => void db.close())
   let writable = false
   const save = readingInbox(db, book, async (name: string) => {
     if (name === 'list_notebooks') return { notebooks: [{ id: book }] }
     assert.equal(name, 'create_note')
-    if (!writable) throw new Error('E_HTTP_READ_ONLY: Choose read and write.')
+    if (!writable) throw new Error('E_MCP_NOT_READY: Nothing was sent.')
     return { id: 'written' }
   })
-  await assert.rejects(save(article), /READ_ONLY/)
+  await assert.rejects(save(article), /MCP_NOT_READY/)
   writable = true
   expect(await save(article)).toEqual({ status: 'saved', id: 'written' })
+})
+
+test('only the owner can release an ambiguous missing pilot delivery', async (t) => {
+  const db = new DatabaseSync(join(tempDir('devot-grok-'), 'receipts.sqlite'))
+  t.onTestFinished(() => void db.close())
+  let writes = 0,
+    matches = 0
+  const call = async (name: string) => {
+    if (name === 'list_notebooks') return { notebooks: [{ id: book }] }
+    if (name === 'search_notes')
+      return { results: Array.from({ length: matches }, () => ({ id: 'found' })) }
+    if (++writes === 1) throw new Error('E_MCP_CONNECTION_LOST')
+    return { id: 'new' }
+  }
+  const save = readingInbox(db, book, call)
+  await assert.rejects(save(article), /CONNECTION_LOST/)
+  await assert.rejects(save(article), /UNCONFIRMED/)
+  assert.equal(await recoverMissing(db, book, article.url, call, () => false), false)
+  matches = 2
+  assert.equal(await recoverMissing(db, book, article.url, call, () => true), false)
+  matches = 0
+  assert.equal(await recoverMissing(db, book, article.url, call, () => true), true)
+  assert.deepEqual(await save(article), { status: 'saved', id: 'new' })
+  await assert.rejects(
+    recoverMissing(db, book, article.url, call, () => true),
+    /No unconfirmed/,
+  )
+  expect(writes).toBe(2)
 })
 
 test('X share links match the post after a relaunch and a notebook rename', async (t) => {

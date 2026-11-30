@@ -39,7 +39,8 @@ export const messages = {
     'Devot has no notebooks yet, so AI tools see no notes. Create one in the sidebar, then turn on Allow AI Access; an AI tool can also create one with create_notebook.',
   'integrations.claudeCode': 'Claude Code',
   'integrations.antigravity': 'Antigravity CLI (agy)',
-  'integrations.agyMissing': 'Install the Antigravity CLI, then return here to connect.',
+  'integrations.agyMissing':
+    'Install the Antigravity CLI to connect or remove an existing connection.',
   'integrations.agyDisabled': 'Disabled in Antigravity',
   'integrations.agyHint': 'Or register Devot with the Antigravity CLI in Terminal.',
   'integrations.agyConfirm':
