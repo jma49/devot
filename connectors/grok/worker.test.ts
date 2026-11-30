@@ -98,7 +98,15 @@ async function consent() {
   const keys = await sealKeys()
   const page = await fetch(`${base}/authorize?${query}`)
   expect(page.status).toBe(200)
-  const ticket = (await page.text()).match(/devot:\/\/grok\/([\w-]+)/)![1]!
+  const html = await page.text()
+  // The page's only style is the one its policy names, and the policy still allows nothing else.
+  const nonce = page.headers
+    .get('content-security-policy')!
+    .match(/style-src 'nonce-([\w-]{43})'/)![1]
+  expect(html).toContain(`<style nonce="${nonce}">`)
+  expect(page.headers.get('content-security-policy')).toMatch(/^default-src 'none';/)
+  expect(html).not.toMatch(/<script|\son\w+=/i)
+  const ticket = html.match(/devot:\/\/grok\/([\w-]+)/)![1]!
   const cookie = page.headers.get('set-cookie')!.split(';')[0]!
   const started = await db
     .prepare('SELECT deadline FROM pending WHERE key=?')

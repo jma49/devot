@@ -4546,6 +4546,18 @@ public enum L10n {
     text("integrations.grokBrowserHint", "On the Mac with your library, open Devot to choose a notebook. Only approve a connection you just started in Grok Bot.")
   }
 
+  public static func integrationsGrokPageTitle() -> String {
+    text("integrations.grokPageTitle", "Connect Grok Bot")
+  }
+
+  public static func integrationsGrokPageScope() -> String {
+    text("integrations.grokPageScope", "Grok Bot can only add articles to the notebook you choose. It cannot read, edit or delete your notes.")
+  }
+
+  public static func integrationsGrokPageExpires() -> String {
+    text("integrations.grokPageExpires", "This link works for five minutes. If Devot does not open, check that it is installed on this Mac.")
+  }
+
   public static func integrationsGrokConsent() -> String {
     text("integrations.grokConsent", "Allow Grok Bot to add articles to this notebook. Devot’s gateway seals each article so only this Mac can read it, and keeps it until this Mac collects it, for at most seven days. Grok cannot read, edit or delete existing notes.")
   }

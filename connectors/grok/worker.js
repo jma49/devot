@@ -1,5 +1,6 @@
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { articleBody, canonicalSource } from './article.js'
+import { pairingPage } from './page.js'
 import { seal, toBase64url, usableSealKey } from './seal.js'
 import { captureServer } from './tool.js'
 import { messages } from '../../src/renderer/src/i18n/en/integrations.ts'
@@ -293,12 +294,19 @@ async function authorize(request, url, settings, store, env) {
     redirect,
     state: params.state ?? null,
   })
-  const text = /^zh\b/i.test(request.headers.get('Accept-Language') ?? '') ? translated : messages
+  const chinese = /^zh\b/i.test(request.headers.get('Accept-Language') ?? '')
+  const nonce = secret()
   return new Response(
-    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Devot</title><h1>Devot</h1><p>${text['integrations.grokBrowserHint']}</p><a href="${settings.scheme}://grok/${ticket}">${text['integrations.grokOpen']}</a>`,
+    pairingPage({
+      text: chinese ? translated : messages,
+      lang: chinese ? 'zh-Hans' : 'en',
+      href: `${settings.scheme}://grok/${ticket}`,
+      nonce,
+    }),
     {
       headers: {
         ...securityHeaders,
+        'Content-Security-Policy': `default-src 'none'; style-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
         'Content-Type': 'text/html; charset=utf-8',
         'Set-Cookie': `${cookie}=${browser}; Max-Age=300; Path=/; Secure; HttpOnly; SameSite=Lax`,
       },

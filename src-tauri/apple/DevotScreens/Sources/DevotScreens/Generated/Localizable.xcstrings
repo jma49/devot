@@ -18446,6 +18446,57 @@
         }
       }
     },
+    "integrations.grokPageExpires" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This link works for five minutes. If Devot does not open, check that it is installed on this Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此链接五分钟内有效。如果 Devot 没有打开，请确认这台 Mac 已安装 Devot。"
+          }
+        }
+      }
+    },
+    "integrations.grokPageScope" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grok Bot can only add articles to the notebook you choose. It cannot read, edit or delete your notes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grok Bot 只能向你选择的笔记本添加文章，不能读取、编辑或删除你的笔记。"
+          }
+        }
+      }
+    },
+    "integrations.grokPageTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Grok Bot"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接 Grok Bot"
+          }
+        }
+      }
+    },
     "integrations.grokPairing" : {
       "extractionState" : "manual",
       "localizations" : {

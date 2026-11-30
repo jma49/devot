@@ -5,6 +5,11 @@ export const messages = {
   'integrations.grokOpen': 'Open Devot',
   'integrations.grokBrowserHint':
     'On the Mac with your library, open Devot to choose a notebook. Only approve a connection you just started in Grok Bot.',
+  'integrations.grokPageTitle': 'Connect Grok Bot',
+  'integrations.grokPageScope':
+    'Grok Bot can only add articles to the notebook you choose. It cannot read, edit or delete your notes.',
+  'integrations.grokPageExpires':
+    'This link works for five minutes. If Devot does not open, check that it is installed on this Mac.',
   'integrations.grokConsent':
     'Allow Grok Bot to add articles to this notebook. Devot’s gateway seals each article so only this Mac can read it, and keeps it until this Mac collects it, for at most seven days. Grok cannot read, edit or delete existing notes.',
   'integrations.grokIdle':
