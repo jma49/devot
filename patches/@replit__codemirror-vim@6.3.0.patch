@@ -1,0 +1,44 @@
+diff --git a/dist/index.cjs b/dist/index.cjs
+index 24368b8c9b5a1178ae47838544b254aa24eac498..ef19eacdc6b9bfea6ad370fb0458f2f073a2a5df 100644
+--- a/dist/index.cjs
++++ b/dist/index.cjs
+@@ -7950,7 +7950,7 @@ function showDialog(cm, dialog) {
+     cm.state.dialog = dialog;
+     dialog.style.flex = "1";
+     if (dialog && oldDialog !== dialog) {
+-        if (oldDialog && oldDialog.contains(document.activeElement))
++        if (oldDialog && oldDialog.contains(oldDialog.getRootNode().activeElement))
+             cm.focus();
+         if (oldDialog && oldDialog.parentElement) {
+             oldDialog.parentElement.replaceChild(dialog, oldDialog);
+@@ -8015,7 +8015,7 @@ function openDialog(me, template, callback, options) {
+         if (options.closeOnBlur !== false)
+             CodeMirror.on(inp, "blur", function () {
+                 setTimeout(function () {
+-                    if (document.activeElement === inp)
++                    if (inp.getRootNode().activeElement === inp)
+                         return;
+                     close();
+                 });
+diff --git a/dist/index.js b/dist/index.js
+index 4d0faa1df53690a2c9f1782ca3a30b546753a0ec..79313ba6244964551fc4c93b544445442d344ff3 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -7930,7 +7930,7 @@ function showDialog(cm, dialog) {
+     cm.state.dialog = dialog;
+     dialog.style.flex = "1";
+     if (dialog && oldDialog !== dialog) {
+-        if (oldDialog && oldDialog.contains(document.activeElement))
++        if (oldDialog && oldDialog.contains(oldDialog.getRootNode().activeElement))
+             cm.focus();
+         if (oldDialog && oldDialog.parentElement) {
+             oldDialog.parentElement.replaceChild(dialog, oldDialog);
+@@ -7995,7 +7995,7 @@ function openDialog(me, template, callback, options) {
+         if (options.closeOnBlur !== false)
+             CodeMirror.on(inp, "blur", function () {
+                 setTimeout(function () {
+-                    if (document.activeElement === inp)
++                    if (inp.getRootNode().activeElement === inp)
+                         return;
+                     close();
+                 });

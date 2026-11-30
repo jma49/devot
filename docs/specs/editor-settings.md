@@ -5,6 +5,9 @@ Its CodeMirror compartment installs Vim keybindings at highest precedence and re
 Vim is built-in rather than a plugin because the plugin sandbox cannot reach the editor's key handling.
 The Vim module loads its keybinding library only when enabled, leaving its compartment empty until loading completes and discarding any answer after the setting is disabled or the view is destroyed.
 Normal mode uses Vim commands, i enters insert mode, and Escape returns to normal mode; disabling Vim Mode restores ordinary typing immediately.
+Outside insert mode, macOS's Control editing keys that Vim leaves unmapped (Control-H, K, T, D, O and Control-Option-H) do nothing, and Tab stays in the note even right after an Escape, when CodeMirror would otherwise move focus out.
+The undo and redo shortcuts outside insert mode run Vim's `u` and Control-R, so the selection undo restores is not taken for a visual one.
+The editor lives in a shadow root, so `patches/@replit__codemirror-vim@6.3.0.patch` makes the library's command line read focus from the dialog's own root; without it an ex command that fails (`:wq`) left focus nowhere.
 The counts footer names the current Vim mode as NORMAL, INSERT or VISUAL, updating immediately as the keyboard changes mode and clearing when Vim is disabled.
 
 Part of the [architecture overview](../architecture.md).

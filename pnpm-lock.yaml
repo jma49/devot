@@ -170,6 +170,7 @@ overrides:
 
 patchedDependencies:
   '@lezer/markdown@1.8.1': 16e1bdd3a5ea1ee052f75599a181d084ec9de261611453b7953a398cbb6fcdd8
+  '@replit/codemirror-vim@6.3.0': 6d23b47abae1828003cf9077a16c08ddf3a254ca829210fa541efb525ef516d8
   hast-util-minify-whitespace@1.0.1: b9ea89b02adb67b4cc26bd8568b76e42c54a4aa725a6a86b6440fe5e237dfdc6
   vfile-location@5.0.3: acf2bbbc87b84d43862dcc7f5ef2f2dd84401c36f2253111c3c1af65452f7b76
 
@@ -218,7 +219,7 @@ importers:
         version: 1.2026.9
       '@replit/codemirror-vim':
         specifier: 6.3.0
-        version: 6.3.0(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/search@6.7.2)(@codemirror/state@6.7.6)(@codemirror/view@6.43.14)
+        version: 6.3.0(patch_hash=6d23b47abae1828003cf9077a16c08ddf3a254ca829210fa541efb525ef516d8)(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/search@6.7.2)(@codemirror/state@6.7.6)(@codemirror/view@6.43.14)
       '@sentry/browser':
         specifier: 11.6.0
         version: 11.6.0
@@ -3992,7 +3993,7 @@ snapshots:
 
   '@poppinss/exception@1.2.3': {}
 
-  '@replit/codemirror-vim@6.3.0(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/search@6.7.2)(@codemirror/state@6.7.6)(@codemirror/view@6.43.14)':
+  '@replit/codemirror-vim@6.3.0(patch_hash=6d23b47abae1828003cf9077a16c08ddf3a254ca829210fa541efb525ef516d8)(@codemirror/commands@6.11.1)(@codemirror/language@6.13.1)(@codemirror/search@6.7.2)(@codemirror/state@6.7.6)(@codemirror/view@6.43.14)':
     dependencies:
       '@codemirror/commands': 6.11.1
       '@codemirror/language': 6.13.1
