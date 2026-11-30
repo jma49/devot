@@ -102,6 +102,7 @@ export const messages: Record<keyof typeof en, string> = {
   'counts.vimNormal': '普通',
   'counts.vimInsert': '插入',
   'counts.vimVisual': '可视',
+  'editor.vimClipboardUnreadable': '无法读取剪贴板。',
   'counts.characters': '字符数',
   'counts.of': '{part}/{total}',
   'counts.towardGoal': '{count} / {goal}',

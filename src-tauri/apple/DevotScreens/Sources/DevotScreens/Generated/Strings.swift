@@ -2546,6 +2546,10 @@ public enum L10n {
     text("counts.vimVisual", "VISUAL")
   }
 
+  public static func editorVimClipboardUnreadable() -> String {
+    text("editor.vimClipboardUnreadable", "Could not read the clipboard.")
+  }
+
   public static func countsCharacters() -> String {
     text("counts.characters", "Characters")
   }
