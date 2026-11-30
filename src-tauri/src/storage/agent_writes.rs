@@ -33,6 +33,7 @@ const AGENT_WRITES_SEEN_SQL: &str = "UPDATE agent_writes SET seen = 1
 pub(super) const AGENT_WRITES_PURGE_SQL: &str = "DELETE FROM agent_writes WHERE note_id = @noteId";
 
 impl Store {
+    #[cfg(any(target_os = "macos", test))]
     pub(crate) fn matches_capture(&self, id: &str, book: &str, marker: &str) -> Result<bool> {
         Ok(self.conn.query_row("SELECT EXISTS(SELECT 1 FROM notes n JOIN books b ON b.id=n.book_id JOIN agent_writes w ON w.note_id=n.id
             WHERE n.id=?1 AND b.id=?2 AND b.ai_access=1 AND b.deleted_at IS NULL AND n.deleted_at IS NULL AND n.purged_at IS NULL
