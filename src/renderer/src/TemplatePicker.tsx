@@ -6,6 +6,7 @@ import type { Core } from './core-client'
 import { displayTitle, useHeadlines, type HeadlineLoader } from './headlines'
 import { format, t } from './i18n'
 import { isImeKey } from './ime'
+import { Preview } from './preview/Preview'
 import { starterTemplates } from './starterTemplates'
 import { templateGroups } from './templates'
 import { useModalDialog } from './modalDialog'
@@ -20,7 +21,7 @@ type Draft = TemplateDraft & { bookId: string | null }
  * arrow keys or a click to select, Return, a double click or Create to make
  * the note, Escape to cancel. The selected template is previewed as the
  * note it would make now: its title, the notebook, tags and status its
- * front matter sets, and its Markdown with the variables filled in.
+ * front matter sets, and its text as the preview shows it, variables filled in.
  */
 export function TemplatePicker(props: {
   core: Core
@@ -72,6 +73,7 @@ export function TemplatePicker(props: {
     }
   }, [core, currentId, bookId])
   const shown = draft && draft.id === currentId ? draft.draft : undefined
+  const shownTitle = shown ? displayTitle(shown.title, headline(shown.body)) : ''
 
   const pick = () => {
     if (current) props.onCreate(current.id)
@@ -175,9 +177,9 @@ export function TemplatePicker(props: {
         <section className="templates-preview" aria-label={t('templates.preview')} tabIndex={0}>
           {shown ? (
             <>
-              <h3 className="templates-preview-title">
-                {displayTitle(shown.title, headline(shown.body))}
-              </h3>
+              {shownTitle === headline(shown.body) ? null : (
+                <h3 className="templates-preview-title">{shownTitle}</h3>
+              )}
               <p className="templates-preview-meta">
                 {bookName(shown.bookId) !== undefined ? (
                   <span>{format(t('templates.notebook'), { name: bookName(shown.bookId)! })}</span>
@@ -191,7 +193,9 @@ export function TemplatePicker(props: {
                   </span>
                 ) : null}
               </p>
-              <pre className="templates-preview-body">{shown.body}</pre>
+              <div className="templates-preview-body">
+                <Preview core={core} markdown={shown.body} onOpenNote={() => {}} />
+              </div>
             </>
           ) : null}
         </section>

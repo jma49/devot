@@ -6008,13 +6008,10 @@ button.model-popup[aria-disabled='true'] {
   font-size: var(--font-size-footnote);
 }
 
-.templates-preview-body {
-  margin: 0;
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-footnote);
-  line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+/* The preview pane inside the box, which keeps the inset and the scrolling. */
+.templates-preview-body > .preview {
+  overflow: visible;
+  padding: 0;
 }
 
 .sheet.history {

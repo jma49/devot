@@ -105,7 +105,8 @@ test('Cmd+T makes a note from a template, with its defaults and variables filled
   await expect(preview(page)).toContainText('Notebook: Work')
   await expect(preview(page)).toContainText('Tags: meeting')
   await expect(preview(page)).toContainText('Status: Active')
-  await expect(preview(page)).toContainText(`# Meeting ${date}`)
+  await expect(preview(page).getByRole('heading', { name: `Meeting ${date}` })).toHaveCount(1)
+  await expect(preview(page)).not.toContainText('# Meeting')
   await expect(preview(page)).not.toContainText('notebook:')
 
   await page.keyboard.press('Enter')
@@ -169,6 +170,16 @@ test('the picker lists recently used templates first and previews the one select
   await pickerOptions(page).filter({ hasText: 'Beta' }).dblclick()
   await expect(picker(page)).toHaveCount(0)
   await expect(titleField(page)).toHaveValue('Beta')
+})
+
+test('the picker previews a template as the note reads, not as its Markdown', async ({ page }) => {
+  await newTemplate(page, 'Agenda', '## Goal\n\n- [ ] first step\n')
+  await allNotesRow(page).click()
+  await page.keyboard.press('Meta+KeyT')
+  await expect(preview(page).getByRole('heading', { name: 'Goal' })).toBeVisible()
+  await expect(preview(page).getByRole('checkbox')).toHaveCount(1)
+  await expect(preview(page)).not.toContainText('##')
+  await expect(preview(page)).not.toContainText('- [ ]')
 })
 
 test('a template taller than the preview box scrolls from the keyboard', async ({ page }) => {
