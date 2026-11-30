@@ -1,9 +1,8 @@
 import { timingSafeEqual } from 'node:crypto'
 import { once } from 'node:events'
 import { createMcpExpressApp } from '@modelcontextprotocol/sdk/server/express.js'
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
-import { articleSchema } from './inbox.js'
+import { captureServer } from './tool.js'
 
 export async function startServer({ token, capture, port }) {
   const app = createMcpExpressApp()
@@ -21,28 +20,9 @@ export async function startServer({ token, capture, port }) {
   return listener
 }
 
-export function mountCapture(app, forRequest) {
+function mountCapture(app, forRequest) {
   app.post('/mcp', async (req, res) => {
-    const server = new McpServer({ name: 'Devot Reading Inbox', version: '1' })
-    server.registerTool(
-      'save_article',
-      {
-        title: 'Save article to Devot',
-        description:
-          'Save a relevant article to the reading notebook selected by its owner. Devot saves it at once, or keeps it encrypted until the owner\u2019s Mac collects it (status queued). Repeat submissions preserve the existing note.',
-        inputSchema: articleSchema,
-        annotations: {
-          readOnlyHint: false,
-          destructiveHint: false,
-          idempotentHint: true,
-          openWorldHint: false,
-        },
-      },
-      async (article) => {
-        const result = await forRequest(req)(article)
-        return { content: [{ type: 'text', text: JSON.stringify(result) }] }
-      },
-    )
+    const server = captureServer(forRequest(req))
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,

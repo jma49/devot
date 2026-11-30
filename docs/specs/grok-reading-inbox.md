@@ -85,7 +85,8 @@ The pilot can demonstrate this path with read access and external edit read-back
 
 The Marketplace build uses a fixed Devot-operated HTTPS origin and a pre-registered Grok OAuth client, not the pilot tunnel or a user-managed bearer token.
 The origin is pinned at build time and the macOS Settings entry stays hidden in builds without it.
-The gateway handles the MCP SDK's authorization-code flow with S256 PKCE, one registered HTTPS callback, the `article:save` scope and the `/mcp` resource.
+The gateway is a Cloudflare Worker with a D1 database at `grok.devot.online`.
+It handles the MCP authorization-code flow with S256 PKCE, one registered HTTPS callback, the `article:save` scope and the `/mcp` resource.
 The authorization page opens an opaque single-use request in Devot on the same Mac.
 Opening the link does not grant anything: the reader chooses an AI-enabled notebook and presses Allow in Settings.
 Devot returns the approval to the original browser, which must still hold the secure, HTTP-only request cookie before the gateway will redirect to Grok.
@@ -97,16 +98,16 @@ Each article is sealed to that key as it arrives (`connectors/grok/seal.js`: a o
 The gateway reads the article in memory while it seals it, as any HTTPS endpoint Grok can call must; it never writes plaintext, and it cannot open what it stored.
 Besides sealed articles, it persists credential digests, expiry times and a digest of each article's source for deduplication, not notebook names or a copy of the note library.
 Grok's call answers `queued` once the sealed article is stored; a repeat while it waits stores nothing new.
-A Mac holds at most 200 waiting articles (`E_INBOX_FULL` beyond that), and an article not collected within seven days is deleted, by an hourly sweep and at gateway start.
+A Mac holds at most 200 waiting articles (`E_INBOX_FULL` beyond that), and an article not collected within seven days is deleted, by an hourly sweep.
 The Mac collects at launch, when a main window comes to the front (at most once a minute) and every 15 minutes while Devot runs, 20 articles a request; it keeps no connection open in between.
 A pull answers at most 256 KiB of sealed articles, or one article when that alone is larger, so it stays within the Mac's 1 MiB response limit.
-A grant from before sealing has no key: the gateway drops such grants when it starts, and the Mac revokes one it holds, so the owner pairs again.
+A Mac grant saved before sealing has no key, so the Mac revokes it and the owner pairs again.
 It opens each article (`grok_seal.rs`), binds the destination locally, saves through the licensed, notebook-scoped write path and then acknowledges, and the gateway deletes what was acknowledged.
 An article that fails to save stays for the next collection, and Settings shows how many wait.
 The Mac keeps receipts across restarts to reconcile ambiguous writes without repeating them, so an acknowledgement lost after a save leaves one note.
 Failures back off from 5 seconds to 15 minutes; a consent or disconnect ends the wait at once.
 Disconnecting in Devot stops local acceptance before contacting the gateway and persists a pending revocation for retry if offline; revoking the grant deletes its waiting articles.
-The first hosted version supports one grant per Mac and one gateway process, and does not transfer grants between devices.
+The first hosted version supports one grant per Mac, and does not transfer grants between devices.
 Mac and hosted setup details are in the [connector runbook](../../connectors/grok/README.md).
 
 ## Distribution after the pilot
