@@ -18378,6 +18378,40 @@
         }
       }
     },
+    "integrations.grokExpiredBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each connection link works once, within five minutes. Start connecting again from Grok Bot."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个连接链接只能在五分钟内使用一次。请回到 Grok Bot 重新连接。"
+          }
+        }
+      }
+    },
+    "integrations.grokExpiredTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This link has expired"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个链接已失效"
+          }
+        }
+      }
+    },
     "integrations.grokFailed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18446,6 +18480,91 @@
         }
       }
     },
+    "integrations.grokPageAdds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grok Bot can add articles to one notebook you choose."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grok Bot 可以把文章添加到你选择的一个笔记本。"
+          }
+        }
+      }
+    },
+    "integrations.grokPageNext" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After you allow it in Devot, your browser returns to Grok Bot. You can then close this page."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Devot 中允许后，浏览器会回到 Grok Bot，之后可以关闭这个页面。"
+          }
+        }
+      }
+    },
+    "integrations.grokPageNotes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It cannot read, edit or delete your notes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它不能读取、编辑或删除你的笔记。"
+          }
+        }
+      }
+    },
+    "integrations.grokPageSealed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each article is encrypted so only your Mac can read it, and waits at most seven days for Devot to collect it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每篇文章都会加密，只有你的 Mac 能解开，最多等待七天由 Devot 取走。"
+          }
+        }
+      }
+    },
+    "integrations.grokPageTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Grok Bot to Devot"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把 Grok Bot 连接到 Devot"
+          }
+        }
+      }
+    },
     "integrations.grokPairing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18476,6 +18595,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请在「AI 工具」中开启读写权限，并允许访问至少一个笔记本，再回到这里授权 Grok。"
+          }
+        }
+      }
+    },
+    "integrations.grokRedirectBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The publisher of this Devot gateway registers the callback address below, then you can connect again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要由这个 Devot 网关的发布者登记下面的回调地址，之后再重新连接。"
+          }
+        }
+      }
+    },
+    "integrations.grokRedirectTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This callback is not registered"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个回调地址尚未登记"
           }
         }
       }

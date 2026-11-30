@@ -5,6 +5,17 @@ export const messages: Record<keyof typeof en, string> = {
   'integrations.grokOpen': '打开 Devot',
   'integrations.grokBrowserHint':
     '在保存笔记库的 Mac 上打开 Devot，选择一个笔记本。仅批准你刚刚在 Grok Bot 中发起的连接。',
+  'integrations.grokPageTitle': '把 Grok Bot 连接到 Devot',
+  'integrations.grokPageAdds': 'Grok Bot 可以把文章添加到你选择的一个笔记本。',
+  'integrations.grokPageSealed':
+    '每篇文章都会加密，只有你的 Mac 能解开，最多等待七天由 Devot 取走。',
+  'integrations.grokPageNotes': '它不能读取、编辑或删除你的笔记。',
+  'integrations.grokPageNext': '在 Devot 中允许后，浏览器会回到 Grok Bot，之后可以关闭这个页面。',
+  'integrations.grokExpiredTitle': '这个链接已失效',
+  'integrations.grokExpiredBody': '每个连接链接只能在五分钟内使用一次。请回到 Grok Bot 重新连接。',
+  'integrations.grokRedirectTitle': '这个回调地址尚未登记',
+  'integrations.grokRedirectBody':
+    '需要由这个 Devot 网关的发布者登记下面的回调地址，之后再重新连接。',
   'integrations.grokConsent':
     '允许 Grok Bot 向这个笔记本添加文章。Devot 网关会把每篇文章加密，只有这台 Mac 能解开，并保存到这台 Mac 取走为止，最长七天。Grok 不能读取、编辑或删除已有笔记。',
   'integrations.grokIdle':

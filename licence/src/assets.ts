@@ -15,7 +15,7 @@ const inks = (stops: readonly string[]) =>
 
 // The page is built from the system theme's tokens (brand.ts); the button fill in dark is
 // deepened toward the window colour so white text keeps AA, as on devot.online.
-const STYLE = `
+export const STYLE = `
 :root{color-scheme:light dark;${vars(COLORS.light)}--brand:var(--color-activity-level-4);--brand-fill:var(--brand);--brand-fill-hover:color-mix(in oklab,var(--brand) 84%,var(--color-text-primary));--font-ui:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;--font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--font-display:ui-serif,'New York',Georgia,serif}
 @media (prefers-color-scheme:dark){:root{${vars(COLORS.dark)}--brand-fill:color-mix(in oklab,var(--brand) 62%,var(--color-surface-window));--brand-fill-hover:color-mix(in oklab,var(--brand) 68%,var(--color-surface-window))}${inks(DOVE.ink.dark)}}
 *,*::before,*::after{box-sizing:border-box}

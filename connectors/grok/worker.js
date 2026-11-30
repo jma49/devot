@@ -2,6 +2,8 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { articleBody, canonicalSource } from './article.js'
 import { seal, toBase64url, usableSealKey } from './seal.js'
 import { captureServer } from './tool.js'
+import { STYLE } from '../../licence/src/assets.ts'
+import { doveSvg } from '../../licence/src/brand.ts'
 import { messages } from '../../src/renderer/src/i18n/en/integrations.ts'
 import { messages as translated } from '../../src/renderer/src/i18n/zh-Hans/integrations.ts'
 
@@ -22,7 +24,8 @@ const bodyLimit = 256 * 1024
 const securityHeaders = {
   'Cache-Control': 'no-store',
   'Referrer-Policy': 'no-referrer',
-  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+  'Content-Security-Policy':
+    "default-src 'none'; style-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
   'X-Content-Type-Options': 'nosniff',
 }
 
@@ -58,6 +61,45 @@ function escapeHtml(text) {
   return text.replace(
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  )
+}
+
+const stylesheet = '/assets/grok.css'
+// Devot's branded page style, plus the list of what a connection may do.
+const pageStyle = `${STYLE}
+.points{margin:1.75rem 0;padding:0;border:1px solid var(--color-line-separator);border-radius:12px;background:var(--color-fill-card);list-style:none}
+.points li{position:relative;padding:.875rem 1.125rem .875rem 2.5rem}
+.points li+li{border-top:1px solid var(--color-line-separator)}
+.points li::before{content:'';position:absolute;top:1.4rem;left:1.125rem;width:.4375rem;height:.4375rem;border-radius:50%;background:var(--brand)}
+.points li:last-child::before{background:var(--color-text-secondary)}`
+
+const localized = (request) =>
+  /^zh\b/i.test(request.headers.get('Accept-Language') ?? '')
+    ? { lang: 'zh-Hans', text: translated }
+    : { lang: 'en', text: messages }
+
+function page({ lang }, title, content, status = 200, headers = {}) {
+  const html =
+    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">` +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<meta name="color-scheme" content="light dark"><meta name="robots" content="noindex">' +
+    `<title>${escapeHtml(title)} - Devot</title><link rel="stylesheet" href="${stylesheet}"></head><body>` +
+    `<header class="bar"><span class="brand">${doveSvg(28)}<span>Devot</span></span></header>` +
+    `<main><h1>${escapeHtml(title)}</h1>${content}</main>` +
+    '<footer class="foot"><a href="https://devot.online">devot.online</a></footer></body></html>'
+  return new Response(html, {
+    status,
+    headers: { ...securityHeaders, 'Content-Type': 'text/html; charset=utf-8', ...headers },
+  })
+}
+
+const expired = (request) => {
+  const view = localized(request)
+  return page(
+    view,
+    view.text['integrations.grokExpiredTitle'],
+    `<p class="lead">${escapeHtml(view.text['integrations.grokExpiredBody'])}</p>`,
+    403,
   )
 }
 
@@ -257,12 +299,17 @@ async function authorize(request, url, settings, store, env) {
     request.method === 'POST' ? await body(request, true) : Object.fromEntries(url.searchParams)
   const redirect = params.redirect_uri
   if (params.client_id !== client) throw new Refusal(400, 'E_CLIENT')
-  if (!settings.redirects.includes(redirect))
+  if (!settings.redirects.includes(redirect)) {
     // Shown so the publisher can register the callback Grok uses; a redirect URI is not a secret.
-    return new Response(`E_REDIRECT: ${escapeHtml(String(redirect))}`, {
-      status: 400,
-      headers: { ...securityHeaders, 'Content-Type': 'text/plain; charset=utf-8' },
-    })
+    const view = localized(request)
+    return page(
+      view,
+      view.text['integrations.grokRedirectTitle'],
+      `<p class="lead">${escapeHtml(view.text['integrations.grokRedirectBody'])}</p>` +
+        `<p class="label">E_REDIRECT</p><pre class="key">${escapeHtml(String(redirect))}</pre>`,
+      400,
+    )
+  }
   const back = (error) => {
     const target = new URL(redirect)
     target.searchParams.set('error', error)
@@ -293,16 +340,20 @@ async function authorize(request, url, settings, store, env) {
     redirect,
     state: params.state ?? null,
   })
-  const text = /^zh\b/i.test(request.headers.get('Accept-Language') ?? '') ? translated : messages
-  return new Response(
-    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Devot</title><h1>Devot</h1><p>${text['integrations.grokBrowserHint']}</p><a href="${settings.scheme}://grok/${ticket}">${text['integrations.grokOpen']}</a>`,
-    {
-      headers: {
-        ...securityHeaders,
-        'Content-Type': 'text/html; charset=utf-8',
-        'Set-Cookie': `${cookie}=${browser}; Max-Age=300; Path=/; Secure; HttpOnly; SameSite=Lax`,
-      },
-    },
+  const view = localized(request)
+  const { text } = view
+  const points = ['grokPageAdds', 'grokPageSealed', 'grokPageNotes']
+    .map((key) => `<li>${escapeHtml(text[`integrations.${key}`])}</li>`)
+    .join('')
+  return page(
+    view,
+    text['integrations.grokPageTitle'],
+    `<p class="lead">${escapeHtml(text['integrations.grokBrowserHint'])}</p>` +
+      `<ul class="points">${points}</ul>` +
+      `<div class="actions"><a class="button primary" href="${settings.scheme}://grok/${ticket}">${escapeHtml(text['integrations.grokOpen'])}</a></div>` +
+      `<p class="status">${escapeHtml(text['integrations.grokPageNext'])}</p>`,
+    200,
+    { 'Set-Cookie': `${cookie}=${browser}; Max-Age=300; Path=/; Secure; HttpOnly; SameSite=Lax` },
   )
 }
 
@@ -370,7 +421,7 @@ async function approve(request, store, env) {
 
 async function finish(request, id, store) {
   const row = await store.peek(id, 'approved')
-  if (!row) return empty(403)
+  if (!row) return expired(request)
   const browser = (request.headers.get('Cookie') ?? '')
     .split(/;\s*/)
     .find((s) => s.startsWith(cookie + '='))
@@ -381,7 +432,7 @@ async function finish(request, id, store) {
     (await digest(browser)) !== row.browser ||
     !(await store.advance(id, 'approved', code, { ...row, phase: 'code' }))
   )
-    return empty(403)
+    return expired(request)
   callback.searchParams.set('code', code)
   if (row.state) callback.searchParams.set('state', row.state)
   return empty(303, {
@@ -409,7 +460,7 @@ async function deviceCall(request, path, store) {
   if (!granted) return json({}, 202)
   if (path === 'check') return json({})
   if (path === 'pull') {
-    const [, page, count] = await store.db.batch([
+    const [, waitingPage, count] = await store.db.batch([
       store.db.prepare('DELETE FROM inbox WHERE until<=?').bind(at),
       store.db
         .prepare('SELECT job,sealed FROM inbox WHERE device=? ORDER BY rowid LIMIT ?')
@@ -418,7 +469,7 @@ async function deviceCall(request, path, store) {
     ])
     const jobs = []
     let bytes = 0
-    for (const job of page.results) {
+    for (const job of waitingPage.results) {
       bytes += job.sealed.length
       if (jobs.length > 0 && bytes > pullBytes) break
       jobs.push(job)
@@ -525,6 +576,14 @@ async function route(request, env) {
   const { resource, server } = metadata(settings)
   if (request.method === 'GET' && path.startsWith('/.well-known/oauth-protected-resource'))
     return json(resource)
+  if (request.method === 'GET' && path === stylesheet)
+    return new Response(pageStyle, {
+      headers: {
+        ...securityHeaders,
+        'Content-Type': 'text/css; charset=utf-8',
+        'Cache-Control': 'public, max-age=300',
+      },
+    })
   if (request.method === 'GET' && path === '/.well-known/oauth-authorization-server')
     return json(server)
   if (path === '/authorize' && ['GET', 'POST'].includes(request.method))

@@ -4546,6 +4546,42 @@ public enum L10n {
     text("integrations.grokBrowserHint", "On the Mac with your library, open Devot to choose a notebook. Only approve a connection you just started in Grok Bot.")
   }
 
+  public static func integrationsGrokPageTitle() -> String {
+    text("integrations.grokPageTitle", "Connect Grok Bot to Devot")
+  }
+
+  public static func integrationsGrokPageAdds() -> String {
+    text("integrations.grokPageAdds", "Grok Bot can add articles to one notebook you choose.")
+  }
+
+  public static func integrationsGrokPageSealed() -> String {
+    text("integrations.grokPageSealed", "Each article is encrypted so only your Mac can read it, and waits at most seven days for Devot to collect it.")
+  }
+
+  public static func integrationsGrokPageNotes() -> String {
+    text("integrations.grokPageNotes", "It cannot read, edit or delete your notes.")
+  }
+
+  public static func integrationsGrokPageNext() -> String {
+    text("integrations.grokPageNext", "After you allow it in Devot, your browser returns to Grok Bot. You can then close this page.")
+  }
+
+  public static func integrationsGrokExpiredTitle() -> String {
+    text("integrations.grokExpiredTitle", "This link has expired")
+  }
+
+  public static func integrationsGrokExpiredBody() -> String {
+    text("integrations.grokExpiredBody", "Each connection link works once, within five minutes. Start connecting again from Grok Bot.")
+  }
+
+  public static func integrationsGrokRedirectTitle() -> String {
+    text("integrations.grokRedirectTitle", "This callback is not registered")
+  }
+
+  public static func integrationsGrokRedirectBody() -> String {
+    text("integrations.grokRedirectBody", "The publisher of this Devot gateway registers the callback address below, then you can connect again.")
+  }
+
   public static func integrationsGrokConsent() -> String {
     text("integrations.grokConsent", "Allow Grok Bot to add articles to this notebook. Devot’s gateway seals each article so only this Mac can read it, and keeps it until this Mac collects it, for at most seven days. Grok cannot read, edit or delete existing notes.")
   }

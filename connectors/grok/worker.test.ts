@@ -82,7 +82,9 @@ test('serves the metadata an MCP client discovers', async () => {
     base + '/authorize?client_id=grok-bot&redirect_uri=https://evil.example/cb',
   )
   expect(unknown.status).toBe(400)
-  expect(await unknown.text()).toBe('E_REDIRECT: https://evil.example/cb')
+  const notice = await unknown.text()
+  expect(notice).toContain('E_REDIRECT</p><pre class="key">https://evil.example/cb</pre>')
+  expect(notice).toContain('<link rel="stylesheet" href="/assets/grok.css">')
 })
 
 const verifier = 'a'.repeat(48)
@@ -108,7 +110,9 @@ async function consent() {
   expect((await post('/device/approve', { ticket, key: 'A'.repeat(43) })).status).toBe(400)
   const approval = await (await post('/device/approve', { ticket, key: keys.public })).json()
   const finish = `${base}/finish/${approval.finish}`
-  expect((await fetch(finish, { redirect: 'manual' })).status).toBe(403)
+  const stale = await fetch(finish, { redirect: 'manual', headers: { 'Accept-Language': 'zh-CN' } })
+  expect(stale.status).toBe(403)
+  expect(await stale.text()).toContain('<html lang="zh-Hans">')
   const callback = await fetch(finish, {
     headers: { cookie },
     redirect: 'manual',
@@ -136,6 +140,18 @@ async function pair() {
   expect((await post('/token', exchange, true)).status).not.toBe(200)
   return { tokens, approval, keys }
 }
+
+test('pages are styled from one same-origin stylesheet the policy allows', async () => {
+  const sheet = await fetch(base + '/assets/grok.css')
+  expect(sheet.headers.get('content-type')).toBe('text/css; charset=utf-8')
+  expect(await sheet.text()).toContain('.points li')
+  const page = await fetch(`${base}/authorize?${query}`)
+  expect(page.headers.get('content-security-policy')).toContain("style-src 'self'")
+  const html = await page.text()
+  expect(html).not.toMatch(/style=|<style|<script/)
+  expect(html).toMatch(/<a class="button primary" href="devot:\/\/grok\/[\w-]{43}">Open Devot<\/a>/)
+  expect(html.match(/<li>/g)).toHaveLength(3)
+})
 
 test('only browser-bound Mac consent can issue a scoped, refreshable and revocable grant', async () => {
   const { tokens, approval, keys } = await pair()
