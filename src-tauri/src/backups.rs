@@ -35,6 +35,8 @@ const STAMP_LEN: usize = 24;
 const FIRST_CHECK: Duration = Duration::from_secs(20);
 const CHECK_EVERY: Duration = Duration::from_secs(3600);
 pub const FAILED_EVENT: &str = "devot://backup-failed";
+/// A backup was taken: the windows read the list again.
+pub const TAKEN_EVENT: &str = "devot://backup-taken";
 pub const PREPARE_EVENT: &str = "devot://restore-prepare";
 pub const DONE_EVENT: &str = "devot://restore-done";
 /// The `sync_state` key a restore sets; the engine's `RESTORED_AT`.
@@ -654,11 +656,15 @@ impl Backups {
     fn record(&self, app: &AppHandle, result: &Result<BackupInfo, &'static str>) {
         let error = result.as_ref().err().copied();
         *crate::locks::lock(&self.last_error) = error;
-        if let Some(code) = error {
-            log::warn!("W_BACKUP_FAILED {code}");
-            if crate::main_windows::emit_all(app, FAILED_EVENT, code).is_err() {
-                log::warn!("W_BACKUP_EVENT_FAILED");
+        let sent = match error {
+            Some(code) => {
+                log::warn!("W_BACKUP_FAILED {code}");
+                crate::main_windows::emit_all(app, FAILED_EVENT, code)
             }
+            None => crate::main_windows::emit_all(app, TAKEN_EVENT, ()),
+        };
+        if sent.is_err() {
+            log::warn!("W_BACKUP_EVENT_FAILED");
         }
     }
 }

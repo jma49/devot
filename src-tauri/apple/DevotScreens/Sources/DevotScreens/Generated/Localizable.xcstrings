@@ -10218,6 +10218,23 @@
         }
       }
     },
+    "editor.vimClipboardUnreadable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not read the clipboard."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取剪贴板。"
+          }
+        }
+      }
+    },
     "editorMenu.copy" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -42853,7 +42870,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共 {days} 天"
+            "value" : "/ {days} 天"
           }
         }
       }

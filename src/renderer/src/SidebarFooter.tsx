@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useId, useRef, useState } from 'react'
-import { BACKUP_FAILED, listBackups } from './backups'
+import { BACKUP_FAILED, BACKUP_TAKEN, listBackups } from './backups'
 import { footerStatus, type FooterBackups } from './footerStatus'
 import { format, t } from './i18n'
 import { Chevron } from './Chevron'
@@ -14,19 +14,26 @@ function useFooterBackups(open: boolean): FooterBackups {
   useEffect(() => {
     if (open) return
     let alive = true
-    const read = () =>
-      listBackups().then(
+    // Reads can answer out of order; only the latest one is shown.
+    let latest = 0
+    const read = () => {
+      const request = ++latest
+      const current = () => alive && request === latest
+      return listBackups().then(
         (status) =>
-          alive &&
+          current() &&
           Array.isArray(status?.backups) &&
           setBackups({ kind: 'ready', count: status.backups.length, lastError: status.lastError }),
-        () => alive && setBackups({ kind: 'failed' }),
+        () => current() && setBackups({ kind: 'failed' }),
       )
+    }
     void read()
     window.addEventListener(BACKUP_FAILED, read)
+    window.addEventListener(BACKUP_TAKEN, read)
     return () => {
       alive = false
       window.removeEventListener(BACKUP_FAILED, read)
+      window.removeEventListener(BACKUP_TAKEN, read)
     }
   }, [open])
   return backups

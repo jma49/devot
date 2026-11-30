@@ -19,6 +19,7 @@ export interface BackupStatus {
 
 export const SHOW_BACKUPS = 'devot:show-backups'
 export const BACKUP_FAILED = 'devot:backup-failed'
+export const BACKUP_TAKEN = 'devot:backup-taken'
 const RESTORE_PREPARE = 'devot:restore-prepare'
 const RESTORE_DONE = 'devot:restore-done'
 

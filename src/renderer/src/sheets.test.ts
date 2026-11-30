@@ -13,6 +13,7 @@ vi.hoisted(() => vi.stubGlobal('DEVOT_UI_TEST', false))
 const EVENTS = [
   'devot://show-backups',
   'devot://backup-failed',
+  'devot://backup-taken',
   'devot://import-scanning',
   'devot://import-progress',
   'devot://import-ready',

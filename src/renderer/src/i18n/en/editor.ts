@@ -137,6 +137,7 @@ export const messages = {
   'counts.vimNormal': 'NORMAL',
   'counts.vimInsert': 'INSERT',
   'counts.vimVisual': 'VISUAL',
+  'editor.vimClipboardUnreadable': 'Could not read the clipboard.',
   'counts.characters': 'Characters',
   'counts.of': '{part} of {total}',
   'counts.towardGoal': '{count} / {goal}',

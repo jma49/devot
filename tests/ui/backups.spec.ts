@@ -205,6 +205,22 @@ test('a failure while the window is open shows the notice; Dismiss hides it', as
   await expect(notice).toBeHidden()
 })
 
+test('a backup taken while the window is open updates the footer and clears the failure notice', async ({
+  page,
+}) => {
+  await open(page, { backups_list: { backups: [], lastError: 'E_BACKUP_DIR' } })
+  const saved = page.locator('.footer-toggle .footer-saved')
+  await expect(saved).toHaveText('Backup failed')
+  await expect(page.getByRole('alert')).toContainText('The automatic backup failed.')
+  await page.evaluate((backup) => {
+    const w = window
+    w.devotIpcMocks = { ...w.devotIpcMocks, backups_list: { backups: [backup], lastError: null } }
+    w.dispatchEvent(new w.CustomEvent('devot:backup-taken'))
+  }, OLD)
+  await expect(saved).toHaveText('Backed up')
+  await expect(page.getByRole('alert')).toBeHidden()
+})
+
 test('stays open through repeated Escapes while busy, then closes', async ({ page }) => {
   await page.addInitScript((backup) => {
     const w = window
