@@ -197,7 +197,7 @@ export interface TemplateServiceOptions {
   newId: () => string
   now?: () => number
   /** The built-in templates (see starterTemplates.ts), read when used. */
-  starters?: () => readonly StarterTemplate[]
+  starters?: () => readonly StarterTemplate[] | Promise<readonly StarterTemplate[]>
 }
 
 export interface TemplateService {
@@ -221,7 +221,8 @@ export interface TemplateService {
 export function createTemplateService(options: TemplateServiceOptions): TemplateService {
   const { storage, notes, books, tags, clock, newId } = options
   const now = options.now ?? Date.now
-  const starterTemplate = (id: string) => options.starters?.().find((s) => s.id === id)
+  const starterTemplate = async (id: string) =>
+    (await options.starters?.())?.find((s) => s.id === id)
 
   /** Every device writes the same ID, so their copies merge field by field (newer HLC wins). */
   const ensureBook = async () => {
@@ -254,7 +255,7 @@ export function createTemplateService(options: TemplateServiceOptions): Template
     fallback: string | null = null,
     existingTitle = '',
   ) => {
-    const starter = starterTemplate(id)
+    const starter = isStarterTemplate(id) ? await starterTemplate(id) : undefined
     const template = starter
       ? { title: starter.title, bodyMd: starter.body, bookId: TEMPLATES_BOOK_ID }
       : await notes.read(id).catch((error: unknown) => {
@@ -291,7 +292,7 @@ export function createTemplateService(options: TemplateServiceOptions): Template
     async save(id, edit) {
       let target = id
       if (isStarterTemplate(id)) {
-        const starter = starterTemplate(id)
+        const starter = await starterTemplate(id)
         if (!starter) throw new Error('E_TEMPLATE_NOT_FOUND')
         await ensureBook()
         target = await notes.create(edit.title ?? starter.title, TEMPLATES_BOOK_ID)
