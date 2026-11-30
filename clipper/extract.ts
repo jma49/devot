@@ -1,3 +1,4 @@
+import { cleanUrl } from '../src/core/cleanUrl'
 import { Readability } from '@mozilla/readability'
 import { htmlToMarkdown } from '../src/core/htmlImport'
 import { checkMarkdown } from './client'
@@ -6,14 +7,6 @@ export type Mode = 'article' | 'selection'
 export interface Clip {
   title: string
   markdown: string
-}
-
-function cleanUrl(url: URL): string {
-  for (const key of [...url.searchParams.keys()]) {
-    if (/^(utm_.*|fbclid|gclid|dclid|msclkid|mc_cid|mc_eid|_ga|_gl|igshid)$/i.test(key))
-      url.searchParams.delete(key)
-  }
-  return url.href
 }
 
 function cleanTitle(title: string, site: string): string {

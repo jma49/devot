@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config'
 import { budgetScale } from './tests/support/budget.ts'
 import { testSelection } from './tests/support/test-selection.ts'
 
-const include = ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}']
+const include = ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}', 'connectors/grok/*.test.ts']
 // Benchmarks and real builds: about half the suite's time in a few dozen files. `pnpm test` and CI
 // run the builds after the rest, then the benchmarks, so a timing never shares the CPU with a
 // build; `pnpm test:fast` (the pre-push hook) leaves both out.

@@ -1,0 +1,16 @@
+{
+  "name": "@devot/grok-reading-inbox",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node setup.js",
+    "test": "vitest run --root ../.. connectors/grok/inbox.test.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
