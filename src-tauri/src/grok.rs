@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
@@ -49,6 +50,7 @@ pub(crate) struct Inbox {
     current: Mutex<Option<Grant>>,
     loaded: Mutex<bool>,
     wake: Condvar,
+    changes: AtomicU64,
 }
 
 impl Inbox {
@@ -62,6 +64,7 @@ impl Inbox {
     }
 
     fn changed(&self) {
+        self.changes.fetch_add(1, Ordering::SeqCst);
         self.wake.notify_all();
         let _ = self.app.emit_to(crate::settings::LABEL, EVENT, ());
     }
@@ -455,6 +458,14 @@ fn backoff(failures: u32) -> Duration {
         .min(RETRY_MAX)
 }
 
+/// Waits out a retry delay, ending it early once a consent or disconnect changes the grant.
+/// `changed` counts under the grant lock, so a change between the failure and the wait is not lost.
+fn rest<T>(wake: &Condvar, guarded: &Mutex<T>, changes: &AtomicU64, delay: Duration, seen: u64) {
+    let _ = wake.wait_timeout_while(lock(guarded), delay, |_| {
+        changes.load(Ordering::SeqCst) == seen
+    });
+}
+
 pub(crate) fn install(app: &tauri::App, dir: &Path) {
     let inbox = Arc::new(Inbox {
         app: app.handle().clone(),
@@ -463,17 +474,25 @@ pub(crate) fn install(app: &tauri::App, dir: &Path) {
         current: Mutex::default(),
         loaded: Mutex::default(),
         wake: Condvar::new(),
+        changes: AtomicU64::new(0),
     });
     app.manage(inbox.clone());
     if ORIGIN.is_some() {
         std::thread::spawn(move || {
             let mut failures = 0;
             loop {
+                let seen = inbox.changes.load(Ordering::SeqCst);
                 if inbox.poll().is_ok() {
                     failures = 0;
                 } else {
                     failures += 1;
-                    std::thread::sleep(backoff(failures));
+                    rest(
+                        &inbox.wake,
+                        &inbox.current,
+                        &inbox.changes,
+                        backoff(failures),
+                        seen,
+                    );
                 }
             }
         });
@@ -517,6 +536,28 @@ mod tests {
         assert_eq!(backoff(5), Duration::from_secs(80));
         assert_eq!(backoff(9), RETRY_MAX);
         assert_eq!(backoff(u32::MAX), RETRY_MAX);
+    }
+
+    #[test]
+    fn a_grant_change_ends_the_retry_delay() {
+        let shared = Arc::new((Condvar::new(), Mutex::new(()), AtomicU64::new(0)));
+        let other = shared.clone();
+        let started = Instant::now();
+        let changer = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(50));
+            let _guard = lock(&other.1);
+            other.2.fetch_add(1, Ordering::SeqCst);
+            other.0.notify_all();
+        });
+        rest(&shared.0, &shared.1, &shared.2, Duration::from_secs(60), 0);
+        changer.join().unwrap();
+        assert!(started.elapsed() < Duration::from_secs(30));
+        let started = Instant::now();
+        rest(&shared.0, &shared.1, &shared.2, Duration::from_secs(60), 0);
+        assert!(
+            started.elapsed() < Duration::from_secs(30),
+            "a change before the wait is not lost"
+        );
     }
 
     #[test]
