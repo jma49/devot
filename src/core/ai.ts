@@ -173,6 +173,7 @@ export interface AiNewNote {
   title: string
   markdown: string
   notebook: string
+  notebookMatch?: 'id' | 'name'
 }
 
 export interface AiPatch {
@@ -327,10 +328,11 @@ export function createAiService(options: AiServiceOptions): AiService {
 
   const ref = (book: BookRecord): AiNotebookRef => ({ id: book.id, name: book.name })
 
-  const resolveBook = async (notebook: string): Promise<BookRecord> => {
+  const resolveBook = async (notebook: string, match?: 'id' | 'name'): Promise<BookRecord> => {
     const books = await allowed()
     const byId = books.get(notebook)
-    if (byId) return byId
+    if (byId && match !== 'name') return byId
+    if (match === 'id') throw new Error('E_BOOK_NOT_FOUND')
     const named = [...books.values()].filter((b) => b.name === notebook)
     if (named.length > 1) throw new Error('E_BOOK_AMBIGUOUS')
     const [book] = named
@@ -447,12 +449,12 @@ export function createAiService(options: AiServiceOptions): AiService {
       }
     },
 
-    async create({ title, markdown, notebook }) {
+    async create({ title, markdown, notebook, notebookMatch }) {
       const clean = cleanTitle(title)
       const body = lineFeeds(markdown)
       checkBody(body)
       return atomically(async () => {
-        const book = await resolveBook(notebook)
+        const book = await resolveBook(notebook, notebookMatch)
         const id = await notes.create(clean, book.id)
         await touching(id, () =>
           notes.agentWrite(id, { writer: options.writer(), markdown: body, created: true }),

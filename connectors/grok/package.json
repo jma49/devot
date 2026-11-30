@@ -1,0 +1,17 @@
+{
+  "name": "@devot/grok-reading-inbox",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node setup.js",
+    "gateway": "node host.js",
+    "test": "vitest run --root ../.. connectors/grok"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

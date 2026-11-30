@@ -18259,6 +18259,244 @@
         }
       }
     },
+    "integrations.grok" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grok Bot"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grok Bot"
+          }
+        }
+      }
+    },
+    "integrations.grokAllow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许"
+          }
+        }
+      }
+    },
+    "integrations.grokBook" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading notebook"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阅读笔记本"
+          }
+        }
+      }
+    },
+    "integrations.grokBrowserHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the Mac with your library, open Devot to choose a notebook. Only approve a connection you just started in Grok Bot."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在保存笔记库的 Mac 上打开 Devot，选择一个笔记本。仅批准你刚刚在 Grok Bot 中发起的连接。"
+          }
+        }
+      }
+    },
+    "integrations.grokChoose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a notebook"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择一个笔记本"
+          }
+        }
+      }
+    },
+    "integrations.grokConnected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Authorized notebook: {book}"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已授权的笔记本：{book}"
+          }
+        }
+      }
+    },
+    "integrations.grokConsent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Grok Bot to add articles to this notebook. Devot’s gateway forwards articles to this Mac without storing them. Grok cannot read, edit or delete existing notes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许 Grok Bot 向这个笔记本添加文章。Devot 网关会将文章转发到这台 Mac，但不会存储文章。Grok 不能读取、编辑或删除已有笔记。"
+          }
+        }
+      }
+    },
+    "integrations.grokFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not complete the connection. Check AI write access and try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法完成连接。请检查 AI 写入权限并重试。"
+          }
+        }
+      }
+    },
+    "integrations.grokIdle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Devot in Grok Bot, then authorize it on this Mac. Keep Devot running to receive articles."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Grok Bot 中添加 Devot，然后在这台 Mac 上授权。接收文章时请保持 Devot 运行。"
+          }
+        }
+      }
+    },
+    "integrations.grokListing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add in Grok Bot"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Grok Bot 中添加"
+          }
+        }
+      }
+    },
+    "integrations.grokOpen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Devot"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Devot"
+          }
+        }
+      }
+    },
+    "integrations.grokPairing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish authorizing in your browser."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在浏览器中完成授权。"
+          }
+        }
+      }
+    },
+    "integrations.grokPrerequisite" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under AI Tools, enable Read and Write and allow at least one notebook. Then return here to authorize Grok."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在「AI 工具」中开启读写权限，并允许访问至少一个笔记本，再回到这里授权 Grok。"
+          }
+        }
+      }
+    },
+    "integrations.grokRevoking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnected on this Mac. Waiting to confirm revocation with Grok."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在此 Mac 上断开连接，正在等待服务端确认撤销授权。"
+          }
+        }
+      }
+    },
     "integrations.installExtension" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18391,6 +18629,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "替换"
+          }
+        }
+      }
+    },
+    "integrations.reviewAccess" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review access settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看访问权限"
           }
         }
       }

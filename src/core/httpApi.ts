@@ -230,12 +230,16 @@ export async function runHttpApiCall(
       const hits = await ai.search(text(args, 'query'), limit as number | undefined)
       return { results: hits.map((hit) => ({ ...hit, updatedAt: iso(hit.updatedAt) })) }
     }
-    case 'notes.create':
+    case 'notes.create': {
+      const match = args['notebookMatch']
+      if (match !== undefined && match !== 'id' && match !== 'name') throw invalid()
       return ai.create({
         title: text(args, 'title'),
         markdown: text(args, 'markdown'),
         notebook: text(args, 'notebook'),
+        ...(match === undefined ? {} : { notebookMatch: match }),
       })
+    }
     case 'notes.read':
       return noteJson(await ai.read(noteId(call)))
     case 'notes.update':

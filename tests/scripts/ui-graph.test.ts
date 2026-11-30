@@ -136,6 +136,7 @@ it('reaches every UI source in the repository from a page, a lazy boundary or a 
   })
   // Shared by unit tests only, or the Mac's native text, which Rust reads (scripts/i18n/rust.ts).
   expect(unreached).toEqual([
+    'src/core/cleanUrl.ts', // Used by the clipper and hosted connector, not an app page.
     'src/renderer/src/i18n/en/native.ts',
     'src/renderer/src/i18n/zh-Hans/native.ts',
     'src/renderer/src/menuLines.ts',
