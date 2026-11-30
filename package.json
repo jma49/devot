@@ -27,6 +27,7 @@
     "lint": "oxlint --deny-warnings && node scripts/tokens/swift-literals.ts",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
+    "grok:connect": "pnpm --filter @devot/grok-reading-inbox start",
     "test": "vitest run",
     "test:fast": "vitest run --project fast",
     "test:policy": "vitest run --project fast tests/policy tests/tokens",

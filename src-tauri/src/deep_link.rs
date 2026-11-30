@@ -85,6 +85,9 @@ pub enum Link {
         id: &'static str,
     },
     Today,
+    Grok {
+        ticket: String,
+    },
     /// Files from the `devot` command (`cli`); no URL makes one.
     Import {
         scan: crate::import::Scan,
@@ -219,6 +222,16 @@ pub(crate) fn parse(url: &str, scheme: &str) -> Result<Link, &'static str> {
     }
     let (host, id) = rest.split_once('/').ok_or("E_URL_PATH")?;
     match host {
+        "grok"
+            if id.len() == 43
+                && id
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')) =>
+        {
+            Ok(Link::Grok {
+                ticket: id.to_owned(),
+            })
+        }
         // Canonical lowercase UUIDv7 only: nothing else fits, a `/`, `?`
         // or `#` included.
         "note" if valid_note_id(id) => Ok(Link::Note { id: id.to_owned() }),
@@ -490,6 +503,7 @@ fn link_of(url: &str, licence: Option<&crate::licence::Licence>) -> Option<Link>
 /// quick capture and installs plugins from a link.
 fn taken_here(link: Link) -> Result<Link, &'static str> {
     match link {
+        Link::Grok { .. } if !cfg!(target_os = "macos") => Err("E_URL_GROK_ELSEWHERE"),
         Link::Pair { .. } if !cfg!(target_os = "ios") => Err("E_URL_PAIR_ELSEWHERE"),
         Link::Capture { .. } if cfg!(mobile) => Err("E_URL_CAPTURE_ELSEWHERE"),
         Link::Plugin { .. } if cfg!(mobile) => Err("E_URL_PLUGIN_ELSEWHERE"),
@@ -520,6 +534,15 @@ fn checked(key: LicenceKey, licence: Option<&crate::licence::Licence>) -> Link {
 }
 
 pub(crate) fn deliver<R: Runtime>(app: &AppHandle<R>, link: Link) {
+    if let Link::Grok { ticket } = link {
+        #[cfg(target_os = "macos")]
+        if let Some(inbox) = app.try_state::<std::sync::Arc<crate::grok::Inbox>>() {
+            inbox.offer(ticket);
+        }
+        #[cfg(not(target_os = "macos"))]
+        let _ = ticket;
+        return;
+    }
     if let Link::Capture { prefill } = link {
         #[cfg(desktop)]
         crate::capture_link::deliver(app, prefill);
@@ -1051,6 +1074,26 @@ mod tests {
                 Err("E_URL_COMMAND"),
                 "{id}"
             );
+        }
+    }
+
+    #[test]
+    fn grok_links_offer_only_a_fixed_length_ticket_never_an_origin_or_destination() {
+        let ticket = "A".repeat(43);
+        assert_eq!(
+            parse(&format!("devot://grok/{ticket}"), "devot"),
+            Ok(Link::Grok {
+                ticket: ticket.clone()
+            })
+        );
+        for tail in [
+            "",
+            "/",
+            "https://example.org",
+            &format!("{ticket}?book=x"),
+            &format!("{ticket}#x"),
+        ] {
+            assert!(parse(&format!("devot://grok/{tail}"), "devot").is_err());
         }
     }
 

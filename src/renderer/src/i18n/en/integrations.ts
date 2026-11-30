@@ -1,9 +1,35 @@
 export const prefixes = ['integrations', 'mcpAccess', 'httpApi', 'plugins', 'deepLink']
 
 export const messages = {
+  'integrations.grok': 'Grok Bot',
+  'integrations.grokOpen': 'Open Devot',
+  'integrations.grokBrowserHint':
+    'On the Mac with your library, open Devot to choose a notebook. Only approve a connection you just started in Grok Bot.',
+  'integrations.grokConsent':
+    'Allow Grok Bot to add articles to this notebook. Devot’s gateway forwards articles to this Mac without storing them. Grok cannot read, edit or delete existing notes.',
+  'integrations.grokIdle':
+    'Add Devot in Grok Bot, then authorize it on this Mac. Keep Devot running to receive articles.',
+  'integrations.grokAllow': 'Allow',
+  'integrations.grokPairing': 'Finish authorizing in your browser.',
+  'integrations.grokChoose': 'Choose a notebook',
+  'integrations.grokPrerequisite':
+    'Under AI Tools, enable Read and Write and allow at least one notebook. Then return here to authorize Grok.',
+  'integrations.grokRevoking': 'Disconnected on this Mac. Waiting to confirm revocation with Grok.',
+  'integrations.grokListing': 'Add in Grok Bot',
+  'integrations.grokBook': 'Reading notebook',
+  'integrations.grokConnected': 'Authorized notebook: {book}',
+  'integrations.grokFailed':
+    'Could not complete the connection. Check AI write access and try again.',
   'integrations.title': 'Integrations',
   'integrations.detail':
-    'Claude Code, Codex and Claude Desktop can search, read, create and edit notes through Devot. Nothing else needs to be installed.',
+    'Connect the app where you want to use your notes. You choose which notebooks it can access. No writing model or API key is needed here.',
+  'integrations.openWriting': 'Set up writing assistance',
+  'integrations.clientsHint':
+    'Choose Connect to review the setup before anything changes. Then choose notebooks and permissions under AI Tools.',
+  'integrations.chooseShared': 'Choose notebooks to share',
+  'integrations.configuredNoBooks': 'An app is configured, but no notebooks are shared yet.',
+  'integrations.reviewAccess': 'Review access settings',
+  'integrations.connectedCli': '{client} is configured. Start a new session to use Devot.',
   'integrations.temporary':
     'Devot is running from a disk image or a temporary copy. Move it to Applications and open it again before connecting a client.',
   'integrations.setupFailed': 'Devot could not read the client configurations.',
@@ -11,8 +37,16 @@ export const messages = {
     'No notebook allows AI access yet, so AI tools see no notes. Use Choose\u2026 in the Notebooks row, or right-click a notebook in the sidebar and choose Allow AI Access.',
   'integrations.noNotebooks':
     'Devot has no notebooks yet, so AI tools see no notes. Create one in the sidebar, then turn on Allow AI Access; an AI tool can also create one with create_notebook.',
-  'integrations.aiAccessCount': '{allowed} of {notebooks} notebooks allow AI access.',
   'integrations.claudeCode': 'Claude Code',
+  'integrations.antigravity': 'Antigravity CLI (agy)',
+  'integrations.agyMissing':
+    'Install the Antigravity CLI to connect or remove an existing connection.',
+  'integrations.agyDisabled': 'Disabled in Antigravity',
+  'integrations.agyHint': 'Or register Devot with the Antigravity CLI in Terminal.',
+  'integrations.agyConfirm':
+    'Devot runs this command to register its MCP server with Antigravity. Start a new agy session to use it.',
+  'integrations.agyRemove':
+    'Devot runs agy mcp remove devot. Other Antigravity servers are not changed.',
   'integrations.claudeCodeHint': 'Or run this command in Terminal.',
   'integrations.codex': 'Codex',
   'integrations.codexHint': 'Or add this to ~/.codex/config.toml.',
@@ -26,7 +60,7 @@ export const messages = {
   'integrations.copied': 'The {client} configuration was copied.',
   'integrations.copyFailed': 'The configuration could not be copied.',
   'integrations.stateNotConnected': 'Not connected',
-  'integrations.stateConnected': 'Connected',
+  'integrations.stateConnected': 'Configured',
   'integrations.stateStale': 'Points at a copy of Devot that has moved',
   'integrations.stateOther': 'Has a devot entry this Devot did not write',
   'integrations.stateUnreadable': 'Its file cannot be changed safely; set it up by hand',
@@ -55,9 +89,10 @@ export const messages = {
   'integrations.confirmDisconnect': 'Disconnect {client}?',
   'integrations.confirmDisconnectDetail':
     'Devot removes only its devot entry from {path}. Everything else in the file stays, and the file as it is now is kept at {backup}.',
-  'integrations.connected': '{client} is connected. Restart it if it is running.',
+  'integrations.connected':
+    '{client} is configured. Restart it if it is running, then ask it to list your Devot notebooks.',
   'integrations.disconnected': '{client} is disconnected. Restart it if it is running.',
-  'integrations.changeFailed': 'The client\u2019s configuration was not changed.',
+  'integrations.changeFailed': 'Setup did not finish. Check the client status before trying again.',
   'integrations.extensionOpened': 'Devot was opened as an extension. Continue in Claude Desktop.',
   'integrations.extensionFailed': 'The extension could not be opened. Is Claude Desktop installed?',
   'mcpAccess.title': 'AI Tools',
@@ -78,7 +113,7 @@ export const messages = {
   'mcpAccess.loadFailed': 'The AI Tools settings could not be read.',
   'mcpAccess.saveFailed': 'The AI Tools settings could not be changed.',
   'mcpAccess.quitFailed': 'Devot could not quit.',
-  'integrations.clientsTitle': 'Clients',
+  'integrations.clientsTitle': 'App Connectors (MCP)',
   'integrations.byHand': 'Set Up by Hand',
   'integrations.installExtension': 'Install Extension',
   'mcpAccess.notebooks': 'Notebooks',

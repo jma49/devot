@@ -1,9 +1,34 @@
 import type { messages as en } from '../en/integrations'
 
 export const messages: Record<keyof typeof en, string> = {
+  'integrations.grok': 'Grok Bot',
+  'integrations.grokOpen': '打开 Devot',
+  'integrations.grokBrowserHint':
+    '在保存笔记库的 Mac 上打开 Devot，选择一个笔记本。仅批准你刚刚在 Grok Bot 中发起的连接。',
+  'integrations.grokConsent':
+    '允许 Grok Bot 向这个笔记本添加文章。Devot 网关会将文章转发到这台 Mac，但不会存储文章。Grok 不能读取、编辑或删除已有笔记。',
+  'integrations.grokIdle':
+    '在 Grok Bot 中添加 Devot，然后在这台 Mac 上授权。接收文章时请保持 Devot 运行。',
+  'integrations.grokAllow': '允许',
+  'integrations.grokPairing': '请在浏览器中完成授权。',
+  'integrations.grokChoose': '选择一个笔记本',
+  'integrations.grokPrerequisite':
+    '请在「AI 工具」中开启读写权限，并允许访问至少一个笔记本，再回到这里授权 Grok。',
+  'integrations.grokRevoking': '已在此 Mac 上断开连接，正在等待服务端确认撤销授权。',
+  'integrations.grokListing': '在 Grok Bot 中添加',
+  'integrations.grokBook': '阅读笔记本',
+  'integrations.grokConnected': '已授权的笔记本：{book}',
+  'integrations.grokFailed': '无法完成连接。请检查 AI 写入权限并重试。',
   'integrations.title': '集成',
   'integrations.detail':
-    'Claude Code、Codex 和 Claude Desktop 可以通过 Devot 搜索、阅读、新建和编辑笔记，无需安装其他东西。',
+    '连接你想用来处理笔记的应用，并选择允许它访问的笔记本。这里不需要设置写作模型或填写模型 API 密钥。',
+  'integrations.openWriting': '设置写作辅助',
+  'integrations.clientsHint':
+    '点击「连接」先预览配置，确认后才会更改。然后在「AI 工具」中选择笔记本和访问权限。',
+  'integrations.chooseShared': '选择要共享的笔记本',
+  'integrations.configuredNoBooks': '应用已配置，但尚未共享任何笔记本。',
+  'integrations.reviewAccess': '查看访问权限',
+  'integrations.connectedCli': '{client} 已配置。请在新会话中使用 Devot。',
   'integrations.temporary':
     'Devot 正在从磁盘映像或临时副本运行。连接客户端之前，请把它移到“应用程序”文件夹并重新打开。',
   'integrations.setupFailed': 'Devot 无法读取客户端的配置。',
@@ -11,8 +36,14 @@ export const messages: Record<keyof typeof en, string> = {
     '还没有笔记本允许 AI 访问，所以 AI 工具看不到任何笔记。使用“笔记本”一行中的“选择…”，或在边栏中右键点按一个笔记本，选择“允许 AI 访问”。',
   'integrations.noNotebooks':
     'Devot 还没有笔记本，所以 AI 工具看不到任何笔记。在边栏中新建一个，然后打开“允许 AI 访问”；AI 工具也可以用 create_notebook 新建一个。',
-  'integrations.aiAccessCount': '{notebooks} 个笔记本中有 {allowed} 个允许 AI 访问。',
   'integrations.claudeCode': 'Claude Code',
+  'integrations.antigravity': 'Antigravity CLI (agy)',
+  'integrations.agyMissing': '安装 Antigravity CLI 后，即可连接或移除已有连接。',
+  'integrations.agyDisabled': '已在 Antigravity 中停用',
+  'integrations.agyHint': '也可以在终端中通过 Antigravity CLI 注册 Devot。',
+  'integrations.agyConfirm':
+    'Devot 将运行这条命令，在 Antigravity 中注册 MCP 服务。请在新的 agy 会话中使用。',
+  'integrations.agyRemove': 'Devot 将运行 agy mcp remove devot。其他 Antigravity 服务不会更改。',
   'integrations.claudeCodeHint': '也可以在“终端”中运行这条命令。',
   'integrations.codex': 'Codex',
   'integrations.codexHint': '也可以把这段添加到 ~/.codex/config.toml。',
@@ -26,7 +57,7 @@ export const messages: Record<keyof typeof en, string> = {
   'integrations.copied': '已拷贝 {client} 的配置。',
   'integrations.copyFailed': '无法拷贝配置。',
   'integrations.stateNotConnected': '未连接',
-  'integrations.stateConnected': '已连接',
+  'integrations.stateConnected': '已配置',
   'integrations.stateStale': '指向一个已移动的 Devot 副本',
   'integrations.stateOther': '有一个不是由这个 Devot 写入的 devot 条目',
   'integrations.stateUnreadable': '无法安全地修改它的文件；请手动设置',
@@ -55,9 +86,10 @@ export const messages: Record<keyof typeof en, string> = {
   'integrations.confirmDisconnect': '断开 {client} 的连接？',
   'integrations.confirmDisconnectDetail':
     'Devot 只会从 {path} 中移除它的 devot 条目。文件中的其他内容保持不变，文件当前的样子会保存在 {backup}。',
-  'integrations.connected': '已连接 {client}。如果它正在运行，请重新启动它。',
+  'integrations.connected':
+    '{client} 已配置。如果应用正在运行，请重启它，然后让它列出你的 Devot 笔记本。',
   'integrations.disconnected': '已断开 {client}。如果它正在运行，请重新启动它。',
-  'integrations.changeFailed': '没有更改客户端的配置。',
+  'integrations.changeFailed': '设置未完成。请先检查客户端状态，再重试。',
   'integrations.extensionOpened': '已将 Devot 作为扩展打开。请在 Claude Desktop 中继续。',
   'integrations.extensionFailed': '无法打开扩展。是否已安装 Claude Desktop？',
   'mcpAccess.title': 'AI 工具',
@@ -78,7 +110,7 @@ export const messages: Record<keyof typeof en, string> = {
   'mcpAccess.loadFailed': '无法读取“AI 工具”设置。',
   'mcpAccess.saveFailed': '无法更改“AI 工具”设置。',
   'mcpAccess.quitFailed': 'Devot 无法退出。',
-  'integrations.clientsTitle': '客户端',
+  'integrations.clientsTitle': '应用连接器（MCP）',
   'integrations.byHand': '手动设置',
   'integrations.installExtension': '安装扩展',
   'mcpAccess.notebooks': '笔记本',

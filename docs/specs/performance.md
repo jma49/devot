@@ -144,6 +144,7 @@ Part of the [architecture overview](../architecture.md).
   The main page loads no Markdown parser and no server renderer, as the core worker parses and converts Markdown.
   The import sheet and its folder layout and tree load only when an import opens.
   The core worker loads sync, the Markdown mirror, import, export, the AI service and gallery cards' renderer on their first use.
+  It loads localized starter templates only when a built-in template is requested, not to initialize the service or read a user's own template.
   A stop, or a later start, made while sync's code loads wins, and starts made while the mirror's code loads make one mirror (`lazyStart.ts`).
   Once the window is idle, warm-up renders a short sample with only the code languages, math and emoji that the open note and the first 20 listed notes use, so the next note opened from the list opens warm without a fixed set of grammars kept in memory.
   The sample is rendered as one the page does not show (`PieceRenderer.sample`): the open note's pieces stay pinned and its next render still reuses the render before.

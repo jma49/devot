@@ -22,7 +22,9 @@ export const messages: Record<keyof typeof en, string> = {
     '只有在你发起 AI 操作时，Devot 才会把文字发给 AI 服务商，而且只发送开启了“允许 AI 访问”的笔记本中的文字。请求从这台 Mac 直接发往你选择的服务商，使用你自己的密钥。密钥保存在 macOS 钥匙串中，从不写入 Devot 的设置文件。',
   'aiSettings.suggestTitle': '续写建议',
   'aiSettings.suggestOnIdle': '停顿时给出建议',
-  'aiSettings.lede': '只有在你发起 AI 操作时，Devot 才会发送文字，而且只来自允许 AI 访问的笔记本。',
+  'aiSettings.lede':
+    '为 Devot 内的改写、续写和编辑建议选择模型。这些功能仅使用你允许访问的笔记本，不会把笔记连接到其他应用。',
+  'aiSettings.openConnections': '连接外部应用',
   'aiSettings.modelTitle': '模型',
   'aiSettings.modelValue': '{label}：{model}，{provider}',
   'aiSettings.providerStatus': '{provider} · {status}',

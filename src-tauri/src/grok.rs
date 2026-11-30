@@ -1,0 +1,563 @@
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::{Duration, Instant};
+
+use rusqlite::{Connection, OptionalExtension, params};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use tauri::{AppHandle, Emitter, Manager, State};
+
+use crate::http_api::{
+    HttpApi,
+    routes::{self, Op},
+};
+use crate::keychain::Item;
+use crate::locks::lock;
+use crate::{hash, net, storage};
+
+const ORIGIN: Option<&str> = match option_env!("DEVOT_GROK_ORIGIN") {
+    Some(origin) if !origin.is_empty() => Some(origin),
+    _ => None,
+};
+const EVENT: &str = "devot://grok-changed";
+const STORE: &str = "E_GROK_STORE";
+const STALE: &str = "E_GROK_STALE";
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+enum Phase {
+    Pairing,
+    Active,
+    Revoking,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+struct Grant {
+    origin: String,
+    device: String,
+    notebook: String,
+    name: String,
+    phase: Phase,
+}
+
+pub(crate) struct Inbox {
+    app: AppHandle,
+    receipts: PathBuf,
+    pending: Mutex<Option<(String, Instant)>>,
+    current: Mutex<Option<Grant>>,
+    loaded: Mutex<bool>,
+    wake: Condvar,
+}
+
+impl Inbox {
+    pub fn offer(&self, ticket: String) {
+        if ORIGIN.is_none() {
+            return;
+        }
+        *lock(&self.pending) = Some((ticket, Instant::now()));
+        self.changed();
+        crate::settings::open_integrations(&self.app);
+    }
+
+    fn changed(&self) {
+        self.wake.notify_all();
+        let _ = self.app.emit_to(crate::settings::LABEL, EVENT, ());
+    }
+
+    fn item(&self) -> Item<'_> {
+        Item {
+            service: &self.app.config().identifier,
+            account: "grok-inbox-v1",
+        }
+    }
+
+    fn load(&self) -> Result<(), String> {
+        let mut loaded = lock(&self.loaded);
+        if !*loaded {
+            let item = self.item().get().map_err(|_| STORE)?;
+            let grant: Option<Grant> = item
+                .map(|data| serde_json::from_slice(&data))
+                .transpose()
+                .map_err(|_| STORE)?;
+            if grant
+                .as_ref()
+                .is_some_and(|g| Some(g.origin.as_str()) != ORIGIN)
+            {
+                return Err(STORE.into());
+            }
+            *lock(&self.current) = grant;
+            *loaded = true;
+        }
+        Ok(())
+    }
+
+    fn persist(&self, grant: Option<&Grant>) -> Result<(), String> {
+        match grant {
+            Some(g) => self.item().set(&serde_json::to_vec(g).map_err(|_| STORE)?),
+            None => self.item().delete().map(|_| ()),
+        }
+        .map_err(|_| STORE.into())
+    }
+
+    fn status(&self) -> Result<Value, String> {
+        if ORIGIN.is_none() {
+            return Ok(Value::Null);
+        }
+        self.load()?;
+        let current = lock(&self.current);
+        if let Some(g) = &*current {
+            return Ok(
+                json!({"kind":match g.phase {Phase::Revoking=>"revoking",Phase::Pairing=>"pairing",Phase::Active=>"bound"},"notebook":g.name,"revision":hash::sha256_hex(g.device.as_bytes())}),
+            );
+        }
+        let pending = lock(&self.pending);
+        let Some((s, _)) = pending
+            .as_ref()
+            .filter(|(_, t)| t.elapsed().as_secs() < 300)
+        else {
+            let plugin = option_env!("DEVOT_GROK_PLUGIN_ID").filter(|id| {
+                !id.is_empty()
+                    && id
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+            });
+            return Ok(
+                json!({"kind":"idle","listing":plugin.map(|id|format!("https://x.ai/bot/plugin/{id}"))}),
+            );
+        };
+        let revision = hash::sha256_hex(s.as_bytes());
+        drop(pending);
+        drop(current);
+        let books = self.books().unwrap_or_else(|_| json!({"notebooks":[]}));
+        Ok(json!({"kind":"offer","revision":revision,"books":books["notebooks"]}))
+    }
+
+    fn books(&self) -> Result<Value, String> {
+        let call = routes::call(Op::NotebooksList, None, None, &[]).map_err(|e| e.code)?;
+        self.app.state::<Arc<HttpApi>>().capture_call(&call)
+    }
+
+    fn consent(&self, revision: &str, notebook: Option<String>) -> Result<(), String> {
+        self.load()?;
+        let mut current = lock(&self.current);
+        if current.is_some() {
+            return Err(STALE.into());
+        }
+        let Some(notebook) = notebook else {
+            consume_offer(&self.pending, revision, |_| Ok(()))?;
+            self.changed();
+            return Ok(());
+        };
+        if !storage::valid_note_id(&notebook) {
+            return Err("E_BOOK_NOT_FOUND".into());
+        }
+        let books = self.books()?;
+        let name = book_name(&books, &notebook)
+            .ok_or("E_BOOK_NOT_FOUND")?
+            .to_owned();
+        let (device, finish) = consume_offer(&self.pending, revision, |ticket| {
+            let (_, approval) = post("/device/approve", json!({"ticket":ticket}))?;
+            Ok((
+                field(&approval, "device")?.to_owned(),
+                field(&approval, "finish")?.to_owned(),
+            ))
+        })?;
+        let origin = ORIGIN.ok_or(STALE)?;
+        let grant = Grant {
+            origin: origin.to_string(),
+            device,
+            notebook,
+            name,
+            phase: Phase::Pairing,
+        };
+        if let Err(error) = self.persist(Some(&grant)) {
+            // Do not open finish. Keep the credential for the worker to revoke before discarding it.
+            *current = Some(Grant {
+                phase: Phase::Revoking,
+                ..grant
+            });
+            self.changed();
+            return Err(error);
+        }
+        *current = Some(grant);
+        self.changed();
+        let opened = crate::external::open_external(format!("{origin}/finish/{finish}"));
+        if opened.is_err() {
+            let grant = current.as_mut().ok_or(STALE)?;
+            grant.phase = Phase::Revoking;
+            self.persist(Some(grant))?;
+        }
+        opened
+    }
+
+    fn disconnect(&self, revision: &str) -> Result<(), String> {
+        self.load()?;
+        let mut current = lock(&self.current);
+        let grant = current
+            .as_ref()
+            .filter(|g| hash::sha256_hex(g.device.as_bytes()) == revision)
+            .ok_or(STALE)?;
+        let revoked = Grant {
+            phase: Phase::Revoking,
+            ..grant.clone()
+        };
+        self.persist(Some(&revoked))?;
+        *current = Some(revoked);
+        self.changed();
+        Ok(())
+    }
+
+    fn poll(&self) -> Result<(), String> {
+        self.load()?;
+        let guard = self
+            .wake
+            .wait_while(lock(&self.current), |grant| grant.is_none())
+            .map_err(|_| STORE)?;
+        let grant = guard.clone().ok_or(STALE)?;
+        drop(guard);
+        let path = match grant.phase {
+            Phase::Revoking => "/device/revoke",
+            Phase::Pairing => "/device/check",
+            Phase::Active => "/device/poll",
+        };
+        let (status, data) = post(path, json!({"device":grant.device}))?;
+        let mut current = lock(&self.current);
+        if !current
+            .as_ref()
+            .is_some_and(|g| g.device == grant.device && g.phase == grant.phase)
+        {
+            return Ok(());
+        }
+        if matches!(grant.phase, Phase::Revoking) || status == 401 {
+            self.persist(None)?;
+            *current = None;
+            self.changed();
+            return Ok(());
+        }
+        if matches!(grant.phase, Phase::Pairing) && status == 200 {
+            let active = Grant {
+                phase: Phase::Active,
+                ..grant
+            };
+            self.persist(Some(&active))?;
+            *current = Some(active);
+            self.changed();
+            return Ok(());
+        }
+        if data.get("job").is_none() {
+            drop(current);
+            if status == 202 {
+                std::thread::sleep(Duration::from_secs(1));
+            }
+            return Ok(());
+        }
+        let job = field(&data, "job")?;
+        let mut result = match self.capture(&grant, &data) {
+            Ok(value) => value,
+            Err(code) => {
+                json!({"error": if crate::logs::is_error_code(&code) {code.as_str()} else {"E_CAPTURE_UNCONFIRMED"}})
+            }
+        };
+        drop(current);
+        result["job"] = json!(job);
+        result["device"] = json!(grant.device);
+        post("/device/receipt", result)?;
+        Ok(())
+    }
+
+    fn capture(&self, grant: &Grant, data: &Value) -> Result<Value, String> {
+        let key = data["key"]
+            .as_str()
+            .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+            .ok_or(STALE)?;
+        if book_name(&self.books()?, &grant.notebook).is_none() {
+            return Err("E_BOOK_NOT_FOUND".into());
+        }
+        let body = json!({"notebook":grant.notebook,"notebookMatch":"id","title":data["title"],"markdown":data["markdown"]});
+        let mut call = routes::call(Op::NotesCreate, None, None, body.to_string().as_bytes())
+            .map_err(|e| e.code)?;
+        call.client = Some(routes::Client {
+            name: "Grok Bot".into(),
+            session: hash::sha256_hex(grant.device.as_bytes())[..11].to_string(),
+        });
+        let api = self.app.state::<Arc<HttpApi>>();
+        let db = Connection::open(&self.receipts).map_err(|_| STORE)?;
+        receipt(
+            &db,
+            &grant.notebook,
+            key,
+            || {
+                let query = format!("q=bookId%3A{}%20{key}", grant.notebook);
+                let search =
+                    routes::call(Op::NotesSearch, None, Some(&query), &[]).map_err(|e| e.code)?;
+                let value = api.capture_call(&search)?;
+                let rows = value["results"].as_array().ok_or(STALE)?;
+                if rows.len() != 1 {
+                    return Err("E_CAPTURE_UNCONFIRMED".into());
+                }
+                let id = note_id(&rows[0])?;
+                let candidate = id.clone();
+                let book = grant.notebook.clone();
+                let marker = format!("<!-- devot-capture {key} -->");
+                let db = self.app.state::<storage::Db>();
+                if !tauri::async_runtime::block_on(
+                    db.call(move |store| store.matches_capture(&candidate, &book, &marker)),
+                )
+                .map_err(|_| STORE)?
+                {
+                    return Err("E_CAPTURE_UNCONFIRMED".into());
+                }
+                Ok(id)
+            },
+            || note_id(&api.capture_call(&call)?),
+        )
+    }
+}
+
+fn consume_offer<T>(
+    pending: &Mutex<Option<(String, Instant)>>,
+    revision: &str,
+    action: impl FnOnce(&str) -> Result<T, String>,
+) -> Result<T, String> {
+    let offer = lock(pending)
+        .as_ref()
+        .filter(|(s, t)| t.elapsed().as_secs() < 300 && hash::sha256_hex(s.as_bytes()) == revision)
+        .cloned()
+        .ok_or(STALE)?;
+    let result = action(&offer.0)?;
+    let mut current = lock(pending);
+    if current.as_ref() == Some(&offer) {
+        current.take();
+    }
+    Ok(result)
+}
+
+fn note_id(value: &Value) -> Result<String, String> {
+    value["id"]
+        .as_str()
+        .filter(|s| storage::valid_note_id(s))
+        .map(str::to_string)
+        .ok_or_else(|| "E_CAPTURE_UNCONFIRMED".into())
+}
+
+fn receipt(
+    db: &Connection,
+    book: &str,
+    key: &str,
+    recover: impl FnOnce() -> Result<String, String>,
+    create: impl FnOnce() -> Result<String, String>,
+) -> Result<Value, String> {
+    db.execute_batch("CREATE TABLE IF NOT EXISTS receipts(book TEXT NOT NULL, key TEXT NOT NULL, note TEXT, PRIMARY KEY(book,key)) STRICT").map_err(|_|STORE)?;
+    let previous: Option<Option<String>> = db
+        .query_row(
+            "SELECT note FROM receipts WHERE book=?1 AND key=?2",
+            params![book, key],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(|_| STORE)?;
+    let (status, id) = match previous {
+        Some(Some(id)) => return Ok(json!({"status":"already_collected","id":id})),
+        Some(None) => ("already_collected", recover()?),
+        None => {
+            db.execute(
+                "INSERT INTO receipts(book,key) VALUES(?1,?2)",
+                params![book, key],
+            )
+            .map_err(|_| STORE)?;
+            match create() {
+                Ok(id) => ("saved", id),
+                Err(code) => {
+                    if matches!(
+                        code.as_str(),
+                        "E_HTTP_READ_ONLY"
+                            | "E_APP_QUITTING"
+                            | "E_LICENCE_REQUIRED"
+                            | "E_MCP_ACCESS_OFF"
+                            | "E_BOOK_NOT_FOUND"
+                            | "E_HTTP_API_UNAVAILABLE"
+                    ) {
+                        db.execute(
+                            "DELETE FROM receipts WHERE book=?1 AND key=?2",
+                            params![book, key],
+                        )
+                        .map_err(|_| STORE)?;
+                    }
+                    return Err(code);
+                }
+            }
+        }
+    };
+    db.execute(
+        "UPDATE receipts SET note=?3 WHERE book=?1 AND key=?2",
+        params![book, key, id],
+    )
+    .map_err(|_| STORE)?;
+    Ok(json!({"status":status,"id":id}))
+}
+
+fn book_name<'a>(value: &'a Value, id: &str) -> Option<&'a str> {
+    value["notebooks"]
+        .as_array()?
+        .iter()
+        .find(|v| v["id"].as_str() == Some(id))?["name"]
+        .as_str()
+}
+
+fn field<'a>(v: &'a Value, key: &str) -> Result<&'a str, String> {
+    v[key]
+        .as_str()
+        .filter(|s| {
+            s.len() == 43
+                && s.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+        })
+        .ok_or_else(|| STALE.into())
+}
+
+fn post(path: &str, body: Value) -> Result<(u16, Value), String> {
+    let origin = ORIGIN.ok_or(STALE)?;
+    let url = net::https_url(&format!("{origin}{path}"))?;
+    if url.origin().ascii_serialization() != origin {
+        return Err("E_GATEWAY_CONFIG".into());
+    }
+    let answer = net::post(&net::Post {
+        url: &url,
+        body: &body.to_string(),
+        accept: "application/json",
+        content_type: "application/json",
+        timeout: Duration::from_secs(28),
+        max_bytes: 128 * 1024,
+    })?;
+    if answer.status == 401 {
+        return Ok((401, Value::Null));
+    }
+    if !matches!(answer.status, 200 | 202) || answer.truncated {
+        return Err("E_GATEWAY_REQUEST".into());
+    }
+    Ok((
+        answer.status,
+        serde_json::from_slice(&answer.body).map_err(|_| STALE)?,
+    ))
+}
+
+pub(crate) fn install(app: &tauri::App, dir: &Path) {
+    let inbox = Arc::new(Inbox {
+        app: app.handle().clone(),
+        receipts: dir.join("grok-receipts.sqlite"),
+        pending: Mutex::default(),
+        current: Mutex::default(),
+        loaded: Mutex::default(),
+        wake: Condvar::new(),
+    });
+    app.manage(inbox.clone());
+    if ORIGIN.is_some() {
+        std::thread::spawn(move || {
+            loop {
+                if inbox.poll().is_err() {
+                    std::thread::sleep(Duration::from_secs(5));
+                }
+            }
+        });
+    }
+}
+
+async fn work<T: Send + 'static>(
+    inbox: State<'_, Arc<Inbox>>,
+    f: impl FnOnce(&Inbox) -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    let inbox = inbox.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || f(&inbox))
+        .await
+        .map_err(|_| STALE)?
+}
+
+#[tauri::command]
+pub async fn grok_status(inbox: State<'_, Arc<Inbox>>) -> Result<Value, String> {
+    work(inbox, Inbox::status).await
+}
+#[tauri::command]
+pub async fn grok_consent(
+    inbox: State<'_, Arc<Inbox>>,
+    revision: String,
+    notebook: Option<String>,
+) -> Result<(), String> {
+    work(inbox, move |i| i.consent(&revision, notebook)).await
+}
+#[tauri::command]
+pub async fn grok_disconnect(inbox: State<'_, Arc<Inbox>>, revision: String) -> Result<(), String> {
+    work(inbox, move |i| i.disconnect(&revision)).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn failed_approval_preserves_offer_and_completion_does_not_clear_a_newer_offer() {
+        let pending = Mutex::new(Some(("first".to_owned(), Instant::now())));
+        let revision = hash::sha256_hex(b"first");
+        assert!(consume_offer(&pending, &revision, |_| Err::<(), _>("offline".into())).is_err());
+        consume_offer(&pending, &revision, |_| {
+            *lock(&pending) = Some(("next".into(), Instant::now()));
+            Ok(())
+        })
+        .unwrap();
+        consume_offer(&pending, &hash::sha256_hex(b"next"), |_| Ok(())).unwrap();
+        assert!(lock(&pending).is_none());
+    }
+
+    #[test]
+    fn shutdown_before_dispatch_allows_a_new_write_after_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("receipts.sqlite");
+        assert!(
+            receipt(
+                &Connection::open(&path).unwrap(),
+                "a",
+                "key",
+                || panic!(),
+                || Err("E_APP_QUITTING".into())
+            )
+            .is_err()
+        );
+        assert_eq!(
+            receipt(
+                &Connection::open(path).unwrap(),
+                "a",
+                "key",
+                || panic!(),
+                || Ok("new".into())
+            )
+            .unwrap()["status"],
+            "saved"
+        );
+    }
+    #[test]
+    fn ambiguous_write_recovers_without_replaying_even_after_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("receipts.sqlite");
+        let fail = || Err("E_HTTP_API_TIMEOUT".to_owned());
+        assert!(
+            receipt(
+                &Connection::open(&file).unwrap(),
+                "a",
+                "key",
+                || panic!(),
+                fail
+            )
+            .is_err()
+        );
+        let db = Connection::open(file).unwrap();
+        assert_eq!(
+            receipt(&db, "a", "key", || Ok("old".into()), || panic!()).unwrap()["id"],
+            "old"
+        );
+        assert_eq!(
+            receipt(&db, "a", "key", || panic!(), || panic!()).unwrap()["status"],
+            "already_collected"
+        );
+        assert_eq!(
+            receipt(&db, "b", "key", || panic!(), || Ok("new".into())).unwrap()["status"],
+            "saved"
+        );
+    }
+}

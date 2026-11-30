@@ -57,9 +57,11 @@ pub fn route(link: &Link) -> Option<Route> {
                 note_id: id.clone(),
             }],
         }),
-        Link::Note { .. } | Link::Import { .. } | Link::Capture { .. } | Link::Plugin { .. } => {
-            None
-        }
+        Link::Grok { .. }
+        | Link::Note { .. }
+        | Link::Import { .. }
+        | Link::Capture { .. }
+        | Link::Plugin { .. } => None,
         Link::Today => Some(Route::Today {}),
         Link::Licence { key, .. } => Some(Route::Licence {
             prefill: key.clone(),

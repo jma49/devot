@@ -5062,6 +5062,25 @@ button.note-info-row:focus-visible {
   gap: var(--space-3);
 }
 
+.connector-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.client-row .client-state {
+  padding-inline-start: calc(var(--size-icon-md) + var(--space-4));
+}
+
+.settings-pane-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-text);
+  font: inherit;
+  text-decoration: underline;
+}
+
 .client-state-dot {
   flex: none;
   width: var(--space-4);
@@ -5144,14 +5163,14 @@ button.note-info-row:focus-visible {
 }
 
 /* A provider's mark on its maker's colour, as the Settings sidebar's tiles: the same in every theme. */
-.provider-mark[data-provider='codexCli'] {
-  background: var(--color-icon-tile-codex);
-  color: var(--color-icon-tile-foreground);
+.provider-mark:has(> img) {
+  box-shadow: none;
 }
 
-.provider-mark[data-provider='claudeCli'] {
-  background: var(--color-icon-tile-claude-code);
-  color: var(--color-icon-tile-foreground);
+.provider-mark > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .provider-mark[data-provider='anthropic'] {

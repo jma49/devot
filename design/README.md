@@ -148,6 +148,11 @@ A pop-up button (the note's Notebook and Status pickers) grows to `size.popup-ma
 
 ## Icons
 
+Claude Code uses the [official docs favicon](https://code.claude.com/docs/en/overview), Codex uses the icon from [OpenAI's macOS app](https://developers.openai.com/codex/app), and Antigravity uses [Google's color logo](https://antigravity.google/assets/image/antigravity-logo.png), bundled locally at 64 px for client identification.
+The remaining Agents sidebar marks come from [LobeHub Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` 1.106.0 (`icons/agent-marks.json`, MIT notice in `icons/agent-marks.LICENSE`).
+Claude Desktop uses [Claude's product favicon](https://claude.com/icon.png).
+All marks use the row's icon size; only monochrome marks inherit its tint, and an unrecognized client uses the selected icon style's generic AI symbol.
+
 Icons are SF Symbols, rendered by the system at runtime through AppKit on macOS and UIKit on iOS (the `symbol_png` Tauri command), then cached per name, size and appearance. This repository stores symbol names only, never symbol artwork. SF Symbols may only be used in software for Apple platforms and never in logos or app icons, so Devot's own app icon and logo must be original artwork.
 
 Toolbar buttons use `lg` (the view-mode segments `md`). SF Symbols start at the size's `boxPoints` point size and weight. The renderer measures actual ink, centres it in the fixed box, and reduces only ink that exceeds that box; transparent PNG padding never enlarges the box or makes the symbol overhang. A disabled button differs only by `opacity.disabled`.

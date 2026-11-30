@@ -115,6 +115,7 @@ This list follows the current source; see the [release notes](https://github.com
 - Import an Obsidian vault on Mac, bringing across note properties and converting Canvas files into notes.
 - Export a note, a selection, a notebook or all notes as Markdown or HTML; export a note as PDF; print.
 - **Share on Web** publishes an encrypted, read-only page with an expiry date; anyone with the link can read it.
+- Collect articles from X with the [Grok Bot reading inbox](connectors/grok/README.md) and find them again from a Devot-connected agent.
 - Keep a Markdown mirror folder up to date with every note (below).
 
 **Sync, on your terms**

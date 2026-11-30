@@ -167,7 +167,7 @@ pub(crate) fn is_executable(path: &Path) -> bool {
     }
 }
 
-fn find_cli(
+pub(crate) fn find_cli(
     name: &str,
     anywhere: &[&str],
     in_home: &[&str],

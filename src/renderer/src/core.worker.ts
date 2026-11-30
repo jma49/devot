@@ -65,7 +65,6 @@ import { fromWireRelay, relayOut, type RelayOut, type WireRelay } from './noteRe
 import { importRuns } from './importRuns'
 import { lazyEngine, lazyOnce } from './lazyStart'
 import type { SaveProblemsMessage } from './saving'
-import { starterTemplates } from './starterTemplates'
 import type { WireSync, WireTransport } from './storage/syncWire'
 import { fromWire, type WireStorage } from './storage/wire'
 import { forwardWorkerLogs, type WorkerLogMessage } from './workerLog'
@@ -238,7 +237,7 @@ const coreApi = {
       tags,
       clock,
       newId: ids,
-      starters: starterTemplates,
+      starters: async () => (await import('./starterTemplates')).starterTemplates(),
     })
     // Its own note service: its writes reach the notes held here as changes from outside
     // (the page merges them, see httpApiHost).

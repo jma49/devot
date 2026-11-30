@@ -3663,6 +3663,33 @@ fn replaces_a_notes_agent_writes_with_each_write_that_carries_them_keeping_seen(
 }
 
 #[test]
+fn recovery_requires_a_creation_record_and_an_exact_marker_in_the_granted_book() {
+    let (_dir, mut store) = temp_store();
+    let mut b = book("b", "Reading", "1");
+    b.ai_access = true;
+    store.put_book(&b).unwrap();
+    let marker = "<!-- devot-capture abc -->";
+    let mut n = note("n", "Article", 10);
+    n.book_id = Some("b".into());
+    n.body_md = marker.into();
+    store.put_note(&n, &[]).unwrap();
+    assert!(!store.matches_capture("n", "b", marker).unwrap());
+    let mut w = agent_write("AAAAAAAAAAA", "mcp", 10);
+    w.name = "Grok Bot".into();
+    w.created = true;
+    store
+        .put_note_with_writes(&based_on(1, n), &[], Some(&[w]))
+        .unwrap();
+    assert!(store.matches_capture("n", "b", marker).unwrap());
+    assert!(
+        !store
+            .matches_capture("n", "b", "<!-- devot-capture xyz -->")
+            .unwrap()
+    );
+    assert!(!store.matches_capture("n", "other", marker).unwrap());
+}
+
+#[test]
 fn lists_unseen_agent_writes_older_than_the_newest_limit() {
     let (_dir, mut store) = temp_store();
     store.put_note(&note("a", "A", 10), &[]).unwrap();

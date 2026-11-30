@@ -7,10 +7,18 @@ import { changeLogger } from '../failure'
 
 const SERVER_NAME = 'devot'
 
-const MCP_CLIENTS = ['claudeCode', 'codex', 'claudeDesktop'] as const
+const MCP_CLIENTS = ['claudeCode', 'codex', 'claudeDesktop', 'antigravity'] as const
 export type McpClient = (typeof MCP_CLIENTS)[number]
 
-const CONNECTION_STATES = ['notConnected', 'connected', 'stale', 'other', 'unreadable'] as const
+const CONNECTION_STATES = [
+  'notConnected',
+  'connected',
+  'stale',
+  'other',
+  'unreadable',
+  'notInstalled',
+  'disabled',
+] as const
 export type McpConnectionState = (typeof CONNECTION_STATES)[number]
 
 export interface McpClientStatus {
@@ -29,7 +37,7 @@ export interface McpClientStatus {
   /** The file as shown; Rust refuses a change once the file is no longer this. */
   revision: string
   /** Whether Devot edits the file, or runs the client's own CLI (`claude mcp`). */
-  via: 'file' | 'claudeCli'
+  via: 'file' | 'claudeCli' | 'agyCli'
 }
 
 export interface McpSetup {
@@ -87,6 +95,10 @@ export function codexConfig(setup: ConfigSetup): string {
   return `[mcp_servers.${SERVER_NAME}]\ncommand = ${command}\nargs = [${args}]\n`
 }
 
+export function agyCommand(setup: ConfigSetup): string {
+  return `agy mcp add ${SERVER_NAME} -- ${[commandOf(setup), ...setup.args].map(shellWord).join(' ')}`
+}
+
 export function mcpServersJson(setup: ConfigSetup): string {
   const config = {
     mcpServers: { [SERVER_NAME]: { command: commandOf(setup), args: setup.args } },
@@ -114,7 +126,7 @@ export function asMcpClientStatus(value: unknown): McpClientStatus | null {
     missing: missing === true,
     preview: textOrNull(preview),
     revision: typeof revision === 'string' ? revision : '',
-    via: via === 'claudeCli' ? 'claudeCli' : 'file',
+    via: via === 'claudeCli' || via === 'agyCli' ? via : 'file',
   }
 }
 

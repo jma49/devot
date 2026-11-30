@@ -10,16 +10,18 @@ export interface WriterRef {
   name: string
 }
 
-type Product = 'claudeCode' | 'claudeDesktop' | 'codex'
+type Product = 'claudeCode' | 'claudeDesktop' | 'codex' | 'antigravity'
 
 const PRODUCTS: ReadonlyMap<string, Product> = new Map([
   ['claude-code', 'claudeCode'],
   ['claude-ai', 'claudeDesktop'],
   ['local-agent-mode-devot', 'claudeDesktop'],
   ['codex-mcp-client', 'codex'],
+  ['agy', 'antigravity'],
+  ['antigravity-cli', 'antigravity'],
 ])
 
-const productOf = (writer: WriterRef): Product | undefined =>
+export const productOf = (writer: WriterRef): Product | undefined =>
   writer.kind === 'mcp' ? PRODUCTS.get(writer.name) : undefined
 
 /** The writer's name as shown: a known client's product name, else the name it gave. */

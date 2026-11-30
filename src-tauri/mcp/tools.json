@@ -100,6 +100,11 @@
           "type": "string",
           "description": "The note body, in Markdown"
         },
+        "notebookMatch": {
+          "type": "string",
+          "enum": ["id", "name"],
+          "description": "Match only the notebook ID or only the exact name. Use id for a saved destination."
+        },
         "notebook": {
           "type": "string",
           "minLength": 1,

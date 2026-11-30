@@ -38,6 +38,8 @@ mod external;
 mod fonts;
 #[cfg(desktop)]
 mod format_menu;
+#[cfg(target_os = "macos")]
+mod grok;
 mod hash;
 #[cfg(desktop)]
 mod http_api;
@@ -279,6 +281,12 @@ pub fn run() {
             settings::settings_open_licence,
             #[cfg(desktop)]
             mcp_clients::settings_mcp_setup,
+            #[cfg(target_os = "macos")]
+            grok::grok_status,
+            #[cfg(target_os = "macos")]
+            grok::grok_consent,
+            #[cfg(target_os = "macos")]
+            grok::grok_disconnect,
             #[cfg(desktop)]
             mcp_clients::settings_mcp_connect,
             #[cfg(desktop)]
@@ -666,6 +674,8 @@ fn launch(
     menu_bar::apply(app.handle(), stored.settings.menu_bar);
     #[cfg(desktop)]
     start_http_api(app, data_dir);
+    #[cfg(target_os = "macos")]
+    grok::install(app, data_dir);
     #[cfg(desktop)]
     updates::start(app.handle());
     #[cfg(mobile)]

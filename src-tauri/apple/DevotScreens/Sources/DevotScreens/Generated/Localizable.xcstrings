@@ -2285,13 +2285,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Devot sends text only when you start an AI action, and only from notebooks that allow AI access."
+            "value" : "Choose the model Devot uses to edit text and suggest what to write next. These tools use only notebooks you allow; they do not connect other apps."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "只有在你发起 AI 操作时，Devot 才会发送文字，而且只来自允许 AI 访问的笔记本。"
+            "value" : "为 Devot 内的改写、续写和编辑建议选择模型。这些功能仅使用你允许访问的笔记本，不会把笔记连接到其他应用。"
           }
         }
       }
@@ -2591,13 +2591,30 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{allowed} of {notebooks} notebooks allow AI access."
+            "value" : "Notebooks with AI access: {allowed} of {notebooks}."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "{notebooks} 个笔记本中有 {allowed} 个允许 AI 访问。"
+          }
+        }
+      }
+    },
+    "aiSettings.openConnections" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect an external app"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接外部应用"
           }
         }
       }
@@ -17511,19 +17528,104 @@
         }
       }
     },
-    "integrations.aiAccessCount" : {
+    "integrations.agyConfirm" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{allowed} of {notebooks} notebooks allow AI access."
+            "value" : "Devot runs this command to register its MCP server with Antigravity. Start a new agy session to use it."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{notebooks} 个笔记本中有 {allowed} 个允许 AI 访问。"
+            "value" : "Devot 将运行这条命令，在 Antigravity 中注册 MCP 服务。请在新的 agy 会话中使用。"
+          }
+        }
+      }
+    },
+    "integrations.agyDisabled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disabled in Antigravity"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在 Antigravity 中停用"
+          }
+        }
+      }
+    },
+    "integrations.agyHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or register Devot with the Antigravity CLI in Terminal."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也可以在终端中通过 Antigravity CLI 注册 Devot。"
+          }
+        }
+      }
+    },
+    "integrations.agyMissing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install the Antigravity CLI to connect or remove an existing connection."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装 Antigravity CLI 后，即可连接或移除已有连接。"
+          }
+        }
+      }
+    },
+    "integrations.agyRemove" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devot runs agy mcp remove devot. Other Antigravity servers are not changed."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devot 将运行 agy mcp remove devot。其他 Antigravity 服务不会更改。"
+          }
+        }
+      }
+    },
+    "integrations.antigravity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antigravity CLI (agy)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antigravity CLI (agy)"
           }
         }
       }
@@ -17568,13 +17670,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The client’s configuration was not changed."
+            "value" : "Setup did not finish. Check the client status before trying again."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有更改客户端的配置。"
+            "value" : "设置未完成。请先检查客户端状态，再重试。"
           }
         }
       }
@@ -17592,6 +17694,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{action} {client}"
+          }
+        }
+      }
+    },
+    "integrations.chooseShared" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose notebooks to share"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择要共享的笔记本"
           }
         }
       }
@@ -17664,19 +17783,36 @@
         }
       }
     },
+    "integrations.clientsHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Connect to review the setup before anything changes. Then choose notebooks and permissions under AI Tools."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击「连接」先预览配置，确认后才会更改。然后在「AI 工具」中选择笔记本和访问权限。"
+          }
+        }
+      }
+    },
     "integrations.clientsTitle" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clients"
+            "value" : "App Connectors (MCP)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "客户端"
+            "value" : "应用连接器（MCP）"
           }
         }
       }
@@ -17711,6 +17847,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "也可以把这段添加到 ~/.codex/config.toml。"
+          }
+        }
+      }
+    },
+    "integrations.configuredNoBooks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An app is configured, but no notebooks are shared yet."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用已配置，但尚未共享任何笔记本。"
           }
         }
       }
@@ -17925,13 +18078,30 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{client} is connected. Restart it if it is running."
+            "value" : "{client} is configured. Restart it if it is running, then ask it to list your Devot notebooks."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已连接 {client}。如果它正在运行，请重新启动它。"
+            "value" : "{client} 已配置。如果应用正在运行，请重启它，然后让它列出你的 Devot 笔记本。"
+          }
+        }
+      }
+    },
+    "integrations.connectedCli" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{client} is configured. Start a new session to use Devot."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{client} 已配置。请在新会话中使用 Devot。"
           }
         }
       }
@@ -18010,13 +18180,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude Code, Codex and Claude Desktop can search, read, create and edit notes through Devot. Nothing else needs to be installed."
+            "value" : "Connect the app where you want to use your notes. You choose which notebooks it can access. No writing model or API key is needed here."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude Code、Codex 和 Claude Desktop 可以通过 Devot 搜索、阅读、新建和编辑笔记，无需安装其他东西。"
+            "value" : "连接你想用来处理笔记的应用，并选择允许它访问的笔记本。这里不需要设置写作模型或填写模型 API 密钥。"
           }
         }
       }
@@ -18085,6 +18255,244 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已将 Devot 作为扩展打开。请在 Claude Desktop 中继续。"
+          }
+        }
+      }
+    },
+    "integrations.grok" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grok Bot"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grok Bot"
+          }
+        }
+      }
+    },
+    "integrations.grokAllow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许"
+          }
+        }
+      }
+    },
+    "integrations.grokBook" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading notebook"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阅读笔记本"
+          }
+        }
+      }
+    },
+    "integrations.grokBrowserHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the Mac with your library, open Devot to choose a notebook. Only approve a connection you just started in Grok Bot."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在保存笔记库的 Mac 上打开 Devot，选择一个笔记本。仅批准你刚刚在 Grok Bot 中发起的连接。"
+          }
+        }
+      }
+    },
+    "integrations.grokChoose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a notebook"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择一个笔记本"
+          }
+        }
+      }
+    },
+    "integrations.grokConnected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Authorized notebook: {book}"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已授权的笔记本：{book}"
+          }
+        }
+      }
+    },
+    "integrations.grokConsent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Grok Bot to add articles to this notebook. Devot’s gateway forwards articles to this Mac without storing them. Grok cannot read, edit or delete existing notes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许 Grok Bot 向这个笔记本添加文章。Devot 网关会将文章转发到这台 Mac，但不会存储文章。Grok 不能读取、编辑或删除已有笔记。"
+          }
+        }
+      }
+    },
+    "integrations.grokFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not complete the connection. Check AI write access and try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法完成连接。请检查 AI 写入权限并重试。"
+          }
+        }
+      }
+    },
+    "integrations.grokIdle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Devot in Grok Bot, then authorize it on this Mac. Keep Devot running to receive articles."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Grok Bot 中添加 Devot，然后在这台 Mac 上授权。接收文章时请保持 Devot 运行。"
+          }
+        }
+      }
+    },
+    "integrations.grokListing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add in Grok Bot"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Grok Bot 中添加"
+          }
+        }
+      }
+    },
+    "integrations.grokOpen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Devot"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Devot"
+          }
+        }
+      }
+    },
+    "integrations.grokPairing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish authorizing in your browser."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在浏览器中完成授权。"
+          }
+        }
+      }
+    },
+    "integrations.grokPrerequisite" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under AI Tools, enable Read and Write and allow at least one notebook. Then return here to authorize Grok."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在「AI 工具」中开启读写权限，并允许访问至少一个笔记本，再回到这里授权 Grok。"
+          }
+        }
+      }
+    },
+    "integrations.grokRevoking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnected on this Mac. Waiting to confirm revocation with Grok."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在此 Mac 上断开连接，正在等待服务端确认撤销授权。"
           }
         }
       }
@@ -18174,6 +18582,23 @@
         }
       }
     },
+    "integrations.openWriting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up writing assistance"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置写作辅助"
+          }
+        }
+      }
+    },
     "integrations.reconnect" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18208,6 +18633,23 @@
         }
       }
     },
+    "integrations.reviewAccess" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review access settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看访问权限"
+          }
+        }
+      }
+    },
     "integrations.setupFailed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18231,13 +18673,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connected"
+            "value" : "Configured"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已连接"
+            "value" : "已配置"
           }
         }
       }

@@ -125,6 +125,7 @@ it('the Settings window loads extension-registration controls and their messages
 
 it('the core worker loads sync, the mirror, import, export, AI and gallery cards only when they are used', () => {
   const chunks = eager(worker, 'core.worker')
+  expect(modulesOf(chunks, /\/renderer\/src\/starterTemplates\.ts$/)).toEqual([])
   expect(modulesOf(chunks, WORKER_LAZY)).toEqual([])
   expect(modulesOf(chunks, BROWSER_ONLY)).toEqual([])
   expect(bytesOf(chunks)).toBeLessThan(WORKER_EAGER_BUDGET)

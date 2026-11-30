@@ -37,6 +37,7 @@ import {
   shownModel,
 } from './aiModels'
 import { PROVIDER_MARK_PATHS } from './providerMarks'
+import { ProductMark } from '../icons/ProductMark'
 
 export const PROVIDER_NAMES: Record<AiProviderId, MessageKey> = {
   anthropic: 'aiSettings.provider.anthropic',
@@ -79,9 +80,13 @@ export function ProviderMark(props: { provider: AiProviderId; state?: ProviderSt
       data-state={props.state}
       aria-hidden="true"
     >
-      <svg viewBox="0 0 24 24" focusable="false">
-        <path d={PROVIDER_MARK_PATHS[props.provider]} />
-      </svg>
+      {props.provider === 'codexCli' || props.provider === 'claudeCli' ? (
+        <ProductMark name={props.provider === 'codexCli' ? 'codex' : 'claudeCode'} />
+      ) : (
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d={PROVIDER_MARK_PATHS[props.provider]} />
+        </svg>
+      )}
     </span>
   )
 }

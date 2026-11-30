@@ -115,7 +115,7 @@ export function McpAccessSection(props: {
   }
 
   const notebooks = summary
-    ? format(t('integrations.aiAccessCount'), {
+    ? format(t('aiSettings.notebooksCount'), {
         allowed: formatNumber(summary.allowed, currentLocale()),
         notebooks: formatNumber(summary.notebooks, currentLocale()),
       })

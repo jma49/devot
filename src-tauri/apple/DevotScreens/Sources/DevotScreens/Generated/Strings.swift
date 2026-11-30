@@ -87,7 +87,11 @@ public enum L10n {
   }
 
   public static func aiSettingsLede() -> String {
-    text("aiSettings.lede", "Devot sends text only when you start an AI action, and only from notebooks that allow AI access.")
+    text("aiSettings.lede", "Choose the model Devot uses to edit text and suggest what to write next. These tools use only notebooks you allow; they do not connect other apps.")
+  }
+
+  public static func aiSettingsOpenConnections() -> String {
+    text("aiSettings.openConnections", "Connect an external app")
   }
 
   public static func aiSettingsModelTitle() -> String {
@@ -323,7 +327,7 @@ public enum L10n {
   }
 
   public static func aiSettingsNotebooksCount(allowed p0: String, notebooks p1: String) -> String {
-    fill(text("aiSettings.notebooksCount", "{allowed} of {notebooks} notebooks allow AI access."), ["allowed": p0, "notebooks": p1])
+    fill(text("aiSettings.notebooksCount", "Notebooks with AI access: {allowed} of {notebooks}."), ["allowed": p0, "notebooks": p1])
   }
 
   public static func aiSettingsChooseNotebooks() -> String {
@@ -4530,12 +4534,92 @@ public enum L10n {
     text("activityStrip.edited", "Edited")
   }
 
+  public static func integrationsGrok() -> String {
+    text("integrations.grok", "Grok Bot")
+  }
+
+  public static func integrationsGrokOpen() -> String {
+    text("integrations.grokOpen", "Open Devot")
+  }
+
+  public static func integrationsGrokBrowserHint() -> String {
+    text("integrations.grokBrowserHint", "On the Mac with your library, open Devot to choose a notebook. Only approve a connection you just started in Grok Bot.")
+  }
+
+  public static func integrationsGrokConsent() -> String {
+    text("integrations.grokConsent", "Allow Grok Bot to add articles to this notebook. Devot’s gateway forwards articles to this Mac without storing them. Grok cannot read, edit or delete existing notes.")
+  }
+
+  public static func integrationsGrokIdle() -> String {
+    text("integrations.grokIdle", "Add Devot in Grok Bot, then authorize it on this Mac. Keep Devot running to receive articles.")
+  }
+
+  public static func integrationsGrokAllow() -> String {
+    text("integrations.grokAllow", "Allow")
+  }
+
+  public static func integrationsGrokPairing() -> String {
+    text("integrations.grokPairing", "Finish authorizing in your browser.")
+  }
+
+  public static func integrationsGrokChoose() -> String {
+    text("integrations.grokChoose", "Choose a notebook")
+  }
+
+  public static func integrationsGrokPrerequisite() -> String {
+    text("integrations.grokPrerequisite", "Under AI Tools, enable Read and Write and allow at least one notebook. Then return here to authorize Grok.")
+  }
+
+  public static func integrationsGrokRevoking() -> String {
+    text("integrations.grokRevoking", "Disconnected on this Mac. Waiting to confirm revocation with Grok.")
+  }
+
+  public static func integrationsGrokListing() -> String {
+    text("integrations.grokListing", "Add in Grok Bot")
+  }
+
+  public static func integrationsGrokBook() -> String {
+    text("integrations.grokBook", "Reading notebook")
+  }
+
+  public static func integrationsGrokConnected(book p0: String) -> String {
+    fill(text("integrations.grokConnected", "Authorized notebook: {book}"), ["book": p0])
+  }
+
+  public static func integrationsGrokFailed() -> String {
+    text("integrations.grokFailed", "Could not complete the connection. Check AI write access and try again.")
+  }
+
   public static func integrationsTitle() -> String {
     text("integrations.title", "Integrations")
   }
 
   public static func integrationsDetail() -> String {
-    text("integrations.detail", "Claude Code, Codex and Claude Desktop can search, read, create and edit notes through Devot. Nothing else needs to be installed.")
+    text("integrations.detail", "Connect the app where you want to use your notes. You choose which notebooks it can access. No writing model or API key is needed here.")
+  }
+
+  public static func integrationsOpenWriting() -> String {
+    text("integrations.openWriting", "Set up writing assistance")
+  }
+
+  public static func integrationsClientsHint() -> String {
+    text("integrations.clientsHint", "Choose Connect to review the setup before anything changes. Then choose notebooks and permissions under AI Tools.")
+  }
+
+  public static func integrationsChooseShared() -> String {
+    text("integrations.chooseShared", "Choose notebooks to share")
+  }
+
+  public static func integrationsConfiguredNoBooks() -> String {
+    text("integrations.configuredNoBooks", "An app is configured, but no notebooks are shared yet.")
+  }
+
+  public static func integrationsReviewAccess() -> String {
+    text("integrations.reviewAccess", "Review access settings")
+  }
+
+  public static func integrationsConnectedCli(client p0: String) -> String {
+    fill(text("integrations.connectedCli", "{client} is configured. Start a new session to use Devot."), ["client": p0])
   }
 
   public static func integrationsTemporary() -> String {
@@ -4554,12 +4638,32 @@ public enum L10n {
     text("integrations.noNotebooks", "Devot has no notebooks yet, so AI tools see no notes. Create one in the sidebar, then turn on Allow AI Access; an AI tool can also create one with create_notebook.")
   }
 
-  public static func integrationsAiAccessCount(allowed p0: String, notebooks p1: String) -> String {
-    fill(text("integrations.aiAccessCount", "{allowed} of {notebooks} notebooks allow AI access."), ["allowed": p0, "notebooks": p1])
-  }
-
   public static func integrationsClaudeCode() -> String {
     text("integrations.claudeCode", "Claude Code")
+  }
+
+  public static func integrationsAntigravity() -> String {
+    text("integrations.antigravity", "Antigravity CLI (agy)")
+  }
+
+  public static func integrationsAgyMissing() -> String {
+    text("integrations.agyMissing", "Install the Antigravity CLI to connect or remove an existing connection.")
+  }
+
+  public static func integrationsAgyDisabled() -> String {
+    text("integrations.agyDisabled", "Disabled in Antigravity")
+  }
+
+  public static func integrationsAgyHint() -> String {
+    text("integrations.agyHint", "Or register Devot with the Antigravity CLI in Terminal.")
+  }
+
+  public static func integrationsAgyConfirm() -> String {
+    text("integrations.agyConfirm", "Devot runs this command to register its MCP server with Antigravity. Start a new agy session to use it.")
+  }
+
+  public static func integrationsAgyRemove() -> String {
+    text("integrations.agyRemove", "Devot runs agy mcp remove devot. Other Antigravity servers are not changed.")
   }
 
   public static func integrationsClaudeCodeHint() -> String {
@@ -4611,7 +4715,7 @@ public enum L10n {
   }
 
   public static func integrationsStateConnected() -> String {
-    text("integrations.stateConnected", "Connected")
+    text("integrations.stateConnected", "Configured")
   }
 
   public static func integrationsStateStale() -> String {
@@ -4695,7 +4799,7 @@ public enum L10n {
   }
 
   public static func integrationsConnected(client p0: String) -> String {
-    fill(text("integrations.connected", "{client} is connected. Restart it if it is running."), ["client": p0])
+    fill(text("integrations.connected", "{client} is configured. Restart it if it is running, then ask it to list your Devot notebooks."), ["client": p0])
   }
 
   public static func integrationsDisconnected(client p0: String) -> String {
@@ -4703,7 +4807,7 @@ public enum L10n {
   }
 
   public static func integrationsChangeFailed() -> String {
-    text("integrations.changeFailed", "The client’s configuration was not changed.")
+    text("integrations.changeFailed", "Setup did not finish. Check the client status before trying again.")
   }
 
   public static func integrationsExtensionOpened() -> String {
@@ -4779,7 +4883,7 @@ public enum L10n {
   }
 
   public static func integrationsClientsTitle() -> String {
-    text("integrations.clientsTitle", "Clients")
+    text("integrations.clientsTitle", "App Connectors (MCP)")
   }
 
   public static func integrationsByHand() -> String {

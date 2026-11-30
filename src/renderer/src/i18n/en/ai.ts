@@ -23,7 +23,8 @@ export const messages = {
   'aiSettings.suggestTitle': 'Next Edit Suggestions',
   'aiSettings.suggestOnIdle': 'Suggest When I Pause',
   'aiSettings.lede':
-    'Devot sends text only when you start an AI action, and only from notebooks that allow AI access.',
+    'Choose the model Devot uses to edit text and suggest what to write next. These tools use only notebooks you allow; they do not connect other apps.',
+  'aiSettings.openConnections': 'Connect an external app',
   'aiSettings.modelTitle': 'Model',
   'aiSettings.modelValue': '{label}: {model}, {provider}',
   'aiSettings.providerStatus': '{provider} · {status}',
@@ -82,7 +83,7 @@ export const messages = {
   'aiSettings.tryFailed': 'No answer came.',
   'aiSettings.sameAsModel': 'Same as Model',
   'aiSettings.notebooks': 'Notebooks',
-  'aiSettings.notebooksCount': '{allowed} of {notebooks} notebooks allow AI access.',
+  'aiSettings.notebooksCount': 'Notebooks with AI access: {allowed} of {notebooks}.',
   'aiSettings.chooseNotebooks': 'Choose…',
   'aiSettings.suggestHint':
     'Ghost text appears a moment after you stop typing at the end of a line. Tab accepts it.',

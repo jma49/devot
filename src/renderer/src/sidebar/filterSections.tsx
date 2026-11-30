@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import type { TagColorValue } from '../../../core/storage'
 import { MAX_TAG_NAME_CHARS, type NoteFilter } from '../../../core/tags'
 import { trimWhitespace } from '../../../core/text'
@@ -10,6 +10,7 @@ import { Icon } from '../icons/Icon'
 import type { IconName } from '../icons/symbols'
 import { tagShortcut } from '../tagMenu'
 import { WriterLabel } from '../WriterLabel'
+import { AgentIcon } from './AgentIcon'
 import { agentFilter, below, filterRowOf, format, sameFilter } from './model'
 import { NameField, TagGlyph } from './NameField'
 import { sectionHeader } from './sectionHeader'
@@ -19,7 +20,7 @@ import type { SidebarView } from './view'
 export const filterRow = (
   v: SidebarView,
   filter: NoteFilter,
-  icon: IconName,
+  icon: IconName | ReactElement,
   label: ReactNode,
   count: number,
   extra?: string,
@@ -65,7 +66,13 @@ export const filterRow = (
         }
       }}
     >
-      {tag ? <TagGlyph color={tag.color} name={tag.name} /> : <Icon name={icon} size="md" />}
+      {tag ? (
+        <TagGlyph color={tag.color} name={tag.name} />
+      ) : typeof icon === 'string' ? (
+        <Icon name={icon} size="md" />
+      ) : (
+        icon
+      )}
       <span className="source-label" dir="auto">
         {label}
       </span>
@@ -195,7 +202,7 @@ export function agentsSection(v: SidebarView) {
               {filterRow(
                 v,
                 agentFilter(agent),
-                'notebook.ai',
+                <AgentIcon writer={agent} />,
                 <WriterLabel writer={agent} />,
                 agent.unseen,
                 'agent-row',

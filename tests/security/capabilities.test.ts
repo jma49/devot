@@ -217,6 +217,9 @@ describe('Tauri command permissions', () => {
       'allow-font-read',
       'allow-fonts-installed',
       'allow-fonts-list',
+      'allow-grok-consent',
+      'allow-grok-disconnect',
+      'allow-grok-status',
       // Settings > Integrations turns the local HTTP API on and off and shows and replaces its token.
       'allow-http-api-get',
       'allow-http-api-set',
