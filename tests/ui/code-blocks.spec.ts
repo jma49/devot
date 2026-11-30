@@ -88,6 +88,35 @@ test('ticking a task in the preview ticks it in the note', async ({ page }) => {
   await expect(boxes.nth(1)).not.toBeChecked()
 })
 
+test("a done task's strike-through stops at its own text, so its open subtasks read as open", async ({
+  page,
+}) => {
+  await openNote(page, '- [x] parent\n  - [ ] child')
+  const items = preview(page).getByRole('listitem')
+  await expect(items).toHaveCount(2)
+  const line = (selector: string) =>
+    preview(page)
+      .locator(selector)
+      .first()
+      .evaluate((e) => getComputedStyle(e).textDecorationLine)
+  await expect.poll(() => line('li:has(> input:checked) > .task-label')).toBe('line-through')
+  // A line on the item itself would run through the child, which cannot turn it off.
+  await expect.poll(() => line('li:has(> input:checked)')).toBe('none')
+  await expect.poll(() => line('li li > .task-label')).toBe('none')
+})
+
+test('a code block or quote under a done task is not struck through', async ({ page }) => {
+  await openNote(page, '- [x] parent\n  ```\n  code\n  ```\n  > quote')
+  const label = preview(page).locator('li > .task-label')
+  await expect
+    .poll(() => label.evaluate((e) => getComputedStyle(e).textDecorationLine))
+    .toBe('line-through')
+  await expect(label).toHaveText(/^\s*parent\s*$/)
+  // A line drawn on the label runs through all it holds; the blocks sit beside it.
+  await expect(preview(page).locator('li > pre')).toHaveCount(1)
+  await expect(preview(page).locator('li > blockquote')).toHaveCount(1)
+})
+
 // A whole-line selection reaches the code box's outer edges, the same on both sides, so the tint
 // wraps the box. The active line's tint goes on the box, which stops at its rounded edges, and a
 // selection takes the fill instead.

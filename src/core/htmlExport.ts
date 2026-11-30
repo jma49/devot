@@ -166,6 +166,9 @@ export function pageBody(tree: Root, options: PageOptions): PageBody {
       )
       return code ? [el('pre', {}, [el('code', {}, [txt(textOf(code))])])] : []
     }
+    if (simple && names.includes('task-label')) {
+      return node.children.flatMap((child) => convert(child, inLink))
+    }
     // Icons are drawings; simple HTML keeps the words.
     if (simple && names.includes('glyph')) return []
     if (simple && names.includes('alert')) {
