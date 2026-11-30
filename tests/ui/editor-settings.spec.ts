@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
-import { changeEditorSettingsElsewhere, expect, test, openApp, openSettings } from './fixtures'
+import {
+  changeEditorSettingsElsewhere,
+  expect,
+  test,
+  openApp,
+  openSettings,
+  reloadApp,
+} from './fixtures'
 
 // Rust sends `devot://editor-settings-changed` to every window; the page re-sends it as
 // `devot:editor-settings-changed`, which these tests send to stand in for a change from the Settings window.
@@ -519,4 +526,88 @@ test('Vim half-page and centering commands scroll the note viewport', async ({ p
       return caret && box ? Math.abs(caret.y - (box.y + box.height / 2)) : Infinity
     })
     .toBeLessThan(40)
+})
+
+async function vimNote(page: Page, text: string) {
+  await newNote(page, text)
+  await changed(page, { vimMode: true })
+  await expect(page.locator('.vim-mode')).toHaveText('NORMAL')
+  await page.keyboard.type('0')
+}
+
+test('a failed ex command leaves the keyboard in the note', async ({ page }) => {
+  await vimNote(page, 'abc')
+  await page.keyboard.type(':wq')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.cm-vim-panel')).toContainText(':wq')
+  await page.keyboard.press('x')
+  await expect(body(page)).toHaveText('bc')
+})
+
+test('Tab right after Escape stays in the note outside insert mode', async ({ page }) => {
+  await vimNote(page, 'abcd')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('x')
+  await expect(body(page)).toHaveText('bcd')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('x')
+  await expect(body(page)).toHaveText('cd')
+  await expect(page.locator('.vim-mode')).toHaveText('NORMAL')
+})
+
+test('Tab still indents a list item in insert mode', async ({ page }) => {
+  await vimNote(page, '- one\n- two')
+  await page.keyboard.type('jA')
+  await expect(page.locator('.vim-mode')).toHaveText('INSERT')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.cm-line').nth(1)).toHaveText(/^\s+- two$/)
+})
+
+test('the undo shortcut outside insert mode undoes like u and stays in normal mode', async ({
+  page,
+}) => {
+  await vimNote(page, 'abc')
+  await page.keyboard.press('x')
+  await page.keyboard.press('x')
+  await expect(body(page)).toHaveText('c')
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(body(page)).toHaveText('bc')
+  await expect(page.locator('.vim-mode')).toHaveText('NORMAL')
+  await page.keyboard.press('u')
+  await expect(body(page)).toHaveText('abc')
+  await page.keyboard.press('v')
+  await expect(page.locator('.vim-mode')).toHaveText('VISUAL')
+  await page.keyboard.press('ControlOrMeta+Shift+Z')
+  await expect(body(page)).toHaveText('bc')
+  await expect(page.locator('.vim-mode')).toHaveText('NORMAL')
+})
+
+test.describe('on macOS', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'platform', { get: () => 'MacIntel' })
+    })
+    await reloadApp(page)
+  })
+
+  test('Control editing keys do not change the note outside insert mode', async ({ page }) => {
+    await vimNote(page, 'abcd')
+    await page.keyboard.type('ll')
+    for (const key of ['Control+h', 'Control+k', 'Control+t', 'Control+d', 'Control+o']) {
+      await page.keyboard.press(key)
+      await page.keyboard.press('Escape')
+    }
+    await expect(page.locator('.vim-mode')).toHaveText('NORMAL')
+    // A later key settles after the ones before it, so the note is read only once they have all run.
+    await page.keyboard.press('x')
+    await expect(body(page)).toHaveText(/^[abcd]{3}$/)
+    await page.keyboard.press('u')
+    await expect(body(page)).toHaveText('abcd')
+    await page.keyboard.type('0a')
+    await page.keyboard.press('Control+k')
+    await expect(body(page)).toHaveText('a')
+  })
 })
