@@ -22,7 +22,7 @@ test('opening the consent sheet never grants access; allowing it binds the selec
       { id: 'reading', name: 'Reading' },
     ],
   })
-  await act(async () => root.render(<GrokSection />))
+  await act(async () => root.render(<GrokSection onReviewAccess={vi.fn<() => void>()} />))
   expect(invoke).not.toHaveBeenCalledWith('grok_consent', expect.anything())
   const select = host.querySelector('select')!
   await act(async () => {
@@ -34,4 +34,20 @@ test('opening the consent sheet never grants access; allowing it binds the selec
   )!
   await act(async () => allow.click())
   expect(invoke).toHaveBeenCalledWith('grok_consent', { revision: 'first', notebook: 'reading' })
+})
+
+test('missing notebook access offers permission review without granting consent', async (ctx) => {
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  ctx.onTestFinished(() => act(() => root.unmount()))
+  vi.mocked(invoke).mockClear().mockResolvedValue({ kind: 'offer', revision: 'next', books: [] })
+  const review = vi.fn<() => void>()
+  await act(async () => root.render(<GrokSection onReviewAccess={review} />))
+  const buttons = [...host.querySelectorAll('button')]
+  expect(buttons.find((b) => b.textContent === t('integrations.grokAllow'))?.disabled).toBe(true)
+  await act(async () =>
+    buttons.find((b) => b.textContent === t('integrations.reviewAccess'))!.click(),
+  )
+  expect(review).toHaveBeenCalledOnce()
+  expect(invoke).not.toHaveBeenCalledWith('grok_consent', expect.anything())
 })

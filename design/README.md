@@ -148,6 +148,9 @@ A pop-up button (the note's Notebook and Status pickers) grows to `size.popup-ma
 
 ## Icons
 
+The Agents sidebar uses bundled monochrome product marks from [LobeHub Icons](https://github.com/lobehub/lobe-icons), `@lobehub/icons-static-svg` 1.106.0 (`icons/agent-marks.json`, MIT notice in `icons/agent-marks.LICENSE`).
+These decorative marks inherit the row's icon tint and size; an unrecognized client uses the selected icon style's generic AI symbol.
+
 Icons are SF Symbols, rendered by the system at runtime through AppKit on macOS and UIKit on iOS (the `symbol_png` Tauri command), then cached per name, size and appearance. This repository stores symbol names only, never symbol artwork. SF Symbols may only be used in software for Apple platforms and never in logos or app icons, so Devot's own app icon and logo must be original artwork.
 
 Toolbar buttons use `lg` (the view-mode segments `md`). SF Symbols start at the size's `boxPoints` point size and weight. The renderer measures actual ink, centres it in the fixed box, and reduces only ink that exceeds that box; transparent PNG padding never enlarges the box or makes the symbol overhang. A disabled button differs only by `opacity.disabled`.

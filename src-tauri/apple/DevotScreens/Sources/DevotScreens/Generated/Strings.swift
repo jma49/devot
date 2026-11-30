@@ -87,7 +87,15 @@ public enum L10n {
   }
 
   public static func aiSettingsLede() -> String {
-    text("aiSettings.lede", "Devot sends text only when you start an AI action, and only from notebooks that allow AI access.")
+    text("aiSettings.lede", "Choose the model Devot uses to edit text and suggest what to write next. These tools use only notebooks you allow; they do not connect other apps.")
+  }
+
+  public static func aiSettingsNavHint() -> String {
+    text("aiSettings.navHint", "Writing & suggestions")
+  }
+
+  public static func aiSettingsOpenConnections() -> String {
+    text("aiSettings.openConnections", "Connect an external app")
   }
 
   public static func aiSettingsModelTitle() -> String {
@@ -323,7 +331,7 @@ public enum L10n {
   }
 
   public static func aiSettingsNotebooksCount(allowed p0: String, notebooks p1: String) -> String {
-    fill(text("aiSettings.notebooksCount", "{allowed} of {notebooks} notebooks allow AI access."), ["allowed": p0, "notebooks": p1])
+    fill(text("aiSettings.notebooksCount", "Notebooks with AI access: {allowed} of {notebooks}."), ["allowed": p0, "notebooks": p1])
   }
 
   public static func aiSettingsChooseNotebooks() -> String {
@@ -4559,7 +4567,7 @@ public enum L10n {
   }
 
   public static func integrationsGrokPrerequisite() -> String {
-    text("integrations.grokPrerequisite", "Enable AI tools with Read and Write access and allow at least one notebook above.")
+    text("integrations.grokPrerequisite", "Under AI Tools, enable Read and Write and allow at least one notebook. Then return here to authorize Grok.")
   }
 
   public static func integrationsGrokRevoking() -> String {
@@ -4587,7 +4595,35 @@ public enum L10n {
   }
 
   public static func integrationsDetail() -> String {
-    text("integrations.detail", "Claude Code, Codex and Claude Desktop can search, read, create and edit notes through Devot. Nothing else needs to be installed.")
+    text("integrations.detail", "Connect the app where you want to use your notes. You choose which notebooks it can access. No writing model or API key is needed here.")
+  }
+
+  public static func integrationsNavHint() -> String {
+    text("integrations.navHint", "External apps")
+  }
+
+  public static func integrationsOpenWriting() -> String {
+    text("integrations.openWriting", "Set up writing assistance")
+  }
+
+  public static func integrationsClientsHint() -> String {
+    text("integrations.clientsHint", "Choose Connect to review the setup before anything changes. Then choose notebooks and permissions under AI Tools.")
+  }
+
+  public static func integrationsChooseShared() -> String {
+    text("integrations.chooseShared", "Choose notebooks to share")
+  }
+
+  public static func integrationsConfiguredNoBooks() -> String {
+    text("integrations.configuredNoBooks", "An app is configured, but no notebooks are shared yet.")
+  }
+
+  public static func integrationsReviewAccess() -> String {
+    text("integrations.reviewAccess", "Review access settings")
+  }
+
+  public static func integrationsConnectedCli(client p0: String) -> String {
+    fill(text("integrations.connectedCli", "{client} is configured. Start a new session to use Devot."), ["client": p0])
   }
 
   public static func integrationsTemporary() -> String {
@@ -4604,10 +4640,6 @@ public enum L10n {
 
   public static func integrationsNoNotebooks() -> String {
     text("integrations.noNotebooks", "Devot has no notebooks yet, so AI tools see no notes. Create one in the sidebar, then turn on Allow AI Access; an AI tool can also create one with create_notebook.")
-  }
-
-  public static func integrationsAiAccessCount(allowed p0: String, notebooks p1: String) -> String {
-    fill(text("integrations.aiAccessCount", "{allowed} of {notebooks} notebooks allow AI access."), ["allowed": p0, "notebooks": p1])
   }
 
   public static func integrationsClaudeCode() -> String {
@@ -4663,7 +4695,7 @@ public enum L10n {
   }
 
   public static func integrationsStateConnected() -> String {
-    text("integrations.stateConnected", "Connected")
+    text("integrations.stateConnected", "Configured")
   }
 
   public static func integrationsStateStale() -> String {
@@ -4747,7 +4779,7 @@ public enum L10n {
   }
 
   public static func integrationsConnected(client p0: String) -> String {
-    fill(text("integrations.connected", "{client} is connected. Restart it if it is running."), ["client": p0])
+    fill(text("integrations.connected", "{client} is configured. Restart it if it is running, then ask it to list your Devot notebooks."), ["client": p0])
   }
 
   public static func integrationsDisconnected(client p0: String) -> String {
@@ -4831,7 +4863,7 @@ public enum L10n {
   }
 
   public static func integrationsClientsTitle() -> String {
-    text("integrations.clientsTitle", "Clients")
+    text("integrations.clientsTitle", "App Connectors (MCP)")
   }
 
   public static func integrationsByHand() -> String {

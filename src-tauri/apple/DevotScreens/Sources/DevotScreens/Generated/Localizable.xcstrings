@@ -2285,13 +2285,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Devot sends text only when you start an AI action, and only from notebooks that allow AI access."
+            "value" : "Choose the model Devot uses to edit text and suggest what to write next. These tools use only notebooks you allow; they do not connect other apps."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "只有在你发起 AI 操作时，Devot 才会发送文字，而且只来自允许 AI 访问的笔记本。"
+            "value" : "为 Devot 内的改写、续写和编辑建议选择模型。这些功能仅使用你允许访问的笔记本，不会把笔记连接到其他应用。"
           }
         }
       }
@@ -2551,6 +2551,23 @@
         }
       }
     },
+    "aiSettings.navHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writing & suggestions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写作与编辑建议"
+          }
+        }
+      }
+    },
     "aiSettings.notSetUpGroup" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2591,13 +2608,30 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{allowed} of {notebooks} notebooks allow AI access."
+            "value" : "Notebooks with AI access: {allowed} of {notebooks}."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "{notebooks} 个笔记本中有 {allowed} 个允许 AI 访问。"
+          }
+        }
+      }
+    },
+    "aiSettings.openConnections" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect an external app"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接外部应用"
           }
         }
       }
@@ -17494,23 +17528,6 @@
         }
       }
     },
-    "integrations.aiAccessCount" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "{allowed} of {notebooks} notebooks allow AI access."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "{notebooks} 个笔记本中有 {allowed} 个允许 AI 访问。"
-          }
-        }
-      }
-    },
     "integrations.byHand" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17575,6 +17592,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{action} {client}"
+          }
+        }
+      }
+    },
+    "integrations.chooseShared" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose notebooks to share"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择要共享的笔记本"
           }
         }
       }
@@ -17647,19 +17681,36 @@
         }
       }
     },
+    "integrations.clientsHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Connect to review the setup before anything changes. Then choose notebooks and permissions under AI Tools."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击「连接」先预览配置，确认后才会更改。然后在「AI 工具」中选择笔记本和访问权限。"
+          }
+        }
+      }
+    },
     "integrations.clientsTitle" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clients"
+            "value" : "App Connectors (MCP)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "客户端"
+            "value" : "应用连接器（MCP）"
           }
         }
       }
@@ -17694,6 +17745,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "也可以把这段添加到 ~/.codex/config.toml。"
+          }
+        }
+      }
+    },
+    "integrations.configuredNoBooks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An app is configured, but no notebooks are shared yet."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用已配置，但尚未共享任何笔记本。"
           }
         }
       }
@@ -17908,13 +17976,30 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{client} is connected. Restart it if it is running."
+            "value" : "{client} is configured. Restart it if it is running, then ask it to list your Devot notebooks."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已连接 {client}。如果它正在运行，请重新启动它。"
+            "value" : "{client} 已配置。如果应用正在运行，请重启它，然后让它列出你的 Devot 笔记本。"
+          }
+        }
+      }
+    },
+    "integrations.connectedCli" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{client} is configured. Start a new session to use Devot."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{client} 已配置。请在新会话中使用 Devot。"
           }
         }
       }
@@ -17993,13 +18078,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude Code, Codex and Claude Desktop can search, read, create and edit notes through Devot. Nothing else needs to be installed."
+            "value" : "Connect the app where you want to use your notes. You choose which notebooks it can access. No writing model or API key is needed here."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude Code、Codex 和 Claude Desktop 可以通过 Devot 搜索、阅读、新建和编辑笔记，无需安装其他东西。"
+            "value" : "连接你想用来处理笔记的应用，并选择允许它访问的笔记本。这里不需要设置写作模型或填写模型 API 密钥。"
           }
         }
       }
@@ -18282,13 +18367,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enable AI tools with Read and Write access and allow at least one notebook above."
+            "value" : "Under AI Tools, enable Read and Write and allow at least one notebook. Then return here to authorize Grok."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在上方开启 AI 工具的读写权限，并允许访问至少一个笔记本。"
+            "value" : "请在「AI 工具」中开启读写权限，并允许访问至少一个笔记本，再回到这里授权 Grok。"
           }
         }
       }
@@ -18361,6 +18446,23 @@
         }
       }
     },
+    "integrations.navHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "External apps"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外部应用连接"
+          }
+        }
+      }
+    },
     "integrations.noAiAccess" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18391,6 +18493,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Devot 还没有笔记本，所以 AI 工具看不到任何笔记。在边栏中新建一个，然后打开“允许 AI 访问”；AI 工具也可以用 create_notebook 新建一个。"
+          }
+        }
+      }
+    },
+    "integrations.openWriting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up writing assistance"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置写作辅助"
           }
         }
       }
@@ -18429,6 +18548,23 @@
         }
       }
     },
+    "integrations.reviewAccess" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review access settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看访问权限"
+          }
+        }
+      }
+    },
     "integrations.setupFailed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18452,13 +18588,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connected"
+            "value" : "Configured"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已连接"
+            "value" : "已配置"
           }
         }
       }

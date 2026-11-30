@@ -188,7 +188,7 @@ const BRIDGE = '/Applications/My Apps/Devot.app/Contents/MacOS/devot'
 
 /** The configurations to copy, under Set Up by Hand at the end of the Clients card. */
 async function byHand(page: Page) {
-  const clients = page.getByRole('region', { name: 'Clients' })
+  const clients = page.getByRole('region', { name: 'App Connectors (MCP)' })
   const toggle = clients.getByRole('button', { name: 'Set Up by Hand' })
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
   return clients
@@ -235,7 +235,7 @@ test('Integrations offers configs to copy that run this app as the bridge', asyn
     w.devotIpcMocks = { settings_mcp_setup: setup }
   }, setupWith())
   await openSettings(page, 'Integrations')
-  const clients = page.getByRole('region', { name: 'Clients' })
+  const clients = page.getByRole('region', { name: 'App Connectors (MCP)' })
   const toggle = clients.getByRole('button', { name: 'Set Up by Hand' })
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   await expect(clients.locator('code')).toHaveCount(0)
@@ -257,9 +257,7 @@ test('Integrations offers configs to copy that run this app as the bridge', asyn
   expect(next).toBe(true)
 
   await clients.getByRole('button', { name: 'Copy the Claude Code configuration' }).click()
-  await expect(page.getByRole('tabpanel').getByRole('status').last()).toHaveText(
-    'The Claude Code configuration was copied.',
-  )
+  await expect(clients.getByRole('status')).toHaveText('The Claude Code configuration was copied.')
   expect(await calls(page, 'clipboard_write_text')).toEqual([
     { cmd: 'clipboard_write_text', args: { text: command } },
   ])
@@ -267,6 +265,26 @@ test('Integrations offers configs to copy that run this app as the bridge', asyn
   const setups = await calls(page, 'settings_mcp_setup')
   expect(setups.length).toBeGreaterThan(0)
   for (const call of setups) expect(call).toEqual({ cmd: 'settings_mcp_setup', args: {} })
+})
+
+test('app connections and writing assistance point to each other without connecting anything', async ({
+  page,
+}) => {
+  await openSettings(page, 'Integrations')
+  await expect(
+    page.getByRole('tab', { name: 'Integrations', exact: true }),
+  ).toHaveAccessibleDescription('External apps')
+  await page.getByRole('button', { name: 'Set up writing assistance' }).click()
+  await expect(page.getByRole('tab', { name: 'AI', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await page.getByRole('button', { name: 'Connect an external app' }).click()
+  await expect(page.getByRole('tab', { name: 'Integrations', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  expect(await calls(page, 'settings_mcp_connect')).toEqual([])
 })
 
 test('Clients has one row per client with its state, and only the buttons that state offers', async ({
@@ -291,7 +309,7 @@ test('Clients has one row per client with its state, and only the buttons that s
     /button-default/,
   )
   const codex = page.getByRole('group', { name: 'Codex' })
-  await expect(codex).toContainText('Connected')
+  await expect(codex).toContainText('Configured')
   await expect(codex.getByRole('button')).toHaveText(['Disconnect'])
   const desktop = page.getByRole('group', { name: 'Claude Desktop' })
   await expect(desktop.getByRole('button')).toHaveText(['Install Extension', 'Connect'])
@@ -350,9 +368,11 @@ test('Connect shows what it will write and where, and writes only once confirmed
   await codex.getByRole('button', { name: 'Connect Codex' }).click()
   await dialog.getByRole('button', { name: 'Connect', exact: true }).click()
   await expect(dialog).toHaveCount(0)
-  await expect(codex).toContainText('Connected')
-  await expect(page.getByRole('tabpanel').getByRole('status').last()).toHaveText(
-    'Codex is connected. Restart it if it is running.',
+  await expect(codex).toContainText('Configured')
+  await expect(
+    page.getByRole('region', { name: 'App Connectors (MCP)' }).getByRole('status'),
+  ).toHaveText(
+    'Codex is configured. Restart it if it is running, then ask it to list your Devot notebooks.',
   )
   expect(await calls(page, 'settings_mcp_connect')).toEqual([
     { cmd: 'settings_mcp_connect', args: { client: 'codex', revision: 'missing' } },
@@ -417,7 +437,7 @@ test('Disconnect names the file, removes only on confirming and reports a refusa
   await expect(page.getByRole('tabpanel').getByRole('alert')).toHaveText(
     'The client’s configuration was not changed.',
   )
-  await expect(claude).toContainText('Connected')
+  await expect(claude).toContainText('Configured')
   // It shows the file as it is now before another try.
   await expect.poll(async () => (await calls(page, 'settings_mcp_setup')).length).toBeGreaterThan(1)
 })
@@ -545,9 +565,7 @@ test('Integrations still offers configs, with the installed path, when Rust cann
     '/Applications/Devot.app/Contents/MacOS/devot',
   )
   await clients.getByRole('button', { name: 'Copy the Claude Code configuration' }).click()
-  await expect(pane.getByRole('status').last()).toHaveText(
-    'The Claude Code configuration was copied.',
-  )
+  await expect(clients.getByRole('status')).toHaveText('The Claude Code configuration was copied.')
 })
 
 type McpAccessMock = {
@@ -585,7 +603,7 @@ async function openAiTools(page: Page, access: McpAccessMock, mode: string) {
   return page.getByRole('region', { name: 'AI Tools' })
 }
 
-test('AI Tools says plainly, before any Connect, that Devot may start in the background', async ({
+test('AI Tools explains background starts in the permissions card after app setup', async ({
   page,
 }) => {
   const aiTools = await openAiTools(page, ACCESS, 'normal')
@@ -605,12 +623,12 @@ test('AI Tools says plainly, before any Connect, that Devot may start in the bac
     'Start in the Background',
     'Status',
   ])
-  await expect(aiTools).toContainText('1 of 3 notebooks allow AI access.')
+  await expect(aiTools).toContainText('Notebooks with AI access: 1 of 3.')
   await expect(aiTools).toContainText('Open as usual.')
   await expect(aiTools.getByRole('button', { name: 'Quit Devot' })).toHaveCount(0)
-  const before = await aiTools.boundingBox()
-  const client = await page.getByRole('region', { name: 'Clients' }).boundingBox()
-  expect(before!.y).toBeLessThan(client!.y)
+  const permissions = await aiTools.boundingBox()
+  const client = await page.getByRole('region', { name: 'App Connectors (MCP)' }).boundingBox()
+  expect(client!.y).toBeLessThan(permissions!.y)
 })
 
 test('Start in the Background is off on a Devot whose owner never turned it on', async ({
@@ -628,7 +646,7 @@ test('Notebooks in AI Tools opens the notebook picker in the main window', async
   })
   await openSettings(page, 'Integrations')
   const aiTools = page.getByRole('region', { name: 'AI Tools' })
-  await expect(aiTools).toContainText('1 of 1 notebooks allow AI access.')
+  await expect(aiTools).toContainText('Notebooks with AI access: 1 of 1.')
   await aiTools.getByRole('button', { name: 'Choose\u2026' }).click()
   expect(await calls(page, 'ai_access_picker_open')).toEqual([
     { cmd: 'ai_access_picker_open', args: {} },
@@ -1162,7 +1180,7 @@ test('Integrations says under AI Tools when no notebook allows AI access, and op
   }, setupWith())
   await openSettings(page, 'Integrations')
   const aiTools = page.getByRole('region', { name: 'AI Tools' })
-  await expect(aiTools).toContainText('0 of 3 notebooks allow AI access.')
+  await expect(aiTools).toContainText('Notebooks with AI access: 0 of 3.')
   const notes = aiTools.locator('.settings-footnote')
   await expect(notes.first()).toContainText('No notebook allows AI access yet')
   await expect(notes.first()).toContainText('right-click a notebook in the sidebar')
@@ -1190,7 +1208,7 @@ test('the AI access notice goes once a notebook allows access', async ({ page })
     window.allowed = 1
     window.dispatchEvent(new Event('focus'))
   })
-  await expect(aiTools).toContainText('1 of 2 notebooks allow AI access.')
+  await expect(aiTools).toContainText('Notebooks with AI access: 1 of 2.')
   await expect(aiTools).not.toContainText('No notebook allows AI access yet')
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })

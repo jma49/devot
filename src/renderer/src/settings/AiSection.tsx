@@ -18,6 +18,7 @@ import { licenceEntitlements, startLicence, useLicence, useTrialOver } from '../
 import { LicenceButton } from '../LicenceLocked'
 import { lockedSentence } from '../licenceView'
 import { AiKeySheet, type KeySheetSteps } from './AiKeySheet'
+import { showPane } from './panes'
 import {
   addRecent,
   aiProviders,
@@ -680,7 +681,16 @@ export function AiSection() {
       <h2 id="ai-title" className="visually-hidden">
         {t('aiSettings.title')}
       </h2>
-      <p>{t('aiSettings.lede')}</p>
+      <p>
+        {t('aiSettings.lede')}{' '}
+        <button
+          type="button"
+          className="settings-pane-link"
+          onClick={() => showPane('integrations')}
+        >
+          {t('aiSettings.openConnections')}
+        </button>
+      </p>
       <div ref={errorsRef}>
         {errors.map((text) => (
           <p key={text} role="alert" className="settings-error">

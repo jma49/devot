@@ -11,6 +11,17 @@ const SHARED = shared as {
 }
 
 describe('searchSettings', () => {
+  it.each(['MCP', 'connectors', 'Claude Desktop', 'Codex'])(
+    'finds external app setup for %s on Mac',
+    (query) => {
+      expect(searchSettings(query, t).some((result) => result.pane === 'integrations')).toBe(true)
+      expect(
+        searchSettings(query, t, { onPhone: true }).some(
+          (result) => result.pane === 'integrations',
+        ),
+      ).toBe(false)
+    },
+  )
   it('finds nothing for an empty query', () => {
     expect(searchSettings('', t)).toEqual([])
     expect(searchSettings('   ', t)).toEqual([])

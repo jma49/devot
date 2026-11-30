@@ -3,6 +3,7 @@ import { format, t } from '../i18n'
 import { invoke } from '../ipc'
 import { bridgeEvent } from '../windowEvents'
 import { SettingsSection } from './controls'
+import { ProductMark } from '../icons/ProductMark'
 
 type Status =
   | null
@@ -10,7 +11,7 @@ type Status =
   | { kind: 'offer'; revision: string; books: { id: string; name: string }[] }
   | { kind: 'bound' | 'pairing' | 'revoking'; revision: string; notebook: string }
 
-export function GrokSection() {
+export function GrokSection({ onReviewAccess }: { onReviewAccess: () => void }) {
   const [status, setStatus] = useState<Status>(null)
   const [choice, setChoice] = useState<{ revision: string; id: string }>()
   const [busy, setBusy] = useState(false)
@@ -66,8 +67,12 @@ export function GrokSection() {
         : undefined
       : undefined
   return (
-    <SettingsSection title="integrations.grok">
+    <SettingsSection title="integrations.grok" titleHidden>
       <div className="setting setting-stacked">
+        <span className="setting-label connector-name">
+          <ProductMark name="grok" />
+          {t('integrations.grok')}
+        </span>
         {status?.kind === 'offer' ? (
           <>
             <p className="setting-description">{t('integrations.grokConsent')}</p>
@@ -90,7 +95,12 @@ export function GrokSection() {
                 </select>
               </label>
             ) : (
-              <p>{t('integrations.grokPrerequisite')}</p>
+              <p>
+                {t('integrations.grokPrerequisite')}{' '}
+                <button type="button" className="settings-pane-link" onClick={onReviewAccess}>
+                  {t('integrations.reviewAccess')}
+                </button>
+              </p>
             )}
             <div className="settings-buttons">
               <button

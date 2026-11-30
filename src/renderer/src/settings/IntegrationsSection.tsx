@@ -7,6 +7,9 @@ import { SettingsSection } from './controls'
 import { HttpApiSection } from './HttpApiSection'
 import { McpAccessSection } from './McpAccessSection'
 import { GrokSection } from './GrokSection'
+import { ProductMark } from '../icons/ProductMark'
+import { showPane } from './panes'
+import { focusSetting } from './searchNavigation'
 import { openNotebookPicker } from './notebookPicker'
 import {
   claudeCodeCommand,
@@ -209,6 +212,7 @@ function ConfirmChange(props: {
 }
 
 export function IntegrationsSection() {
+  const section = useRef<HTMLElement>(null)
   // Undefined until Rust answers; the configs show only then.
   const [setup, setSetup] = useState<McpSetup>()
   const [setupError, setSetupError] = useState<string>()
@@ -304,7 +308,12 @@ export function IntegrationsSection() {
                 clients: known.clients.map((c) => (c.client === updated.client ? updated : c)),
               },
           )
-          const done = action === 'connect' ? 'integrations.connected' : 'integrations.disconnected'
+          const done =
+            action === 'connect'
+              ? updated.via === 'claudeCli'
+                ? 'integrations.connectedCli'
+                : 'integrations.connected'
+              : 'integrations.disconnected'
           setAnnouncement(format(t(done), { client: t(title) }))
           if (action === 'connect') setAccessChanged((n) => n + 1)
         },
@@ -350,9 +359,18 @@ export function IntegrationsSection() {
     const label = (action: MessageKey) =>
       format(t('integrations.changeLabel'), { action: t(action), client: name })
     return (
-      <div key={client.id} className="setting client-row" role="group" aria-label={name}>
+      <div
+        key={client.id}
+        className="setting client-row"
+        role="group"
+        aria-label={name}
+        data-setting={client.title}
+      >
         <div className="setting-text">
-          <span className="setting-label">{name}</span>
+          <span className="setting-label connector-name">
+            <ProductMark name={status.client === 'codex' ? 'codex' : 'claude'} />
+            {name}
+          </span>
           <span className="setting-description client-state">
             <span className="client-state-dot" data-state={status.state} aria-hidden="true" />
             {t(STATE_TEXT[status.state])}
@@ -399,36 +417,65 @@ export function IntegrationsSection() {
   }
 
   return (
-    <section className="settings-section" aria-labelledby="integrations-title">
+    <section ref={section} className="settings-section" aria-labelledby="integrations-title">
       <h2 id="integrations-title" className="visually-hidden">
         {t('integrations.title')}
       </h2>
-      <p>{t('integrations.detail')}</p>
+      <p>
+        {t('integrations.detail')}{' '}
+        <button type="button" className="settings-pane-link" onClick={() => showPane('ai')}>
+          {t('integrations.openWriting')}
+        </button>
+      </p>
       {errors.map((text) => (
         <p key={text} role="alert" className="settings-error">
           {text}
         </p>
       ))}
+      <GrokSection
+        key={`${access.enabled}:${access.scope}:${summary?.allowed}`}
+        onReviewAccess={() => {
+          const key = !access.enabled
+            ? 'mcpAccess.enabled'
+            : access.scope === 'read'
+              ? 'mcpAccess.scope'
+              : 'mcpAccess.notebooks'
+          if (section.current) focusSetting(section.current, t(key), key)
+        }}
+      />
+      {setup ? (
+        <SettingsSection
+          title="integrations.clientsTitle"
+          footnote={setup.temporary ? t('integrations.temporary') : t('integrations.clientsHint')}
+        >
+          {CLIENTS.map(row)}
+          <HandSetup setup={setup} copy={copy} />
+          {summary?.allowed === 0 &&
+          summary.notebooks > 0 &&
+          setup.clients.some((client) => client.state === 'connected') ? (
+            <div className="setting">
+              <span className="setting-description">{t('integrations.configuredNoBooks')}</span>
+              <button type="button" className="button" onClick={openNotebookPicker}>
+                {t('integrations.chooseShared')}
+              </button>
+            </div>
+          ) : null}
+          <p
+            className={announcement ? 'setting settings-note' : 'visually-hidden'}
+            role="status"
+            aria-live="polite"
+          >
+            {announcement}
+          </p>
+        </SettingsSection>
+      ) : null}
       <McpAccessSection
         changed={accessChanged}
         onChange={setAccess}
         summary={summary}
         onChooseNotebooks={openNotebookPicker}
       />
-      <GrokSection key={`${access.enabled}:${access.scope}:${summary?.allowed}`} />
-      {setup ? (
-        <SettingsSection
-          title="integrations.clientsTitle"
-          footnote={setup.temporary ? t('integrations.temporary') : undefined}
-        >
-          {CLIENTS.map(row)}
-          <HandSetup setup={setup} copy={copy} />
-        </SettingsSection>
-      ) : null}
       <HttpApiSection />
-      <p className="visually-hidden" role="status" aria-live="polite">
-        {announcement}
-      </p>
       {pending ? (
         <ConfirmChange
           pending={pending}

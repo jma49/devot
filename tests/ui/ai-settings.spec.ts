@@ -225,7 +225,7 @@ test('suggestions say why they would not run, and a local tool offers a cloud su
   await fakeRust(page, { allowed: 0 })
   await openSettings(page, 'AI')
   const panel = page.getByRole('tabpanel')
-  await expect(panel).toContainText('0 of 3 notebooks allow AI access.')
+  await expect(panel).toContainText('Notebooks with AI access: 0 of 3.')
   await panel.getByRole('switch', { name: 'Suggest When I Pause' }).check()
   await expect(panel).toContainText('No suggestions: no notebook allows AI access.')
   await expect(panel).toContainText('A cloud model with a key keeps suggestions quick.')

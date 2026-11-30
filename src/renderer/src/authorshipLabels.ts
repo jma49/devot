@@ -19,7 +19,7 @@ const PRODUCTS: ReadonlyMap<string, Product> = new Map([
   ['codex-mcp-client', 'codex'],
 ])
 
-const productOf = (writer: WriterRef): Product | undefined =>
+export const productOf = (writer: WriterRef): Product | undefined =>
   writer.kind === 'mcp' ? PRODUCTS.get(writer.name) : undefined
 
 /** The writer's name as shown: a known client's product name, else the name it gave. */

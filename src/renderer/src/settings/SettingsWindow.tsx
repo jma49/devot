@@ -335,6 +335,12 @@ export function SettingsWindow() {
             PANES.map((id) => {
               const selected = id === pane
               const tile = PANE_TILES[id]
+              const hint =
+                id === 'ai'
+                  ? 'aiSettings.navHint'
+                  : id === 'integrations'
+                    ? 'integrations.navHint'
+                    : null
               return (
                 <button
                   key={id}
@@ -345,7 +351,9 @@ export function SettingsWindow() {
                   id={tabId(id)}
                   type="button"
                   role="tab"
-                  className="settings-nav-row"
+                  className={`settings-nav-row${hint ? ' settings-result' : ''}`}
+                  aria-labelledby={hint ? `${tabId(id)}-label` : undefined}
+                  aria-describedby={hint ? `${tabId(id)}-hint` : undefined}
                   aria-selected={selected}
                   aria-controls={selected ? PANEL_ID : undefined}
                   tabIndex={selected ? 0 : -1}
@@ -360,7 +368,18 @@ export function SettingsWindow() {
                   >
                     <Icon name={tile.icon} size="sm" weight="semibold" />
                   </span>
-                  <span className="settings-nav-label">{t(PANE_TABS[id].label)}</span>
+                  {hint ? (
+                    <span className="settings-result-text">
+                      <span id={`${tabId(id)}-label`} className="settings-nav-label">
+                        {t(PANE_TABS[id].label)}
+                      </span>
+                      <span id={`${tabId(id)}-hint`} className="settings-result-pane">
+                        {t(hint)}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="settings-nav-label">{t(PANE_TABS[id].label)}</span>
+                  )}
                 </button>
               )
             })

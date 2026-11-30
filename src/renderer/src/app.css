@@ -5062,6 +5062,25 @@ button.note-info-row:focus-visible {
   gap: var(--space-3);
 }
 
+.connector-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.client-row .client-state {
+  padding-inline-start: calc(var(--size-icon-md) + var(--space-4));
+}
+
+.settings-pane-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-text);
+  font: inherit;
+  text-decoration: underline;
+}
+
 .client-state-dot {
   flex: none;
   width: var(--space-4);
