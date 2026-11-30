@@ -33,6 +33,12 @@ const AGENT_WRITES_SEEN_SQL: &str = "UPDATE agent_writes SET seen = 1
 pub(super) const AGENT_WRITES_PURGE_SQL: &str = "DELETE FROM agent_writes WHERE note_id = @noteId";
 
 impl Store {
+    pub(crate) fn matches_capture(&self, id: &str, book: &str, marker: &str) -> Result<bool> {
+        Ok(self.conn.query_row("SELECT EXISTS(SELECT 1 FROM notes n JOIN books b ON b.id=n.book_id JOIN agent_writes w ON w.note_id=n.id
+            WHERE n.id=?1 AND b.id=?2 AND b.ai_access=1 AND b.deleted_at IS NULL AND n.deleted_at IS NULL AND n.purged_at IS NULL
+            AND instr(n.body_md,?3)>0 AND w.created=1 AND w.kind='mcp' AND w.name='Grok Bot')", rusqlite::params![id,book,marker],|row|row.get(0))?)
+    }
+
     /// Rows of notes not in the Trash, newest first: the newest `limit`, and every unseen row older than those.
     pub fn list_agent_writes(&self, limit: u32) -> Result<Vec<AgentWriteSummary>> {
         let mut statement = self.conn.prepare_cached(AGENT_WRITES_LIST_SQL)?;

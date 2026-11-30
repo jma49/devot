@@ -89,7 +89,7 @@ export const messages: Record<keyof typeof en, string> = {
   'integrations.connected':
     '{client} 已配置。如果应用正在运行，请重启它，然后让它列出你的 Devot 笔记本。',
   'integrations.disconnected': '已断开 {client}。如果它正在运行，请重新启动它。',
-  'integrations.changeFailed': '没有更改客户端的配置。',
+  'integrations.changeFailed': '设置未完成。请先检查客户端状态，再重试。',
   'integrations.extensionOpened': '已将 Devot 作为扩展打开。请在 Claude Desktop 中继续。',
   'integrations.extensionFailed': '无法打开扩展。是否已安装 Claude Desktop？',
   'mcpAccess.title': 'AI 工具',

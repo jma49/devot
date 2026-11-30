@@ -17670,13 +17670,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The client’s configuration was not changed."
+            "value" : "Setup did not finish. Check the client status before trying again."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有更改客户端的配置。"
+            "value" : "设置未完成。请先检查客户端状态，再重试。"
           }
         }
       }

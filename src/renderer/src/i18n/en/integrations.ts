@@ -91,7 +91,7 @@ export const messages = {
   'integrations.connected':
     '{client} is configured. Restart it if it is running, then ask it to list your Devot notebooks.',
   'integrations.disconnected': '{client} is disconnected. Restart it if it is running.',
-  'integrations.changeFailed': 'The client\u2019s configuration was not changed.',
+  'integrations.changeFailed': 'Setup did not finish. Check the client status before trying again.',
   'integrations.extensionOpened': 'Devot was opened as an extension. Continue in Claude Desktop.',
   'integrations.extensionFailed': 'The extension could not be opened. Is Claude Desktop installed?',
   'mcpAccess.title': 'AI Tools',

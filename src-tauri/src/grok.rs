@@ -98,16 +98,6 @@ impl Inbox {
         .map_err(|_| STORE.into())
     }
 
-    fn take_offer(&self, revision: &str) -> Result<String, String> {
-        let mut pending = lock(&self.pending);
-        if !pending.as_ref().is_some_and(|(s, t)| {
-            t.elapsed().as_secs() < 300 && hash::sha256_hex(s.as_bytes()) == revision
-        }) {
-            return Err(STALE.into());
-        }
-        Ok(pending.take().ok_or(STALE)?.0)
-    }
-
     fn status(&self) -> Result<Value, String> {
         if ORIGIN.is_none() {
             return Ok(Value::Null);
@@ -153,7 +143,7 @@ impl Inbox {
             return Err(STALE.into());
         }
         let Some(notebook) = notebook else {
-            self.take_offer(revision)?;
+            consume_offer(&self.pending, revision, |_| Ok(()))?;
             self.changed();
             return Ok(());
         };
@@ -164,14 +154,17 @@ impl Inbox {
         let name = book_name(&books, &notebook)
             .ok_or("E_BOOK_NOT_FOUND")?
             .to_owned();
-        let ticket = self.take_offer(revision)?;
-        let (_, approval) = post("/device/approve", json!({"ticket":ticket}))?;
-        let device = field(&approval, "device")?;
-        let finish = field(&approval, "finish")?;
+        let (device, finish) = consume_offer(&self.pending, revision, |ticket| {
+            let (_, approval) = post("/device/approve", json!({"ticket":ticket}))?;
+            Ok((
+                field(&approval, "device")?.to_owned(),
+                field(&approval, "finish")?.to_owned(),
+            ))
+        })?;
         let origin = ORIGIN.ok_or(STALE)?;
         let grant = Grant {
             origin: origin.to_string(),
-            device: device.to_string(),
+            device,
             notebook,
             name,
             phase: Phase::Pairing,
@@ -271,8 +264,7 @@ impl Inbox {
         if book_name(&self.books()?, &grant.notebook).is_none() {
             return Err("E_BOOK_NOT_FOUND".into());
         }
-        let body =
-            json!({"notebook":grant.notebook,"title":data["title"],"markdown":data["markdown"]});
+        let body = json!({"notebook":grant.notebook,"notebookMatch":"id","title":data["title"],"markdown":data["markdown"]});
         let mut call = routes::call(Op::NotesCreate, None, None, body.to_string().as_bytes())
             .map_err(|e| e.code)?;
         call.client = Some(routes::Client {
@@ -294,11 +286,41 @@ impl Inbox {
                 if rows.len() != 1 {
                     return Err("E_CAPTURE_UNCONFIRMED".into());
                 }
-                note_id(&rows[0])
+                let id = note_id(&rows[0])?;
+                let candidate = id.clone();
+                let book = grant.notebook.clone();
+                let marker = format!("<!-- devot-capture {key} -->");
+                let db = self.app.state::<storage::Db>();
+                if !tauri::async_runtime::block_on(
+                    db.call(move |store| store.matches_capture(&candidate, &book, &marker)),
+                )
+                .map_err(|_| STORE)?
+                {
+                    return Err("E_CAPTURE_UNCONFIRMED".into());
+                }
+                Ok(id)
             },
             || note_id(&api.capture_call(&call)?),
         )
     }
+}
+
+fn consume_offer<T>(
+    pending: &Mutex<Option<(String, Instant)>>,
+    revision: &str,
+    action: impl FnOnce(&str) -> Result<T, String>,
+) -> Result<T, String> {
+    let offer = lock(pending)
+        .as_ref()
+        .filter(|(s, t)| t.elapsed().as_secs() < 300 && hash::sha256_hex(s.as_bytes()) == revision)
+        .cloned()
+        .ok_or(STALE)?;
+    let result = action(&offer.0)?;
+    let mut current = lock(pending);
+    if current.as_ref() == Some(&offer) {
+        current.take();
+    }
+    Ok(result)
 }
 
 fn note_id(value: &Value) -> Result<String, String> {
@@ -340,6 +362,7 @@ fn receipt(
                     if matches!(
                         code.as_str(),
                         "E_HTTP_READ_ONLY"
+                            | "E_APP_QUITTING"
                             | "E_LICENCE_REQUIRED"
                             | "E_MCP_ACCESS_OFF"
                             | "E_BOOK_NOT_FOUND"
@@ -460,6 +483,46 @@ pub async fn grok_disconnect(inbox: State<'_, Arc<Inbox>>, revision: String) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn failed_approval_preserves_offer_and_completion_does_not_clear_a_newer_offer() {
+        let pending = Mutex::new(Some(("first".to_owned(), Instant::now())));
+        let revision = hash::sha256_hex(b"first");
+        assert!(consume_offer(&pending, &revision, |_| Err::<(), _>("offline".into())).is_err());
+        consume_offer(&pending, &revision, |_| {
+            *lock(&pending) = Some(("next".into(), Instant::now()));
+            Ok(())
+        })
+        .unwrap();
+        consume_offer(&pending, &hash::sha256_hex(b"next"), |_| Ok(())).unwrap();
+        assert!(lock(&pending).is_none());
+    }
+
+    #[test]
+    fn shutdown_before_dispatch_allows_a_new_write_after_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("receipts.sqlite");
+        assert!(
+            receipt(
+                &Connection::open(&path).unwrap(),
+                "a",
+                "key",
+                || panic!(),
+                || Err("E_APP_QUITTING".into())
+            )
+            .is_err()
+        );
+        assert_eq!(
+            receipt(
+                &Connection::open(path).unwrap(),
+                "a",
+                "key",
+                || panic!(),
+                || Ok("new".into())
+            )
+            .unwrap()["status"],
+            "saved"
+        );
+    }
     #[test]
     fn ambiguous_write_recovers_without_replaying_even_after_restart() {
         let dir = tempfile::tempdir().unwrap();

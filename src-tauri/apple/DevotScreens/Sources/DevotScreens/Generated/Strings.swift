@@ -4807,7 +4807,7 @@ public enum L10n {
   }
 
   public static func integrationsChangeFailed() -> String {
-    text("integrations.changeFailed", "The client’s configuration was not changed.")
+    text("integrations.changeFailed", "Setup did not finish. Check the client status before trying again.")
   }
 
   public static func integrationsExtensionOpened() -> String {

@@ -27,6 +27,10 @@ There is no Devot account, terminal command or token to copy.
    Verify SDK discovery, authorization, delivery to the chosen notebook and revocation in Grok Bot before submitting to the [Marketplace](https://x.ai/bot/marketplace/submit-a-plugin).
    Configure the optional macOS release variable `DEVOT_GROK_PLUGIN_ID` only after Grok assigns the listing ID; it enables the reverse link from Devot Settings.
 
+Before retiring or changing the origin, disconnect devices while the old origin is still configured and confirm revocation there; removing the build variable is not revocation.
+Before listing the service, load-test the edge pairing limit from separate client addresses: one address must not exhaust the process-wide offer pool for another.
+A crash between reserving a capture and creating its note can leave an unconfirmed delivery; do not clear its reservation or replay it without verifying the local library.
+
 ## Developer pilot only
 
 The original single-user tunnel below is for development and does not test Marketplace OAuth.

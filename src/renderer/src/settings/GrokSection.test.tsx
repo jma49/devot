@@ -10,6 +10,25 @@ vi.mock('../ipc', () => ({ invoke: vi.fn<() => Promise<unknown>>() }))
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 vi.stubGlobal('DEVOT_UI_TEST', true)
 
+test('a successful status refresh clears a read failure but not a rejected action', async (ctx) => {
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  ctx.onTestFinished(() => act(() => root.unmount()))
+  const mock = vi.mocked(invoke)
+  mock.mockRejectedValueOnce(new Error('offline')).mockImplementation(async (cmd) => {
+    if (cmd === 'grok_disconnect') throw new Error('offline')
+    return { kind: 'bound', revision: 'a', notebook: 'Reading' }
+  })
+  await act(async () => root.render(<GrokSection onReviewAccess={vi.fn<() => void>()} />))
+  expect(host.querySelector('[role=alert]')).not.toBeNull()
+  await act(async () => {
+    window.dispatchEvent(new Event('focus'))
+  })
+  expect(host.querySelector('[role=alert]')).toBeNull()
+  await act(async () => host.querySelector('button')!.click())
+  expect(host.querySelector('[role=alert]')).not.toBeNull()
+})
+
 test('opening the consent sheet never grants access; allowing it binds the selected book and revision', async (ctx) => {
   const host = document.createElement('div')
   const root = createRoot(host)

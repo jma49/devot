@@ -6,10 +6,16 @@ import DatabaseSync from 'better-sqlite3'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { startServer } from './server.js'
-import { readingInbox } from './inbox.js'
+import { canonicalSource, readingInbox } from './inbox.js'
 import { toolValue } from './devot.js'
 
 const book = '019b0000-0000-7000-8000-000000000001'
+test('X status aliases share an identity without changing other article paths', () => {
+  expect(canonicalSource('https://twitter.com/a/status/123/?s=20')).toBe(
+    'https://x.com/a/status/123',
+  )
+  expect(canonicalSource('https://example.org/article/')).toBe('https://example.org/article/')
+})
 const article = {
   title: 'Local-first software',
   url: 'https://example.org/article?page=1&utm_source=x',

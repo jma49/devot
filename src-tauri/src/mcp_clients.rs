@@ -624,7 +624,7 @@ fn status(client: Client, path: &Path, launch: Option<&Launch>) -> ClientStatus 
                 Ok(None)
             }
             Some(text) => {
-                if client == Client::Antigravity {
+                if client == Client::Antigravity && !text.trim().is_empty() {
                     let config: serde_json::Value =
                         serde_json::from_str(&text).map_err(|_| UNPARSABLE)?;
                     disabled = config
@@ -1524,6 +1524,12 @@ mod tests {
     #[test]
     fn empty_files_count_as_empty_configs() {
         let dir = tempfile::tempdir().unwrap();
+        let agy = dir.path().join("mcp_config.json");
+        std::fs::write(&agy, " \n").unwrap();
+        assert_eq!(
+            status(Client::Antigravity, &agy, Some(&launch())).state,
+            ConnectionState::NotConnected
+        );
         let path = config_in(&dir, Client::ClaudeCode);
         std::fs::write(&path, "\n").unwrap();
         let found = connect(Client::ClaudeCode, &path, &launch(), &shown(&path)).unwrap();

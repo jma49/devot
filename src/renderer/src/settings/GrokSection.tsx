@@ -15,15 +15,20 @@ export function GrokSection({ onReviewAccess }: { onReviewAccess: () => void }) 
   const [status, setStatus] = useState<Status>(null)
   const [choice, setChoice] = useState<{ revision: string; id: string }>()
   const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [statusFailed, setStatusFailed] = useState(false)
+  const [actionFailed, setActionFailed] = useState(false)
+  const failed = statusFailed || actionFailed
   const request = useRef(0)
   const refresh = useCallback(async () => {
     const id = ++request.current
     try {
       const answer = await invoke<Status>('grok_status')
-      if (request.current === id) setStatus(answer)
+      if (request.current === id) {
+        setStatus(answer)
+        setStatusFailed(false)
+      }
     } catch {
-      if (request.current === id) setFailed(true)
+      if (request.current === id) setStatusFailed(true)
     }
   }, [])
   useEffect(() => {
@@ -38,7 +43,9 @@ export function GrokSection({ onReviewAccess }: { onReviewAccess: () => void }) 
       () => {
         if (!events.stopped()) void refresh()
       },
-      () => setFailed(true),
+      () => {
+        if (!events.stopped()) setStatusFailed(true)
+      },
     )
     window.addEventListener('focus', refresh)
     return () => {
@@ -49,11 +56,11 @@ export function GrokSection({ onReviewAccess }: { onReviewAccess: () => void }) 
   }, [refresh])
   const act = async (cmd: string, args: Record<string, unknown>) => {
     setBusy(true)
-    setFailed(false)
+    setActionFailed(false)
     try {
       await invoke(cmd, args)
     } catch {
-      setFailed(true)
+      setActionFailed(true)
     } finally {
       await refresh()
       setBusy(false)

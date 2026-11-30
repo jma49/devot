@@ -69,13 +69,14 @@ export function readingInbox(db, notebook, call) {
     try {
       created = await call('create_note', {
         notebook,
+        notebookMatch: 'id',
         title: article.title,
         markdown: articleBody(article, source, key),
       })
     } catch (error) {
       // These refusals precede any write. An ambiguous transport failure keeps the reservation.
       if (
-        /^E_(HTTP_READ_ONLY|LICENCE_REQUIRED|BOOK_NOT_FOUND|MCP_ACCESS_OFF|HTTP_RATE_LIMITED|MCP_BACKGROUND_START_OFF)\b/.test(
+        /^E_(HTTP_READ_ONLY|LICENCE_REQUIRED|BOOK_NOT_FOUND|MCP_ACCESS_OFF|HTTP_RATE_LIMITED|MCP_BACKGROUND_START_OFF|APP_QUITTING)\b/.test(
           error.message,
         )
       ) {
@@ -111,6 +112,7 @@ export function canonicalSource(value) {
     /^\/(?:\w+|i\/web)\/status\/\d+\/?$/.test(url.pathname)
   ) {
     url.hostname = 'x.com'
+    url.pathname = url.pathname.replace(/\/$/, '')
     url.protocol = 'https:'
     url.search = ''
   }

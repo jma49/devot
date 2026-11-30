@@ -459,7 +459,7 @@ test('Disconnect names the file, removes only on confirming and reports a refusa
   await expect(dialog).toContainText('removes only its devot entry from /Users/me/.claude.json')
   await dialog.getByRole('button', { name: 'Disconnect', exact: true }).click()
   await expect(page.getByRole('tabpanel').getByRole('alert')).toHaveText(
-    'The client’s configuration was not changed.',
+    'Setup did not finish. Check the client status before trying again.',
   )
   await expect(claude).toContainText('Configured')
   // It shows the file as it is now before another try.
