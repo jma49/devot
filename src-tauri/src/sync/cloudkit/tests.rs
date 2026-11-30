@@ -128,9 +128,9 @@ fn a_failed_line_names_its_cause_and_site_but_no_content() {
 fn failures_of_one_pass_log_once_per_cause_with_a_count() {
     let mut tally = error::FailedTally::default();
     for _ in 0..37 {
-        tally.note(Some(15));
+        tally.note(Some(&ck(15)));
     }
-    tally.note(Some(12));
+    tally.note(Some(&ck(12)));
     tally.note(None);
     tally.note(None);
     assert_eq!(
@@ -144,6 +144,38 @@ fn failures_of_one_pass_log_once_per_cause_with_a_count() {
     assert!(error::FailedTally::default().lines("push").is_empty());
 }
 
+#[test]
+fn a_failed_line_carries_cloudkits_description_on_one_line() {
+    let refused = |detail: &str| CkError {
+        detail: Some(detail.to_string()),
+        ..ck(12)
+    };
+    let schema =
+        "Cannot create or modify field 'chunk0' in record 'DevotRecord' in production schema";
+    assert_eq!(
+        error::cause_of(&refused(schema)),
+        format!("code=12 detail=\"{schema}\"")
+    );
+    assert_eq!(error::cause_of(&ck(12)), "code=12");
+    assert_eq!(
+        error::cause_of(&refused("two\nlines \"quoted\"")),
+        "code=12 detail=\"two lines 'quoted'\""
+    );
+    let long = error::cause_of(&refused(&"x".repeat(1_000)));
+    assert!(long.len() < 320, "{}", long.len());
+    let mut tally = error::FailedTally::default();
+    tally.note(Some(&refused(schema)));
+    tally.note(Some(&refused(schema)));
+    tally.note(Some(&ck(12)));
+    assert_eq!(
+        tally.lines("push"),
+        [
+            "W_SYNC_ICLOUD_FAILED code=12 at=push count=1".to_string(),
+            format!("W_SYNC_ICLOUD_FAILED code=12 detail=\"{schema}\" at=push count=2"),
+        ]
+    );
+}
+
 // The error table of ADR 0015, one code at a time.
 
 #[test]
@@ -153,6 +185,7 @@ fn maps_every_cloudkit_code_the_adr_names() {
             code,
             retry_after_ms: retry,
             server_record: None,
+            detail: None,
         })
     };
     assert_eq!(classify(&ck(code::SERVER_RECORD_CHANGED)), Failure::Changed);
@@ -229,6 +262,7 @@ fn a_refused_save_becomes_rejected_paused_or_failed() {
         code: code::SERVER_RECORD_CHANGED,
         retry_after_ms: None,
         server_record: Some(Box::new(server.clone())),
+        detail: None,
     };
     assert_eq!(
         refused(&changed, NOW),
@@ -244,6 +278,7 @@ fn a_refused_save_becomes_rejected_paused_or_failed() {
         code: code::REQUEST_RATE_LIMITED,
         retry_after_ms: Some(7_500),
         server_record: None,
+        detail: None,
     };
     assert_eq!(
         refused(&limited, NOW),
@@ -877,6 +912,7 @@ fn a_pause_is_reported_on_the_server_clock() {
             code: code::REQUEST_RATE_LIMITED,
             retry_after_ms: Some(12_000),
             server_record: None,
+            detail: None,
         },
     );
     assert_eq!(
@@ -948,6 +984,7 @@ fn two_devices_making_the_zone_again_at_once_end_with_one_epoch() {
             code: code::SERVER_RECORD_CHANGED,
             retry_after_ms: None,
             server_record: Some(Box::new(meta)),
+            detail: None,
         },
     );
     assert_eq!(b.connect(true).unwrap().epoch, renewed);
@@ -1012,6 +1049,7 @@ fn rate_limits_pause_for_the_wait_cloudkit_asks_and_end_the_pass() {
             code: code::REQUEST_RATE_LIMITED,
             retry_after_ms: Some(12_000),
             server_record: None,
+            detail: None,
         },
     );
     let ids: Vec<String> = (0..250).map(id).collect();
@@ -1044,6 +1082,7 @@ fn rate_limits_pause_for_the_wait_cloudkit_asks_and_end_the_pass() {
             code: code::ZONE_BUSY,
             retry_after_ms: None,
             server_record: None,
+            detail: None,
         },
     );
     let results = a.icloud.push_many(&items[..1], NOW);

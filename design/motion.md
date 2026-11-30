@@ -59,6 +59,7 @@ An editable plugin drawing refreshed for unchanged block content replaces only i
 A diagram in the preview drawn as it comes within a screen of the view has no motion either: it takes its reserved place at once, and one drawn above the view keeps the view where it was.
 A long note's head preview, its remaining pieces and its first eager diagram appear in place without motion, because opening another note is read at once (rule 2).
 The preview's code-copy controls appear without motion after the full content has had a paint opportunity (rule 2).
+When another note opens in the preview, the last note's body stops taking clicks, keys and focus at once and disappears after `motion.duration.quick`, with no fade, until the new note's first pieces replace it (rule 2). A switch that answers sooner never blanks the pane; a render of the new note that fails empties it rather than leaving it blank and out of reach.
 The import sheet's vault recognition line and initial conventions selection appear with the scan result, without additional motion.
 
 ## Springiness

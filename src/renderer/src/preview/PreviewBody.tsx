@@ -230,6 +230,16 @@ export function Preview({
   /** The notes the shown preview links to; their chips are asked for again when one of them changes. */
   const shownLinks = useRef<readonly string[]>([])
   const linksChanged = useRef(0)
+  /** Another note opened over what the page shows: it stays, out of reach and dimmed away, until
+   * the new note's first pieces replace it, so it never passes for the note open. */
+  const setAside = useCallback((aside: boolean) => {
+    const el = host.current
+    if (!el) return
+    el.toggleAttribute('data-stale', aside)
+    el.toggleAttribute('inert', aside)
+    if (aside) el.setAttribute('aria-busy', 'true')
+    else el.removeAttribute('aria-busy')
+  }, [])
   useInsertionEffect(() => {
     if (noteNow.current !== noteId) opening.reset(noteId)
     noteNow.current = noteId
@@ -488,6 +498,7 @@ export function Preview({
           host.current.replaceChildren()
           pieces.current = []
           piecesOf.current = ofNote
+          setAside(false)
         }
         try {
           pieces.current = patchPieces(host.current, pieces.current, next.pieces, { defer: true })
@@ -522,11 +533,18 @@ export function Preview({
       },
       () => {
         opening.reset(noteNow.current, true)
+        if (noteNow.current !== piecesOf.current && host.current) {
+          host.current.replaceChildren()
+          pieces.current = []
+          piecesOf.current = undefined
+          setAside(false)
+        }
         console.warn('W_PREVIEW_RENDER_FAILED')
       },
     )
     const run = (input: RenderInput) => {
       const ofNote = noteNow.current
+      if (ofNote !== piecesOf.current && host.current?.hasChildNodes()) setAside(true)
       const source = input.read()
       const next = opening.begin(ofNote, source, input.head)
       request({
@@ -543,7 +561,7 @@ export function Preview({
       opening.reset()
       render.current = undefined
     }
-  }, [core, afterBuild, buildLater, keepRestoring, stopRestoring, opening])
+  }, [core, afterBuild, buildLater, keepRestoring, stopRestoring, opening, setAside])
   useEffect(() => {
     islandContext.current = { ...islandContext.current, appearance, theme }
     if (host.current)
