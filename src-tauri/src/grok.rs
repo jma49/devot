@@ -316,7 +316,7 @@ impl Inbox {
         }
         let waiting = data["waiting"].as_u64().unwrap_or(0);
         *lock(&self.waiting) = waiting.saturating_sub(done.len() as u64);
-        let more = jobs.len() >= PULL_LIMIT && done.len() == jobs.len();
+        let more = collect_again(jobs.len(), done.len(), waiting);
         if !done.is_empty() && self.holds(&grant.device) {
             post("/device/ack", json!({"device":grant.device,"jobs":done}))?;
         }
@@ -527,6 +527,12 @@ fn post(path: &str, body: Value) -> Result<(u16, Value), String> {
     ))
 }
 
+/// Pulls stop at a byte budget, so another one follows while articles wait, unless one failed
+/// and would only fail again at once.
+fn collect_again(pulled: usize, saved: usize, waiting: u64) -> bool {
+    pulled > 0 && saved == pulled && waiting > saved as u64
+}
+
 /// 5 s after one failure, doubling to at most 15 minutes, so an outage or a revoked origin
 /// does not keep the Mac's network busy.
 fn backoff(failures: u32) -> Duration {
@@ -652,6 +658,14 @@ mod tests {
             started.elapsed() < Duration::from_secs(30),
             "a change before the wait is not lost"
         );
+    }
+
+    #[test]
+    fn collection_continues_only_while_saved_articles_leave_more_waiting() {
+        assert!(collect_again(6, 6, 40));
+        assert!(!collect_again(6, 6, 6));
+        assert!(!collect_again(6, 5, 40));
+        assert!(!collect_again(0, 0, 3));
     }
 
     #[test]
