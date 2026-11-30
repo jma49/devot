@@ -3,6 +3,7 @@ import { EditorView, ViewPlugin, keymap } from '@codemirror/view'
 import { Vim, getCM, vim } from '@replit/codemirror-vim'
 import type { ActionFn } from '@replit/codemirror-vim'
 import { readClipboardText } from '../clipboard'
+import { t } from '../i18n'
 import { vimModeReport } from './vim'
 
 const vimTheme = EditorView.theme({
@@ -66,16 +67,20 @@ const tabStaysInNote = ViewPlugin.define((view) => {
 /**
  * Outside insert mode, text an input method commits is a Vim key. A Chinese
  * input method passes letters on as keys but commits full-width punctuation
- * (U+FF0C, U+FF1A) itself, which would land in the note; its ASCII form is the key meant.
+ * (U+FF0C, U+FF1A) itself, which would land in the note; its ASCII form is the
+ * key meant. Any other single character goes to Vim as it is, for `r` or `f`.
+ * Only typed text: a drop or a spelling correction is not a key.
  */
 const imeTextIsKeys = ViewPlugin.define((view) => {
   const take = (event: InputEvent) => {
-    if (!event.inputType.startsWith('insert') || !inCommandMode(view)) return
+    if (event.inputType !== 'insertText' || !inCommandMode(view)) return
     event.preventDefault()
     event.stopPropagation()
     const cm = getCM(view)
-    const key = (event.data ?? '').normalize('NFKC')
-    if (cm && /^[!-~]$/.test(key)) Vim.handleKey(cm, key, 'user')
+    const text = event.data ?? ''
+    const ascii = text.normalize('NFKC')
+    const key = /^[!-~]$/.test(ascii) ? ascii : [...text].length === 1 ? text : null
+    if (cm && key) Vim.handleKey(cm, key, 'user')
   }
   view.contentDOM.addEventListener('beforeinput', take, true)
   return { destroy: () => view.contentDOM.removeEventListener('beforeinput', take, true) }
@@ -88,16 +93,29 @@ interface VimActions {
 }
 
 // The library reads the + register through the page's clipboard API, for
-// which WebKit shows its own Paste button; the app reads it instead.
+// which WebKit shows its own Paste button; the app reads it instead. The
+// clipboard comes back later: if the note or the caret changed meanwhile, the
+// paste would land somewhere else, so it is dropped.
 Vim.defineAction('paste', function (this: VimActions, cm, actionArgs, state) {
   const register = Vim.getRegisterController().getRegister(actionArgs.registerName)
   if (actionArgs.registerName !== '+') {
     this.continuePaste(cm, actionArgs, state, register.toString(), register)
     return
   }
-  void readClipboardText().then((text) => {
-    this.continuePaste(cm, actionArgs, state, text, register)
-  })
+  const before = cm.cm6.state
+  readClipboardText().then(
+    (text) => {
+      const now = cm.cm6.state
+      if (now.doc !== before.doc || !now.selection.eq(before.selection)) return
+      this.continuePaste(cm, actionArgs, state, text, register)
+    },
+    () => {
+      const message = document.createElement('div')
+      message.className = 'cm-vim-message'
+      message.textContent = t('editor.vimClipboardUnreadable')
+      cm.openNotification(message, { bottom: true, duration: 15000 })
+    },
+  )
 })
 
 export function loadVim(): Extension {

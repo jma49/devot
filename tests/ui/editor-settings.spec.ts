@@ -626,6 +626,62 @@ test('"+p pastes the system clipboard through the app, without the page asking',
     .toContain('clipboard_read_text')
 })
 
+test('outside insert mode an input method can still answer r, and drops and corrections pass', async ({
+  page,
+}) => {
+  await vimNote(page, 'abc')
+  const input = (inputType: string, data: string | null) =>
+    page.locator('.cm-content').evaluate(
+      (el, [type, value]) => {
+        const event = new InputEvent('beforeinput', {
+          inputType: type,
+          data: value,
+          bubbles: true,
+          cancelable: true,
+        })
+        el.dispatchEvent(event)
+        return event.defaultPrevented
+      },
+      [inputType, data] as const,
+    )
+  await page.keyboard.type('r')
+  expect(await input('insertText', '\u4e2d')).toBe(true)
+  await expect(body(page)).toHaveText('\u4e2dbc')
+  // Dropping an image or text, and taking a spelling correction, are not Vim keys.
+  expect(await input('insertFromDrop', null)).toBe(false)
+  expect(await input('insertReplacementText', null)).toBe(false)
+  await expect(page.locator('.vim-mode')).toHaveText('NORMAL')
+})
+
+test('"+p says so when the clipboard cannot be read, and changes nothing', async ({ page }) => {
+  await vimNote(page, 'ab')
+  await page.evaluate(() => {
+    const w = window
+    w.devotIpcMocks = { ...w.devotIpcMocks, clipboard_read_text: { error: 'E_CLIPBOARD_READ' } }
+  })
+  await page.keyboard.type('"+p')
+  await expect(page.locator('.cm-vim-message')).toHaveText('Could not read the clipboard.')
+  await expect(body(page)).toHaveText('ab')
+})
+
+test('"+p drops the clipboard when the caret moved while it was read', async ({ page }) => {
+  await vimNote(page, 'ab')
+  await page.evaluate(() => {
+    const w = window as typeof window & { releaseClipboard?: () => void }
+    let answer = () => {}
+    const held = new Promise<string>((resolve) => (answer = () => resolve('XY')))
+    w.releaseClipboard = () => answer()
+    w.devotIpcMocks = { ...w.devotIpcMocks, clipboard_read_text: () => held }
+  })
+  await page.keyboard.type('"+p')
+  await page.keyboard.type('l')
+  await page.evaluate(() =>
+    (window as typeof window & { releaseClipboard: () => void }).releaseClipboard(),
+  )
+  await page.keyboard.type('x')
+  await expect(body(page)).toHaveText('a')
+})
+
 test.describe('on macOS', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
