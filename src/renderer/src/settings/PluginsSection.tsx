@@ -236,8 +236,13 @@ type Catalog =
   | { phase: 'failed'; code: string }
   | { phase: 'ready'; list: OfferedPlugin[] }
 
-function OfferButton(props: { plugin: OfferedPlugin; busy: boolean; onFetch: () => void }) {
-  const { plugin, busy, onFetch } = props
+function OfferButton(props: {
+  plugin: OfferedPlugin
+  busy: boolean
+  fetching: boolean
+  onFetch: () => void
+}) {
+  const { plugin, busy, fetching, onFetch } = props
   switch (plugin.offer) {
     case 'install':
     case 'update':
@@ -256,7 +261,13 @@ function OfferButton(props: { plugin: OfferedPlugin; busy: boolean; onFetch: () 
           }
           onClick={onFetch}
         >
-          {t(plugin.offer === 'install' ? 'plugins.catalogInstall' : 'plugins.catalogUpdate')}
+          {t(
+            fetching
+              ? 'plugins.catalogFetching'
+              : plugin.offer === 'install'
+                ? 'plugins.catalogInstall'
+                : 'plugins.catalogUpdate',
+          )}
         </button>
       )
     case 'installed':
@@ -399,6 +410,7 @@ function OfficialPlugins(props: {
                   <OfferButton
                     plugin={p}
                     busy={fetching !== undefined}
+                    fetching={fetching === p.id}
                     onFetch={() => fetchPlugin(p.id)}
                   />
                 </div>

@@ -36,6 +36,8 @@ export function HttpApiSection() {
   const [announcement, setAnnouncement] = useState('')
   const [originDraft, setOriginDraft] = useState('')
   const [originPending, setOriginPending] = useState<string[] | null>(null)
+  // The switch as it was last turned, until its save answers: the details open with it at once.
+  const [turned, setTurned] = useState<boolean>()
   const pair = useQueuedChoices<Pick<HttpApiView, 'enabled' | 'port' | 'extensionOrigins'>>(
     async (sent) => {
       try {
@@ -44,6 +46,7 @@ export function HttpApiSection() {
         setFailure(undefined)
         return next
       } finally {
+        setTurned((current) => (current === sent.enabled ? undefined : current))
         setOriginPending((current) =>
           current &&
           current.length === sent.extensionOrigins.length &&
@@ -167,6 +170,140 @@ export function HttpApiSection() {
   const noKeychain = view?.token === 'unavailable'
   const hasToken = view?.token === 'set' || view?.token === 'unknown'
 
+  const on = turned ?? view?.enabled ?? false
+  /** The port, the extensions, the token and the example: only a Mac that serves the API needs them. */
+  const details = (served: HttpApiView) => (
+    <>
+      <Setting
+        label="httpApi.port"
+        description={status}
+        htmlFor={id('port')}
+        descriptionId={id('port-hint')}
+      >
+        <input
+          id={id('port')}
+          type="number"
+          className="settings-number settings-port"
+          min={HTTP_API_MIN_PORT}
+          max={HTTP_API_MAX_PORT}
+          step={1}
+          value={port.value}
+          aria-describedby={id('port-hint')}
+          onChange={(e) => port.type(e.currentTarget.value)}
+          onBlur={port.leave}
+        />
+      </Setting>
+      <Setting label="browserExtensions.title" description={t('browserExtensions.hint')} stacked>
+        {origins.length > 0 ? (
+          <ul className="http-api-origins" aria-label={t('browserExtensions.title')}>
+            {origins.map((origin) => (
+              <li key={origin}>
+                <code>{origin}</code>
+                <button
+                  type="button"
+                  className="button"
+                  disabled={originPending !== null}
+                  aria-label={format(t('browserExtensions.removeOrigin'), { origin })}
+                  onClick={() => changeOrigins(origins.filter((item) => item !== origin))}
+                >
+                  {t('browserExtensions.remove')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="settings-note">{t('browserExtensions.empty')}</p>
+        )}
+        <form
+          className="http-api-origin-form"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const origin = originDraft.trim()
+            if (
+              !origin ||
+              origins.includes(origin) ||
+              origins.length >= 8 ||
+              originPending !== null
+            )
+              return
+            changeOrigins([...origins, origin])
+            setOriginDraft('')
+          }}
+        >
+          <input
+            type="text"
+            className="settings-number settings-text"
+            value={originDraft}
+            spellCheck={false}
+            autoComplete="off"
+            aria-label={t('browserExtensions.origin')}
+            placeholder={t('browserExtensions.placeholder')}
+            onChange={(event) => setOriginDraft(event.currentTarget.value)}
+          />
+          <button
+            type="submit"
+            className="button"
+            disabled={
+              !originDraft.trim() ||
+              origins.includes(originDraft.trim()) ||
+              origins.length >= 8 ||
+              originPending !== null
+            }
+          >
+            {t('browserExtensions.add')}
+          </button>
+        </form>
+      </Setting>
+      <Setting
+        label="httpApi.access"
+        description={t('httpApi.accessHint')}
+        htmlFor={id('access')}
+        descriptionId={id('access-hint')}
+      >
+        <Select
+          id={id('access')}
+          value={served.scope}
+          disabled={noKeychain}
+          aria-describedby={id('access-hint')}
+          onChange={(e) => rotate(e.currentTarget.value as HttpApiScope)}
+        >
+          {SCOPES.map((scope) => (
+            <option key={scope.id} value={scope.id}>
+              {t(scope.label)}
+            </option>
+          ))}
+        </Select>
+      </Setting>
+      <Setting label="httpApi.token" description={t('httpApi.tokenHint')} stacked>
+        {shown !== undefined ? (
+          <pre className="integration-config" aria-label={t('httpApi.token')}>
+            <code>{shown}</code>
+          </pre>
+        ) : null}
+        <div className="settings-buttons">
+          <button type="button" className="button" disabled={!hasToken} onClick={toggleShown}>
+            {t(shown === undefined ? 'httpApi.showToken' : 'httpApi.hideToken')}
+          </button>
+          <button type="button" className="button" disabled={!hasToken} onClick={() => void copy()}>
+            {t('httpApi.copyToken')}
+          </button>
+          <button
+            type="button"
+            className="button"
+            disabled={noKeychain}
+            onClick={() => rotate(served.scope)}
+          >
+            {t('httpApi.newToken')}
+          </button>
+        </div>
+      </Setting>
+      <p className="settings-note">{t('httpApi.example')}</p>
+      <pre className="integration-config">
+        <code>{curlExample(served.port)}</code>
+      </pre>
+    </>
+  )
+
   return (
     <SettingsSection title="httpApi.title">
       <p className="settings-note">{t('httpApi.detail')}</p>
@@ -184,146 +321,14 @@ export function HttpApiSection() {
             label="httpApi.enabled"
             description="httpApi.enabledHint"
             note={noKeychain ? 'httpApi.noKeychain' : undefined}
-            checked={view.enabled}
+            checked={on}
             disabled={noKeychain}
-            onChange={(on) => change({ enabled: on })}
+            onChange={(next) => {
+              setTurned(next)
+              change({ enabled: next })
+            }}
           />
-          <Setting
-            label="httpApi.port"
-            description={status}
-            htmlFor={id('port')}
-            descriptionId={id('port-hint')}
-          >
-            <input
-              id={id('port')}
-              type="number"
-              className="settings-number settings-port"
-              min={HTTP_API_MIN_PORT}
-              max={HTTP_API_MAX_PORT}
-              step={1}
-              value={port.value}
-              aria-describedby={id('port-hint')}
-              onChange={(e) => port.type(e.currentTarget.value)}
-              onBlur={port.leave}
-            />
-          </Setting>
-          <Setting
-            label="browserExtensions.title"
-            description={t('browserExtensions.hint')}
-            stacked
-          >
-            {origins.length > 0 ? (
-              <ul className="http-api-origins" aria-label={t('browserExtensions.title')}>
-                {origins.map((origin) => (
-                  <li key={origin}>
-                    <code>{origin}</code>
-                    <button
-                      type="button"
-                      className="button"
-                      disabled={originPending !== null}
-                      aria-label={format(t('browserExtensions.removeOrigin'), { origin })}
-                      onClick={() => changeOrigins(origins.filter((item) => item !== origin))}
-                    >
-                      {t('browserExtensions.remove')}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="settings-note">{t('browserExtensions.empty')}</p>
-            )}
-            <form
-              className="http-api-origin-form"
-              onSubmit={(event) => {
-                event.preventDefault()
-                const origin = originDraft.trim()
-                if (
-                  !origin ||
-                  origins.includes(origin) ||
-                  origins.length >= 8 ||
-                  originPending !== null
-                )
-                  return
-                changeOrigins([...origins, origin])
-                setOriginDraft('')
-              }}
-            >
-              <input
-                type="text"
-                className="settings-number settings-text"
-                value={originDraft}
-                spellCheck={false}
-                autoComplete="off"
-                aria-label={t('browserExtensions.origin')}
-                placeholder={t('browserExtensions.placeholder')}
-                onChange={(event) => setOriginDraft(event.currentTarget.value)}
-              />
-              <button
-                type="submit"
-                className="button"
-                disabled={
-                  !originDraft.trim() ||
-                  origins.includes(originDraft.trim()) ||
-                  origins.length >= 8 ||
-                  originPending !== null
-                }
-              >
-                {t('browserExtensions.add')}
-              </button>
-            </form>
-          </Setting>
-          <Setting
-            label="httpApi.access"
-            description={t('httpApi.accessHint')}
-            htmlFor={id('access')}
-            descriptionId={id('access-hint')}
-          >
-            <Select
-              id={id('access')}
-              value={view.scope}
-              disabled={noKeychain}
-              aria-describedby={id('access-hint')}
-              onChange={(e) => rotate(e.currentTarget.value as HttpApiScope)}
-            >
-              {SCOPES.map((scope) => (
-                <option key={scope.id} value={scope.id}>
-                  {t(scope.label)}
-                </option>
-              ))}
-            </Select>
-          </Setting>
-          <Setting label="httpApi.token" description={t('httpApi.tokenHint')} stacked>
-            {shown !== undefined ? (
-              <pre className="integration-config" aria-label={t('httpApi.token')}>
-                <code>{shown}</code>
-              </pre>
-            ) : null}
-            <div className="settings-buttons">
-              <button type="button" className="button" disabled={!hasToken} onClick={toggleShown}>
-                {t(shown === undefined ? 'httpApi.showToken' : 'httpApi.hideToken')}
-              </button>
-              <button
-                type="button"
-                className="button"
-                disabled={!hasToken}
-                onClick={() => void copy()}
-              >
-                {t('httpApi.copyToken')}
-              </button>
-              <button
-                type="button"
-                className="button"
-                disabled={noKeychain}
-                onClick={() => rotate(view.scope)}
-              >
-                {t('httpApi.newToken')}
-              </button>
-            </div>
-          </Setting>
-          <p className="settings-note">{t('httpApi.example')}</p>
-          <pre className="integration-config">
-            <code>{curlExample(view.port)}</code>
-          </pre>
+          {on ? details(view) : null}
         </>
       ) : null}
     </SettingsSection>

@@ -55,6 +55,7 @@ export const messages: Record<keyof typeof en, string> = {
   'usage.confirmClearDetail': '存储的所有使用事件都会从这台 Mac 上删除。此操作无法撤销。',
   'usage.confirm': '清除',
   'usage.property': '{key}：{value}',
+  'usage.propertySeparator': '，',
   'usage.failed': '无法读取使用数据。',
   'usage.clearFailed': '无法清除使用数据。',
   'usage.event.note.created': '新建笔记',

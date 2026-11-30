@@ -1282,11 +1282,11 @@ test('search waits for an async setting and cancels targeting when the query cha
             'release-http-api',
             () =>
               resolve({
-                enabled: false,
+                enabled: true,
                 port: 27484,
                 scope: 'read',
                 extensionOrigins: [],
-                listening: null,
+                listening: 27484,
                 problem: null,
                 token: 'unset',
               }),

@@ -67,6 +67,7 @@ export const messages = {
     'Every stored usage event is deleted from this Mac. This cannot be undone.',
   'usage.confirm': 'Clear',
   'usage.property': '{key}: {value}',
+  'usage.propertySeparator': ', ',
   'usage.failed': 'The usage data could not be read.',
   'usage.clearFailed': 'The usage data could not be cleared.',
   'usage.event.note.created': 'Note created',

@@ -102,7 +102,7 @@ test('offers an update and says when Devot is too old', async ({ page }) => {
   await expect(later.getByRole('button')).toHaveCount(0)
 })
 
-test('centres each row’s button, state, switch and Remove… on the plugin’s name', async ({
+test('centres each row’s button, state, switch and Remove… in the row, clear of its edges', async ({
   page,
 }) => {
   await fakeRust(page, [offered('install')])
@@ -123,15 +123,46 @@ test('centres each row’s button, state, switch and Remove… on the plugin’s
   const offeredRow = official(page).getByRole('listitem').first()
   await expect(offeredRow).toContainText('Installed')
   const rows = [
-    [offeredRow.locator('.setting-label'), offeredRow.locator('.plugin-offer-state')],
-    [installed.locator('.setting-label'), installed.getByRole('button', { name: 'Remove Charts' })],
-    [installed.locator('.setting-label'), installed.getByRole('switch')],
+    [offeredRow, offeredRow.locator('.plugin-offer-state')],
+    [installed, installed.getByRole('button', { name: 'Remove Charts' })],
+    [installed, installed.getByRole('switch')],
   ] as const
-  for (const [label, control] of rows)
-    expect(Math.abs((await middle(control)) - (await middle(label)))).toBeLessThanOrEqual(1)
+  for (const [row, control] of rows)
+    expect(Math.abs((await middle(control)) - (await middle(row)))).toBeLessThanOrEqual(1)
   const remove = await installed.getByRole('button', { name: 'Remove Charts' }).boundingBox()
   const toggle = await installed.getByRole('switch').boundingBox()
   expect(remove!.x + remove!.width).toBeLessThanOrEqual(toggle!.x)
+})
+
+test('the row being fetched says so, and no other can start until it is in', async ({ page }) => {
+  await fakeRust(page, [
+    offered('install'),
+    { ...offered('install'), id: 'online.devot.mdx', name: 'MDX' },
+  ])
+  await page.addInitScript(() => {
+    const w = window as Window & { devotReleaseStage?: () => void }
+    const stage = w.devotIpcMocks!['plugin_catalog_stage'] as () => unknown
+    w.devotIpcMocks = {
+      ...w.devotIpcMocks,
+      plugin_catalog_stage: () =>
+        new Promise((resolve) => {
+          w.devotReleaseStage = () => resolve(stage())
+        }),
+    }
+  })
+  await openSettings(page, 'Plugins')
+  const charts = official(page).getByRole('button', { name: 'Install Charts' })
+  const mdx = official(page).getByRole('button', { name: 'Install MDX' })
+  await charts.click()
+  await expect(charts).toHaveText('Downloading…')
+  await expect(charts).toBeDisabled()
+  await expect(mdx).toHaveText('Install…')
+  await expect(mdx).toBeDisabled()
+  await page.evaluate(() =>
+    (window as Window & { devotReleaseStage?: () => void }).devotReleaseStage?.(),
+  )
+  await expect(page.getByRole('dialog', { name: 'Install “Charts”?' })).toBeVisible()
+  await expect(charts).toHaveText('Install…')
 })
 
 test('says when the list cannot be loaded and tries again', async ({ page }) => {

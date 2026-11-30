@@ -127,7 +127,7 @@ export const messages = {
   'httpApi.detail':
     'Scripts and other apps on this Mac can read and write notes through a local HTTP API while Devot runs. They see only notebooks with Allow AI Access on, and every request needs the token.',
   'httpApi.enabled': 'Allow Local HTTP API',
-  'httpApi.enabledHint': 'Listens on 127.0.0.1 only. Off by default.',
+  'httpApi.enabledHint': 'Only apps on this Mac can reach it. Off by default.',
   'httpApi.noKeychain': 'Needs the keychain, which this build of Devot cannot use.',
   'httpApi.port': 'Port',
   'httpApi.portHint': 'Devot listens on this port while the API is on.',
@@ -201,6 +201,7 @@ export const messages = {
   'plugins.catalogInstallLabel': 'Install {name}',
   'plugins.catalogUpdate': 'Update…',
   'plugins.catalogUpdateLabel': 'Update {name} to version {version}',
+  'plugins.catalogFetching': 'Downloading…',
   'plugins.catalogInstalled': 'Installed',
   'plugins.catalogNeedsApp': 'Needs a newer Devot',
   'plugins.catalogNotListed': 'That link names no official plugin.',
