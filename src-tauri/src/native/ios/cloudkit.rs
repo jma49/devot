@@ -157,7 +157,22 @@ fn error_of(error: *mut NSError) -> Option<CkError> {
         code: error.code() as i64,
         retry_after_ms,
         server_record,
+        detail: Some(detail_of(error, &info)),
     })
+}
+
+/// CloudKit's words for an error: its description, and the server's message when that says more
+/// (`Cannot create or modify field ... in production schema` for a field never deployed).
+fn detail_of(error: &NSError, info: &NSDictionary<NSString, AnyObject>) -> String {
+    let described = error.localizedDescription().to_string();
+    let server = info
+        .objectForKey(&NSString::from_str("ServerErrorDescription"))
+        .and_then(|value| value.downcast_ref::<NSString>().map(|s| s.to_string()))
+        .filter(|server| !server.is_empty() && *server != described);
+    match server {
+        Some(server) => format!("{described}: {server}"),
+        None => described,
+    }
 }
 
 fn archive_system_fields(record: &CKRecord) -> Vec<u8> {

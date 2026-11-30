@@ -851,6 +851,40 @@ describe('Preview', () => {
     expect(content(body())).toBe(await wholeBuild(other))
   }, 60_000)
 
+  it('sets the last note aside, inert, until the next note shows', async () => {
+    const { core } = fakeCore()
+    const ask = core.renderLivePreview
+    let gate: Promise<void> = Promise.resolve()
+    Object.assign(core, {
+      renderLivePreview: async (...args: Parameters<typeof ask>) => {
+        await gate
+        return ask(...args)
+      },
+    })
+    const { render, body } = show(core, note(6_000, 'one'), 'n1')
+    await settle()
+    expect(body().hasAttribute('data-stale')).toBe(false)
+    let release = () => {}
+    gate = new Promise<void>((resolve) => (release = resolve))
+    const other = note(6_000, 'two')
+    render(other, 'n2')
+    await act(async () => {
+      await sleep(0)
+    })
+    // The first note's body is still in the page, but marked as no longer the note open.
+    expect(body().textContent).toContain('one section 1')
+    expect(body().hasAttribute('data-stale')).toBe(true)
+    expect(body().hasAttribute('inert')).toBe(true)
+    expect(body().getAttribute('aria-busy')).toBe('true')
+
+    release()
+    await settle()
+    expect(body().hasAttribute('data-stale')).toBe(false)
+    expect(body().hasAttribute('inert')).toBe(false)
+    expect(body().hasAttribute('aria-busy')).toBe(false)
+    expect(content(body())).toBe(await wholeBuild(other))
+  }, 60_000)
+
   it('reports scrolls once a restore past the end of the note runs out of time', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
     try {

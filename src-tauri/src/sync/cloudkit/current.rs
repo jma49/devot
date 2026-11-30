@@ -343,6 +343,7 @@ mod tests {
                 code: code::SERVER_RECORD_CHANGED,
                 retry_after_ms: None,
                 server_record: Some(Box::new(winner)),
+                detail: None,
             },
         );
         assert_eq!(replace(&kit, A, C), Ok(Some(Claim::Lost(B.to_string()))));

@@ -123,9 +123,34 @@ pub(crate) fn classify(error: &CkError) -> Failure {
 pub(crate) fn code_of(error: &CkError, at: &str) -> &'static str {
     let code = classify(error).code();
     if code == FAILED {
-        log::warn!("{}", failed_line(&format!("code={}", error.code), at, 1));
+        log::warn!("{}", failed_line(&cause_of(error), at, 1));
     }
     code
+}
+
+/// The longest description a log line carries, in characters.
+const DETAIL_MAX: usize = 240;
+
+/// The cause a failed line names: the code, and CloudKit's description on one line, quoted.
+pub(crate) fn cause_of(error: &CkError) -> String {
+    let detail = error
+        .detail
+        .as_deref()
+        .map(str::trim)
+        .filter(|d| !d.is_empty());
+    let Some(detail) = detail else {
+        return format!("code={}", error.code);
+    };
+    let detail: String = detail
+        .chars()
+        .map(|c| match c {
+            '"' => '\'',
+            c if c.is_control() => ' ',
+            c => c,
+        })
+        .take(DETAIL_MAX)
+        .collect();
+    format!("code={} detail=\"{detail}\"", error.code)
 }
 
 /// `FAILED` for a call CloudKit answered with nothing to use, logged with the call site `at`.
@@ -146,21 +171,18 @@ pub(crate) fn failed_line(cause: &str, at: &str, count: usize) -> String {
 
 /// The failures of one pass over many records, logged as one line per distinct cause.
 #[derive(Default)]
-pub(crate) struct FailedTally(std::collections::BTreeMap<Option<i64>, usize>);
+pub(crate) struct FailedTally(std::collections::BTreeMap<Option<String>, usize>);
 
 impl FailedTally {
-    /// Counts a failure with CloudKit code `code`, or `None` for an answer that never came.
-    pub(crate) fn note(&mut self, code: Option<i64>) {
-        *self.0.entry(code).or_default() += 1;
+    /// Counts a failure with CloudKit error `error`, or `None` for an answer that never came.
+    pub(crate) fn note(&mut self, error: Option<&CkError>) {
+        *self.0.entry(error.map(cause_of)).or_default() += 1;
     }
 
     pub(crate) fn lines(&self, at: &str) -> Vec<String> {
         self.0
             .iter()
-            .map(|(code, count)| match code {
-                Some(code) => failed_line(&format!("code={code}"), at, *count),
-                None => failed_line("empty", at, *count),
-            })
+            .map(|(cause, count)| failed_line(cause.as_deref().unwrap_or("empty"), at, *count))
             .collect()
     }
 

@@ -148,6 +148,9 @@ pub(crate) struct CkError {
     /// `CKErrorRetryAfterKey`, in milliseconds.
     pub retry_after_ms: Option<u64>,
     pub server_record: Option<Box<CkRecord>>,
+    /// CloudKit's description of the error, which names the record type or field it refused.
+    /// Only the log reads it; it never holds note text.
+    pub detail: Option<String>,
 }
 
 impl CkError {
@@ -156,6 +159,7 @@ impl CkError {
             code,
             retry_after_ms: None,
             server_record: None,
+            detail: None,
         }
     }
 }
