@@ -585,6 +585,47 @@ test('the undo shortcut outside insert mode undoes like u and stays in normal mo
   await expect(page.locator('.vim-mode')).toHaveText('NORMAL')
 })
 
+// An input method commits full-width punctuation itself, past Vim's keys; outside insert mode it is the Vim key.
+test('punctuation an input method commits outside insert mode is a Vim key, not text', async ({
+  page,
+}) => {
+  await vimNote(page, 'a,b,c')
+  const commit = (data: string) =>
+    page.locator('.cm-content').evaluate((el, value) => {
+      el.dispatchEvent(
+        new InputEvent('beforeinput', {
+          inputType: 'insertText',
+          data: value,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    }, data)
+  await commit('\uff0c')
+  await expect(body(page)).toHaveText('a,b,c')
+  // f, then the full-width comma, finds the next comma.
+  await page.keyboard.type('f')
+  await commit('\uff0c')
+  await page.keyboard.press('x')
+  await expect(body(page)).toHaveText('ab,c')
+  await expect(page.locator('.vim-mode')).toHaveText('NORMAL')
+})
+
+test('"+p pastes the system clipboard through the app, without the page asking', async ({
+  page,
+}) => {
+  await vimNote(page, 'ab')
+  await page.evaluate(() => {
+    const w = window
+    w.devotIpcMocks = { ...w.devotIpcMocks, clipboard_read_text: 'XY' }
+  })
+  await page.keyboard.type('"+p')
+  await expect(body(page)).toHaveText('aXYb')
+  await expect
+    .poll(() => page.evaluate(() => window.devotIpcCalls.map((c) => c.cmd)))
+    .toContain('clipboard_read_text')
+})
+
 test.describe('on macOS', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {

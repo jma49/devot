@@ -1,6 +1,8 @@
 import type { Extension } from '@codemirror/state'
 import { EditorView, ViewPlugin, keymap } from '@codemirror/view'
 import { Vim, getCM, vim } from '@replit/codemirror-vim'
+import type { ActionFn } from '@replit/codemirror-vim'
+import { readClipboardText } from '../clipboard'
 import { vimModeReport } from './vim'
 
 const vimTheme = EditorView.theme({
@@ -61,12 +63,50 @@ const tabStaysInNote = ViewPlugin.define((view) => {
   return { destroy: () => view.dom.removeEventListener('keydown', keep, true) }
 })
 
+/**
+ * Outside insert mode, text an input method commits is a Vim key. A Chinese
+ * input method passes letters on as keys but commits full-width punctuation
+ * (U+FF0C, U+FF1A) itself, which would land in the note; its ASCII form is the key meant.
+ */
+const imeTextIsKeys = ViewPlugin.define((view) => {
+  const take = (event: InputEvent) => {
+    if (!event.inputType.startsWith('insert') || !inCommandMode(view)) return
+    event.preventDefault()
+    event.stopPropagation()
+    const cm = getCM(view)
+    const key = (event.data ?? '').normalize('NFKC')
+    if (cm && /^[!-~]$/.test(key)) Vim.handleKey(cm, key, 'user')
+  }
+  view.contentDOM.addEventListener('beforeinput', take, true)
+  return { destroy: () => view.contentDOM.removeEventListener('beforeinput', take, true) }
+})
+
+type Register = ReturnType<ReturnType<typeof Vim.getRegisterController>['getRegister']>
+/** The library's own actions, which an action is called on. */
+interface VimActions {
+  continuePaste(...args: [...Parameters<ActionFn>, text: string, register: Register]): void
+}
+
+// The library reads the + register through the page's clipboard API, for
+// which WebKit shows its own Paste button; the app reads it instead.
+Vim.defineAction('paste', function (this: VimActions, cm, actionArgs, state) {
+  const register = Vim.getRegisterController().getRegister(actionArgs.registerName)
+  if (actionArgs.registerName !== '+') {
+    this.continuePaste(cm, actionArgs, state, register.toString(), register)
+    return
+  }
+  void readClipboardText().then((text) => {
+    this.continuePaste(cm, actionArgs, state, text, register)
+  })
+})
+
 export function loadVim(): Extension {
   return [
     vimTheme,
     vim(),
     commandModeKeys,
     tabStaysInNote,
+    imeTextIsKeys,
     ViewPlugin.define((view) => {
       const cm = getCM(view)!
       const scroller = view.dom.closest<HTMLElement>('.editor-scroll')
