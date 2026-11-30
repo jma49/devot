@@ -1151,7 +1151,7 @@
 /* The last note's body while the next one renders: out of reach at once, and gone after a beat,
    so a quick switch does not flash an empty pane. */
 .preview-body[data-stale] {
-  animation: preview-stale 0s linear var(--motion-duration-popover) forwards;
+  animation: preview-stale 0s linear var(--motion-duration-quick) forwards;
 }
 
 @keyframes preview-stale {
