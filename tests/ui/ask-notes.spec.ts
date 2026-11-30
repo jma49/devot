@@ -170,3 +170,12 @@ test('offers the notebook picker when no notebook allows AI access', async ({ pa
   await expect(picker.getByRole('checkbox', { name: /^Private\b/ })).toBeVisible()
   expect(await requests(page)).toEqual([])
 })
+
+test('the question field stands clear of the sentence above it', async ({ page }) => {
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'New Note', exact: true })).toBeVisible()
+  await openAsk(page)
+  const detail = (await page.locator('.ask-notes .sheet-field > .sheet-detail').boundingBox())!
+  const field = (await question(page).boundingBox())!
+  expect(field.y - (detail.y + detail.height)).toBeGreaterThanOrEqual(6)
+})
