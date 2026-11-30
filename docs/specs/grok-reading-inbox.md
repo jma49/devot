@@ -31,13 +31,13 @@ See [Grok Bot apps and X access](https://docs.x.ai/grok-bot/computer-and-apps) a
 
 ## Article capture
 
-| Information   | Requirement                                                                                                                                                                                   |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Identity      | Use the original article URL when available, otherwise the canonical X post URL. Preserve the discovery post URL separately when a post links to another site.                                |
-| Provenance    | Save the title, author when known, source account or community when known, and capture time. Preserve publication time when available.                                                        |
-| Reading value | Save a concise summary, the reason it matches the reader's interests and the terms a reader would use to find it later, in searchable Markdown.                                               |
-| Coverage      | Record whether Grok read the article or only the discovery post. If the article is unavailable, attribute the summary to the post and retain the source link.                                 |
-| Receipt       | Report saved only after Devot commits the note. Return the note ID on success. A repeated delivery to the same inbox returns an already-collected result without changing the reader's edits. |
+| Information   | Requirement                                                                                                                                                                                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity      | Use the original article URL when available, otherwise the canonical X post URL. Preserve the discovery post URL separately when a post links to another site.                                                                                                            |
+| Provenance    | Save the title, author when known, source account or community when known, and capture time. Preserve publication time when available.                                                                                                                                    |
+| Reading value | Save a concise summary, the reason it matches the reader's interests and the terms a reader would use to find it later, in searchable Markdown.                                                                                                                           |
+| Coverage      | Record whether Grok read the article or only the discovery post. If the article is unavailable, attribute the summary to the post and retain the source link.                                                                                                             |
+| Receipt       | The pilot reports saved only after Devot commits the note and returns its ID; the hosted inbox reports queued once the sealed article is stored. A repeated delivery to the same inbox returns an already-collected or queued result without changing the reader's edits. |
 
 The destination is bound by notebook ID so renaming the notebook preserves the connection.
 For duplicate detection, normalize the source URL using the [Web Clipper's tracking-parameter rules](web-clipper.md), preserving parameters that identify different articles.
@@ -55,9 +55,8 @@ The local bridge credential stays on the Mac.
 Devot enforces the bound notebook, current AI access, write mode and licence at commit time through its existing write path.
 A deleted notebook or withdrawn permission stops delivery and requires owner action before collection resumes.
 Revoking the connector invalidates its credential without changing previously saved notes or the owner's local MCP connections.
-A sleeping or unreachable Mac yields a retryable delivery failure.
-The online pilot requires the routine to retry outstanding articles on a later run or identify them for manual retry.
-Offline queuing would require a separate decision about storage, retention and encryption of articles awaiting delivery.
+With the developer pilot, a sleeping or unreachable Mac yields a retryable delivery failure, and the routine retries outstanding articles on a later run or identifies them for manual retry.
+The hosted inbox keeps them sealed for the Mac instead (below).
 
 ## How other agents use the collection
 
@@ -78,7 +77,7 @@ The pilot can demonstrate this path with read access and external edit read-back
 | Community coverage   | Check a known post in the reader's specific X Community. If the Bot cannot access that source, the run identifies it and reports partial coverage.                                                                                                                    |
 | Lost acknowledgement | Submit the same article concurrently and retry after a lost response, including a URL with tracking parameters. Exactly one note exists and a later retry preserves a manual edit.                                                                                    |
 | Permission change    | Revoke the connection, disable AI access, or set Devot to read-only during a run. Subsequent writes fail with an actionable reason and no fallback notebook receives the article.                                                                                     |
-| Offline recovery     | Put the Mac offline before delivery. The run reports the article as unsaved. Bring the Mac online and retry; one note appears.                                                                                                                                        |
+| Offline recovery     | Put the Mac to sleep before delivery. The run reports the article as queued. Wake the Mac and open Devot; one note appears, and a repeat delivery adds none.                                                                                                          |
 | Shared recall        | Start a fresh Claude conversation without the original chat or link. Ask by topic. Claude finds the note and cites the original URL. Repeat with Antigravity and record which access method worked.                                                                   |
 | File access          | Enable the mirror in a test library. An agent granted the reading subfolder can find the same title and source URL in its Markdown file.                                                                                                                              |
 
@@ -92,13 +91,22 @@ Opening the link does not grant anything: the reader chooses an AI-enabled noteb
 Devot returns the approval to the original browser, which must still hold the secure, HTTP-only request cookie before the gateway will redirect to Grok.
 Requests expire after five minutes, codes are single-use, access tokens last fifteen minutes and rotating refresh tokens expire after thirty days without renewal.
 The Mac keeps a separate device credential in its Keychain and never receives the OAuth tokens.
-The gateway persists only credential digests and expiry times, not article text, notebook names or a copy of the note library.
-It sees the incoming article in plaintext while forwarding it over TLS; this is not end-to-end encrypted sync.
-The Mac long-polls outbound, binds the destination locally and uses the licensed, notebook-scoped write path.
-With no waiting device, a busy device or a lost acknowledgement, the gateway does not claim the article was saved.
-The Mac keeps receipts across restarts to reconcile ambiguous writes without repeating them.
-Disconnecting in Devot stops local acceptance before contacting the gateway and persists a pending revocation for retry if offline.
-The first hosted version supports one grant per Mac and one gateway process; it neither queues articles for sleeping Macs nor transfers grants between devices.
+The gateway is an encrypted store-and-forward inbox, so the Mac does not have to be awake when Grok runs.
+On Allow, the Mac makes an X25519 key pair, keeps the secret with the grant in its Keychain and gives the gateway only the public key.
+Each article is sealed to that key as it arrives (`connectors/grok/seal.js`: a one-time X25519 key, HKDF-SHA256, AES-256-GCM) and stored only as ciphertext.
+The gateway reads the article in memory while it seals it, as any HTTPS endpoint Grok can call must; it never writes plaintext, and it cannot open what it stored.
+Besides sealed articles, it persists credential digests, expiry times and a digest of each article's source for deduplication, not notebook names or a copy of the note library.
+Grok's call answers `queued` once the sealed article is stored; a repeat while it waits stores nothing new.
+A Mac holds at most 200 waiting articles (`E_INBOX_FULL` beyond that), and an article not collected within seven days is deleted, by an hourly sweep and at gateway start.
+The Mac collects at launch, when a main window comes to the front (at most once a minute) and every 15 minutes while Devot runs, 20 articles a request; it keeps no connection open in between.
+A pull answers at most 256 KiB of sealed articles, or one article when that alone is larger, so it stays within the Mac's 1 MiB response limit.
+A grant from before sealing has no key: the gateway drops such grants when it starts, and the Mac revokes one it holds, so the owner pairs again.
+It opens each article (`grok_seal.rs`), binds the destination locally, saves through the licensed, notebook-scoped write path and then acknowledges, and the gateway deletes what was acknowledged.
+An article that fails to save stays for the next collection, and Settings shows how many wait.
+The Mac keeps receipts across restarts to reconcile ambiguous writes without repeating them, so an acknowledgement lost after a save leaves one note.
+Failures back off from 5 seconds to 15 minutes; a consent or disconnect ends the wait at once.
+Disconnecting in Devot stops local acceptance before contacting the gateway and persists a pending revocation for retry if offline; revoking the grant deletes its waiting articles.
+The first hosted version supports one grant per Mac and one gateway process, and does not transfer grants between devices.
 Mac and hosted setup details are in the [connector runbook](../../connectors/grok/README.md).
 
 ## Distribution after the pilot

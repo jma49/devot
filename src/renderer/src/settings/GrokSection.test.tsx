@@ -70,3 +70,24 @@ test('missing notebook access offers permission review without granting consent'
   expect(review).toHaveBeenCalledOnce()
   expect(invoke).not.toHaveBeenCalledWith('grok_consent', expect.anything())
 })
+
+test('a bound grant says how many sealed articles wait for this Mac', async (ctx) => {
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  ctx.onTestFinished(() => act(() => root.unmount()))
+  vi.mocked(invoke)
+    .mockClear()
+    .mockResolvedValue({ kind: 'bound', revision: 'a', notebook: 'Reading', waiting: 3 })
+  await act(async () => root.render(<GrokSection onReviewAccess={vi.fn<() => void>()} />))
+  expect(host.textContent).toContain('3 articles are waiting to be saved.')
+  vi.mocked(invoke).mockResolvedValue({
+    kind: 'bound',
+    revision: 'a',
+    notebook: 'Reading',
+    waiting: 0,
+  })
+  await act(async () => {
+    window.dispatchEvent(new Event('focus'))
+  })
+  expect(host.textContent).not.toContain('waiting to be saved')
+})

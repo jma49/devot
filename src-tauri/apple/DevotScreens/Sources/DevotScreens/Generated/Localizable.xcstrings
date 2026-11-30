@@ -18367,13 +18367,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Allow Grok Bot to add articles to this notebook. Devot’s gateway forwards articles to this Mac without storing them. Grok cannot read, edit or delete existing notes."
+            "value" : "Allow Grok Bot to add articles to this notebook. Devot’s gateway seals each article so only this Mac can read it, and keeps it until this Mac collects it, for at most seven days. Grok cannot read, edit or delete existing notes."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "允许 Grok Bot 向这个笔记本添加文章。Devot 网关会将文章转发到这台 Mac，但不会存储文章。Grok 不能读取、编辑或删除已有笔记。"
+            "value" : "允许 Grok Bot 向这个笔记本添加文章。Devot 网关会把每篇文章加密，只有这台 Mac 能解开，并保存到这台 Mac 取走为止，最长七天。Grok 不能读取、编辑或删除已有笔记。"
           }
         }
       }
@@ -18401,13 +18401,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add Devot in Grok Bot, then authorize it on this Mac. Keep Devot running to receive articles."
+            "value" : "Add Devot in Grok Bot, then authorize it on this Mac. Articles wait, encrypted, until Devot is open on this Mac."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Grok Bot 中添加 Devot，然后在这台 Mac 上授权。接收文章时请保持 Devot 运行。"
+            "value" : "在 Grok Bot 中添加 Devot，然后在这台 Mac 上授权。文章会加密暂存，等这台 Mac 打开 Devot 时再存入。"
           }
         }
       }
@@ -18493,6 +18493,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已在此 Mac 上断开连接，正在等待服务端确认撤销授权。"
+          }
+        }
+      }
+    },
+    "integrations.grokWaitingOne" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{count} article is waiting to be saved."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有 {count} 篇文章等待存入。"
+          }
+        }
+      }
+    },
+    "integrations.grokWaitingOther" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{count} articles are waiting to be saved."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有 {count} 篇文章等待存入。"
           }
         }
       }

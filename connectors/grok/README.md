@@ -9,7 +9,8 @@ The Marketplace integration requires a configured Devot release and a reviewed l
 Once available, add **Devot** in Grok Bot, choose **Authorize** and open Devot from the browser on the Mac that holds the library.
 In **Settings > Integrations**, select the reading notebook and choose **Allow**.
 The notebook must allow AI access and AI tools must have read/write permission.
-Devot returns to the same browser to finish connecting; keep it running to receive articles.
+Devot returns to the same browser to finish connecting.
+Grok can save articles while the Mac sleeps: they wait, encrypted for this Mac, for up to seven days, and Devot collects them when it opens and every 15 minutes while it runs.
 To stop collection, choose **Disconnect** in Devot.
 There is no Devot account, terminal command or token to copy.
 
@@ -19,7 +20,7 @@ There is no Devot account, terminal command or token to copy.
    Set `DEVOT_GRANTS_DB` to a private persistent SQLite file, `DEVOT_GATEWAY_ORIGIN` to the fixed HTTPS origin (no path or trailing slash), and `GROK_REDIRECT_URI` to the exact HTTPS callback registered with Grok.
    Do not guess the callback or accept wildcard redirects.
 2. Terminate TLS at a reverse proxy and forward to the loopback listener on port `27486` (`PORT` overrides it).
-   Preserve the public Host, allow long polls for at least 30 seconds, limit requests and connections per IP at the edge, and disable request body, URL, query, cookie and authorization logging for these routes.
+   Preserve the public Host, limit requests and connections per IP at the edge, and disable request body, URL, query, cookie and authorization logging for these routes.
    Keep one process per database because pending OAuth requests and live device calls are process-local.
 3. Set the macOS release variable `DEVOT_GROK_ORIGIN` to the same origin.
    For a debug build, use a separate gateway, database and credentials, and set the gateway's `DEVOT_LINK_SCHEME=devot-dev`.

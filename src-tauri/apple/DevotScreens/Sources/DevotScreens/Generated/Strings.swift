@@ -4547,11 +4547,11 @@ public enum L10n {
   }
 
   public static func integrationsGrokConsent() -> String {
-    text("integrations.grokConsent", "Allow Grok Bot to add articles to this notebook. Devot’s gateway forwards articles to this Mac without storing them. Grok cannot read, edit or delete existing notes.")
+    text("integrations.grokConsent", "Allow Grok Bot to add articles to this notebook. Devot’s gateway seals each article so only this Mac can read it, and keeps it until this Mac collects it, for at most seven days. Grok cannot read, edit or delete existing notes.")
   }
 
   public static func integrationsGrokIdle() -> String {
-    text("integrations.grokIdle", "Add Devot in Grok Bot, then authorize it on this Mac. Keep Devot running to receive articles.")
+    text("integrations.grokIdle", "Add Devot in Grok Bot, then authorize it on this Mac. Articles wait, encrypted, until Devot is open on this Mac.")
   }
 
   public static func integrationsGrokAllow() -> String {
@@ -4584,6 +4584,14 @@ public enum L10n {
 
   public static func integrationsGrokConnected(book p0: String) -> String {
     fill(text("integrations.grokConnected", "Authorized notebook: {book}"), ["book": p0])
+  }
+
+  public static func integrationsGrokWaitingOne(count p0: String) -> String {
+    fill(text("integrations.grokWaitingOne", "{count} article is waiting to be saved."), ["count": p0])
+  }
+
+  public static func integrationsGrokWaitingOther(count p0: String) -> String {
+    fill(text("integrations.grokWaitingOther", "{count} articles are waiting to be saved."), ["count": p0])
   }
 
   public static func integrationsGrokFailed() -> String {

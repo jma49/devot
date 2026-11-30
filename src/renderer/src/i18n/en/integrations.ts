@@ -6,9 +6,9 @@ export const messages = {
   'integrations.grokBrowserHint':
     'On the Mac with your library, open Devot to choose a notebook. Only approve a connection you just started in Grok Bot.',
   'integrations.grokConsent':
-    'Allow Grok Bot to add articles to this notebook. Devot’s gateway forwards articles to this Mac without storing them. Grok cannot read, edit or delete existing notes.',
+    'Allow Grok Bot to add articles to this notebook. Devot’s gateway seals each article so only this Mac can read it, and keeps it until this Mac collects it, for at most seven days. Grok cannot read, edit or delete existing notes.',
   'integrations.grokIdle':
-    'Add Devot in Grok Bot, then authorize it on this Mac. Keep Devot running to receive articles.',
+    'Add Devot in Grok Bot, then authorize it on this Mac. Articles wait, encrypted, until Devot is open on this Mac.',
   'integrations.grokAllow': 'Allow',
   'integrations.grokPairing': 'Finish authorizing in your browser.',
   'integrations.grokChoose': 'Choose a notebook',
@@ -18,6 +18,8 @@ export const messages = {
   'integrations.grokListing': 'Add in Grok Bot',
   'integrations.grokBook': 'Reading notebook',
   'integrations.grokConnected': 'Authorized notebook: {book}',
+  'integrations.grokWaitingOne': '{count} article is waiting to be saved.',
+  'integrations.grokWaitingOther': '{count} articles are waiting to be saved.',
   'integrations.grokFailed':
     'Could not complete the connection. Check AI write access and try again.',
   'integrations.title': 'Integrations',

@@ -29,7 +29,7 @@ export function mountCapture(app, forRequest) {
       {
         title: 'Save article to Devot',
         description:
-          'Save a relevant article to the reading notebook selected by its owner. Repeat submissions preserve the existing note.',
+          'Save a relevant article to the reading notebook selected by its owner. Devot saves it at once, or keeps it encrypted until the owner\u2019s Mac collects it (status queued). Repeat submissions preserve the existing note.',
         inputSchema: articleSchema,
         annotations: {
           readOnlyHint: false,

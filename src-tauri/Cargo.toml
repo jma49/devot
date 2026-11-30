@@ -74,6 +74,8 @@ tauri-plugin-deep-link = "2.6.3"
 # the tree.
 aes-gcm = { version = "0.11", default-features = false, features = ["aes", "alloc", "zeroize"] }
 hkdf = "0.12"
+# X25519 for the Grok reading inbox (`grok_seal`); already in the tree through ed25519-dalek.
+curve25519-dalek = { version = "5.1", default-features = false }
 hmac = "0.12"
 getrandom = "0.3"
 zeroize = "1"
