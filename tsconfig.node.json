@@ -3,12 +3,10 @@
   "compilerOptions": {
     "lib": ["ES2023"],
     "types": ["node"],
-    "allowImportingTsExtensions": true,
-    "allowJs": true
+    "allowImportingTsExtensions": true
   },
   "include": [
     "src/core",
-    "connectors/grok/*.ts",
     "plugin-kit/src",
     "plugin-kit/types",
     "plugins",

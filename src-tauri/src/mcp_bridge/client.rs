@@ -241,7 +241,7 @@ impl Api for HttpApiClient {
                 }
                 Err(SendError::Exchange(ExchangeError::Unreachable)) => {
                     if found_again {
-                        return Err("E_MCP_NOT_READY".into());
+                        return Err("E_MCP_CONNECTION_LOST".into());
                     }
                     // It quit a moment ago: the next call may start it again if that is allowed.
                     found_again = true;
@@ -448,7 +448,7 @@ mod tests {
             Box::new(Shared(tokens)),
             Arc::new(Mutex::new(String::new())),
         );
-        assert_eq!(client.call(&create()), Err("E_MCP_NOT_READY".into()));
+        assert_eq!(client.call(&read()), Err("E_MCP_CONNECTION_LOST".into()));
         assert_eq!(*finds.lock().unwrap(), 2);
     }
 

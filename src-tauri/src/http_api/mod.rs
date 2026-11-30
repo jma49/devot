@@ -474,18 +474,6 @@ impl HttpApi {
         }
     }
 
-    #[cfg(target_os = "macos")]
-    pub(crate) fn capture_call(&self, call: &Call) -> Result<Value, String> {
-        let access = self.mcp_access();
-        if !access.enabled {
-            return Err("E_MCP_ACCESS_OFF".into());
-        }
-        if access.scope != Scope::ReadWrite {
-            return Err("E_HTTP_READ_ONLY".into());
-        }
-        self.dispatch.dispatch(call)
-    }
-
     pub fn mcp_set(&self, access: McpAccess) -> Result<McpView, &'static str> {
         self.mcp
             .as_ref()

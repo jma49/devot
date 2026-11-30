@@ -1,24 +1,6 @@
 import type { messages as en } from '../en/integrations'
 
 export const messages: Record<keyof typeof en, string> = {
-  'integrations.grok': 'Grok Bot',
-  'integrations.grokOpen': '打开 Devot',
-  'integrations.grokBrowserHint':
-    '在保存笔记库的 Mac 上打开 Devot，选择一个笔记本。仅批准你刚刚在 Grok Bot 中发起的连接。',
-  'integrations.grokConsent':
-    '允许 Grok Bot 向这个笔记本添加文章。Devot 网关会将文章转发到这台 Mac，但不会存储文章。Grok 不能读取、编辑或删除已有笔记。',
-  'integrations.grokIdle':
-    '在 Grok Bot 中添加 Devot，然后在这台 Mac 上授权。接收文章时请保持 Devot 运行。',
-  'integrations.grokAllow': '允许',
-  'integrations.grokPairing': '请在浏览器中完成授权。',
-  'integrations.grokChoose': '选择一个笔记本',
-  'integrations.grokPrerequisite':
-    '请在「AI 工具」中开启读写权限，并允许访问至少一个笔记本，再回到这里授权 Grok。',
-  'integrations.grokRevoking': '已在此 Mac 上断开连接，正在等待服务端确认撤销授权。',
-  'integrations.grokListing': '在 Grok Bot 中添加',
-  'integrations.grokBook': '阅读笔记本',
-  'integrations.grokConnected': '已授权的笔记本：{book}',
-  'integrations.grokFailed': '无法完成连接。请检查 AI 写入权限并重试。',
   'integrations.title': '集成',
   'integrations.detail':
     '连接你想用来处理笔记的应用，并选择允许它访问的笔记本。这里不需要设置写作模型或填写模型 API 密钥。',
@@ -27,7 +9,6 @@ export const messages: Record<keyof typeof en, string> = {
     '点击「连接」先预览配置，确认后才会更改。然后在「AI 工具」中选择笔记本和访问权限。',
   'integrations.chooseShared': '选择要共享的笔记本',
   'integrations.configuredNoBooks': '应用已配置，但尚未共享任何笔记本。',
-  'integrations.reviewAccess': '查看访问权限',
   'integrations.connectedCli': '{client} 已配置。请在新会话中使用 Devot。',
   'integrations.temporary':
     'Devot 正在从磁盘映像或临时副本运行。连接客户端之前，请把它移到“应用程序”文件夹并重新打开。',

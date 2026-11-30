@@ -119,7 +119,7 @@ Part of the [architecture overview](../architecture.md).
   - **Clear Authorship** (the note context menu and the More menu, for a note with records, after a confirmation): `NoteService.clearAuthorship` in one transaction, which the open editor takes in; a write another device made that the clear had not seen counts as cleared until its session writes again (see ADR 0007).
 - **The pane** (`IntegrationsSection.tsx`, `McpAccessSection.tsx`): on Mac, Integrations connects external apps to notes; AI configures writing and suggestions inside Devot.
   Sidebar tabs show only an icon and a name; each pane explains its purpose and links to the other without changing settings.
-  Integrations leads with Grok when available and App Connectors (MCP), with a marked row for each supported local app, configuration status and actions; Set Up by Hand stays collapsed.
+  Integrations leads with App Connectors (MCP), with a marked row for each supported local app, configuration status and actions; Set Up by Hand stays collapsed.
   Configured means the client configuration was written, not that the client is running or that a notebook has been shared.
   The AI Tools card follows with Allow AI Tools, Notebooks (how many allow AI access, with Choose… for the main window's picker), Access (Read and Write or Read Only), Start in the Background, and Status ("Open as usual.", or "Running in the background for AI tools." with Quit Devot).
   Each change sends Allow AI Tools, Access and Start in the Background together, one save after another (`queuedChoices.ts`): a reload never replaces a choice queued or being saved, and after a refused save the next one starts from what Rust holds.

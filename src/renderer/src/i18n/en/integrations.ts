@@ -1,25 +1,6 @@
 export const prefixes = ['integrations', 'mcpAccess', 'httpApi', 'plugins', 'deepLink']
 
 export const messages = {
-  'integrations.grok': 'Grok Bot',
-  'integrations.grokOpen': 'Open Devot',
-  'integrations.grokBrowserHint':
-    'On the Mac with your library, open Devot to choose a notebook. Only approve a connection you just started in Grok Bot.',
-  'integrations.grokConsent':
-    'Allow Grok Bot to add articles to this notebook. Devot’s gateway forwards articles to this Mac without storing them. Grok cannot read, edit or delete existing notes.',
-  'integrations.grokIdle':
-    'Add Devot in Grok Bot, then authorize it on this Mac. Keep Devot running to receive articles.',
-  'integrations.grokAllow': 'Allow',
-  'integrations.grokPairing': 'Finish authorizing in your browser.',
-  'integrations.grokChoose': 'Choose a notebook',
-  'integrations.grokPrerequisite':
-    'Under AI Tools, enable Read and Write and allow at least one notebook. Then return here to authorize Grok.',
-  'integrations.grokRevoking': 'Disconnected on this Mac. Waiting to confirm revocation with Grok.',
-  'integrations.grokListing': 'Add in Grok Bot',
-  'integrations.grokBook': 'Reading notebook',
-  'integrations.grokConnected': 'Authorized notebook: {book}',
-  'integrations.grokFailed':
-    'Could not complete the connection. Check AI write access and try again.',
   'integrations.title': 'Integrations',
   'integrations.detail':
     'Connect the app where you want to use your notes. You choose which notebooks it can access. No writing model or API key is needed here.',
@@ -28,7 +9,6 @@ export const messages = {
     'Choose Connect to review the setup before anything changes. Then choose notebooks and permissions under AI Tools.',
   'integrations.chooseShared': 'Choose notebooks to share',
   'integrations.configuredNoBooks': 'An app is configured, but no notebooks are shared yet.',
-  'integrations.reviewAccess': 'Review access settings',
   'integrations.connectedCli': '{client} is configured. Start a new session to use Devot.',
   'integrations.temporary':
     'Devot is running from a disk image or a temporary copy. Move it to Applications and open it again before connecting a client.',

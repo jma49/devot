@@ -281,25 +281,15 @@ describe('creating notes', () => {
     const inside = await s.books.create('Inside', shared)
     const priv = await s.books.create('Private', null)
     const gone = await s.books.create('Gone', null)
-    const misleading = await s.books.create(gone, null)
-    await s.books.setAiAccess(misleading, true)
     await s.books.setAiAccess(shared, true)
     await s.books.setAiAccess(gone, true)
     await s.books.remove(gone)
-    await expect(
-      s.ai.create({ title: 'Bound ID', markdown: 'x', notebook: gone, notebookMatch: 'id' }),
-    ).rejects.toThrow('E_BOOK_NOT_FOUND')
-    for (const notebook of [inside, 'Inside', priv, 'Private', 'Gone', 'Nowhere', '']) {
+    for (const notebook of [inside, 'Inside', priv, 'Private', gone, 'Gone', 'Nowhere', '']) {
       await expect(s.ai.create({ title: 'No', markdown: 'x', notebook })).rejects.toThrow(
         /^E_BOOK_NOT_FOUND$/,
       )
     }
     expect(await s.notes.list()).toEqual([])
-    expect(
-      (await s.ai.create({ title: 'By name', markdown: 'x', notebook: gone })).notebook.id,
-    ).toBe(misleading)
-    const child = await s.ai.createNotebook({ name: 'Child', parent: gone })
-    expect((await s.storage.listBooks()).find((b) => b.id === child.id)?.parentId).toBe(misleading)
   })
 
   it('refuses a name two allowed notebooks share', async () => {

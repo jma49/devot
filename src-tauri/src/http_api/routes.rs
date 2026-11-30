@@ -193,19 +193,6 @@ struct NewNote {
     title: String,
     markdown: String,
     notebook: String,
-    #[serde(
-        default,
-        rename = "notebookMatch",
-        skip_serializing_if = "Option::is_none"
-    )]
-    notebook_match: Option<NotebookMatch>,
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "lowercase")]
-enum NotebookMatch {
-    Id,
-    Name,
 }
 
 #[derive(Deserialize, Serialize)]

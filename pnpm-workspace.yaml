@@ -2,7 +2,6 @@ packages:
   - relay
   - licence
   - share
-  - connectors/grok
 
 allowBuilds:
   esbuild: true

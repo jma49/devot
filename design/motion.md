@@ -10,9 +10,7 @@ It draws on Apple's [Human Interface Guidelines: Motion](https://developer.apple
 ## Should it move?
 
 The writing-assistance and external-app links in Settings use ordinary pane navigation; client setup feedback changes in place without a new transition.
-Antigravity uses the same confirmation and in-place status changes as the other MCP clients; product artwork is static.
-
-The Grok Bot consent, notebook selector and disconnect control use standard Settings controls and replace their status immediately without animation.
+Antigravity uses the same confirmation and in-place status changes as the other MCP clients; client marks are static.
 
 The browser clipper's popup and options page switch views (form, progress, saved, setup) and check results instantly, with no custom motion; its image progress is a native progress bar.
 Adding or removing a registered browser extension in Settings replaces the list immediately with no animation; copying its origin in the clipper options replaces the status text immediately.

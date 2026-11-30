@@ -6,10 +6,8 @@ import { format, t, type MessageKey } from '../i18n'
 import { SettingsSection } from './controls'
 import { HttpApiSection } from './HttpApiSection'
 import { McpAccessSection } from './McpAccessSection'
-import { GrokSection } from './GrokSection'
 import { ProductMark } from '../icons/ProductMark'
 import { showPane } from './panes'
-import { focusSetting } from './searchNavigation'
 import { openNotebookPicker } from './notebookPicker'
 import {
   claudeCodeCommand,
@@ -229,7 +227,6 @@ function ConfirmChange(props: {
 }
 
 export function IntegrationsSection() {
-  const section = useRef<HTMLElement>(null)
   // Undefined until Rust answers; the configs show only then.
   const [setup, setSetup] = useState<McpSetup>()
   const [setupError, setSetupError] = useState<string>()
@@ -437,7 +434,7 @@ export function IntegrationsSection() {
   }
 
   return (
-    <section ref={section} className="settings-section" aria-labelledby="integrations-title">
+    <section className="settings-section" aria-labelledby="integrations-title">
       <h2 id="integrations-title" className="visually-hidden">
         {t('integrations.title')}
       </h2>
@@ -452,17 +449,6 @@ export function IntegrationsSection() {
           {text}
         </p>
       ))}
-      <GrokSection
-        key={`${access.enabled}:${access.scope}:${summary?.allowed}`}
-        onReviewAccess={() => {
-          const key = !access.enabled
-            ? 'mcpAccess.enabled'
-            : access.scope === 'read'
-              ? 'mcpAccess.scope'
-              : 'mcpAccess.notebooks'
-          if (section.current) focusSetting(section.current, t(key), key)
-        }}
-      />
       {setup ? (
         <SettingsSection
           title="integrations.clientsTitle"
