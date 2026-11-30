@@ -135,6 +135,20 @@ describe('Markdown dialect', () => {
     expect(boxes[3]?.properties['disabled']).toBe(true)
   })
 
+  // A done task is struck through by its label alone: a line through the whole item would run
+  // through every subtask below it, which no child can turn off.
+  it("holds a task's own text in a label apart from its subtasks", async () => {
+    const tree = await render('- [x] done **bold**\n  - child\n  - [ ] open\n- [ ] todo')
+    const labelled = byClass(tree, 'task-label')
+    expect(labelled.map(text)).toEqual([' done bold', ' open', ' todo'])
+    const done = tags(tree, 'li')[0]!
+    expect(done.children.filter((c) => c.type === 'element').map((c) => c.tagName)).toEqual([
+      'input',
+      'span',
+      'ul',
+    ])
+  })
+
   it('shows front matter as a block of properties above the note', async () => {
     const tree = await render('---\ntitle: Hello\ntags: [a, b]\nmeta: {x: 1}\n---\n\n# Body')
     const first = tree.children[0] as Element

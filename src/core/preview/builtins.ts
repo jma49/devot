@@ -195,9 +195,25 @@ const tasks: PreviewRenderer = {
         box.properties['dataTaskAt'] = offset + match[0].length - 2
         delete box.properties['disabled']
       }
+      if (lead === box && box?.properties['type'] === 'checkbox') labelTask(li, box)
       return undefined
     })
   },
+}
+
+/** Moves a tight task's text after its box into `.task-label`, so a done task is struck through without its subtasks. */
+function labelTask(li: Element, box: Element) {
+  const start = li.children.indexOf(box) + 1
+  let end = start
+  while (end < li.children.length) {
+    const child = li.children[end]!
+    if (child.type === 'element' && (child.tagName === 'ul' || child.tagName === 'ol')) break
+    end += 1
+  }
+  while (end > start && isBlank(li.children[end - 1]!)) end -= 1
+  if (end === start) return
+  const own = li.children.slice(start, end)
+  li.children.splice(start, end - start, el('span', { className: ['task-label'] }, own))
 }
 
 /** The patcher leaves an island's children alone; the UI's island registry fills it from `data-island-source`. */

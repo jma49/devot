@@ -370,12 +370,14 @@
   accent-color: var(--color-accent-fill);
 }
 
-.preview li:has(> input[type='checkbox']:checked, > p > input[type='checkbox']:checked) {
+/* Only the task's own text: a line on the item would run through its subtasks, and no child can turn it off. */
+.preview li:has(> input[type='checkbox']:checked) > .task-label,
+.preview li > p:has(> input[type='checkbox']:checked) {
   color: var(--color-text-secondary);
   text-decoration: line-through;
 }
 
-.preview li:has(> input[type='checkbox'], > p > input[type='checkbox']) {
+.preview li > :is(.task-label, p:has(> input[type='checkbox'])) {
   transition: color var(--motion-duration-toggle) var(--motion-easing-standard);
 }
 
