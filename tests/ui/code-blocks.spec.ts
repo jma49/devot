@@ -105,6 +105,18 @@ test("a done task's strike-through stops at its own text, so its open subtasks r
   await expect.poll(() => line('li li > .task-label')).toBe('none')
 })
 
+test('a code block or quote under a done task is not struck through', async ({ page }) => {
+  await openNote(page, '- [x] parent\n  ```\n  code\n  ```\n  > quote')
+  const label = preview(page).locator('li > .task-label')
+  await expect
+    .poll(() => label.evaluate((e) => getComputedStyle(e).textDecorationLine))
+    .toBe('line-through')
+  await expect(label).toHaveText(/^\s*parent\s*$/)
+  // A line drawn on the label runs through all it holds; the blocks sit beside it.
+  await expect(preview(page).locator('li > pre')).toHaveCount(1)
+  await expect(preview(page).locator('li > blockquote')).toHaveCount(1)
+})
+
 // A whole-line selection reaches the code box's outer edges, the same on both sides, so the tint
 // wraps the box. The active line's tint goes on the box, which stops at its rounded edges, and a
 // selection takes the fill instead.

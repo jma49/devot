@@ -149,6 +149,14 @@ describe('Markdown dialect', () => {
     ])
   })
 
+  it('leaves a code block or quote under a done task out of its label', async () => {
+    const tree = await render('- [x] done\n  ```\n  code\n  ```\n  > quote\n- [x] last\n  > quote')
+    const done = tags(tree, 'li')[0]!
+    expect(byClass(tree, 'task-label').map((label) => text(label).trim())).toEqual(['done', 'last'])
+    const label = done.children.find((c) => c.type === 'element' && c.tagName === 'span')!
+    expect(text(label)).not.toContain('code')
+  })
+
   it('shows front matter as a block of properties above the note', async () => {
     const tree = await render('---\ntitle: Hello\ntags: [a, b]\nmeta: {x: 1}\n---\n\n# Body')
     const first = tree.children[0] as Element

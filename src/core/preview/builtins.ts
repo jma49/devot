@@ -201,13 +201,16 @@ const tasks: PreviewRenderer = {
   },
 }
 
-/** Moves a tight task's text after its box into `.task-label`, so a done task is struck through without its subtasks. */
+/** A block in a tight task, which the task's label stops before. */
+const TASK_BLOCK = /^(?:ul|ol|pre|blockquote|div|table|p|h[1-6]|hr|details|dl|figure)$/
+
+/** Moves a tight task's text after its box into `.task-label`, so a done task is struck through without its subtasks, code blocks or quotes. */
 function labelTask(li: Element, box: Element) {
   const start = li.children.indexOf(box) + 1
   let end = start
   while (end < li.children.length) {
     const child = li.children[end]!
-    if (child.type === 'element' && (child.tagName === 'ul' || child.tagName === 'ol')) break
+    if (child.type === 'element' && TASK_BLOCK.test(child.tagName)) break
     end += 1
   }
   while (end > start && isBlank(li.children[end - 1]!)) end -= 1
