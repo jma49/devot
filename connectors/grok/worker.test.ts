@@ -28,6 +28,7 @@ beforeAll(async () => {
     target: 'es2023',
     mainFields: ['module', 'main'],
     write: false,
+    loader: { '.woff2': 'binary' },
     logLevel: 'silent',
   })
   mf = new Miniflare({
@@ -83,7 +84,9 @@ test('serves the metadata an MCP client discovers', async () => {
   )
   expect(unknown.status).toBe(400)
   const notice = await unknown.text()
-  expect(notice).toContain('E_REDIRECT</p><pre class="key">https://evil.example/cb</pre>')
+  expect(notice).toContain(
+    '<p class="code">E_REDIRECT</p><pre class="key">https://evil.example/cb</pre>',
+  )
   expect(notice).toContain('<link rel="stylesheet" href="/assets/grok.css">')
 })
 
@@ -141,15 +144,26 @@ async function pair() {
   return { tokens, approval, keys }
 }
 
-test('pages are styled from one same-origin stylesheet the policy allows', async () => {
+test('pages are styled from same-origin assets the policy allows', async () => {
   const sheet = await fetch(base + '/assets/grok.css')
   expect(sheet.headers.get('content-type')).toBe('text/css; charset=utf-8')
-  expect(await sheet.text()).toContain('.points li')
+  const css = await sheet.text()
+  const fonts = [...css.matchAll(/url\('(\/assets\/[\w-]+\.woff2)'\)/g)].map((m) => m[1]!)
+  expect(fonts).toHaveLength(2)
+  for (const font of fonts) {
+    const file = await fetch(base + font)
+    expect(file.headers.get('content-type')).toBe('font/woff2')
+    expect(new TextDecoder().decode((await file.arrayBuffer()).slice(0, 4))).toBe('wOF2')
+  }
+  expect((await fetch(base + '/assets/missing.css')).status).toBe(404)
   const page = await fetch(`${base}/authorize?${query}`)
-  expect(page.headers.get('content-security-policy')).toContain("style-src 'self'")
+  const policy = page.headers.get('content-security-policy')
+  expect(policy).toContain("style-src 'self'")
+  expect(policy).toContain("font-src 'self'")
   const html = await page.text()
   expect(html).not.toMatch(/style=|<style|<script/)
-  expect(html).toMatch(/<a class="button primary" href="devot:\/\/grok\/[\w-]{43}">Open Devot<\/a>/)
+  expect(html).toContain('<h1>Connect Grok Bot<em>to your Devot.</em></h1>')
+  expect(html).toMatch(/<a class="cta" href="devot:\/\/grok\/[\w-]{43}">Open Devot<svg/)
   expect(html.match(/<li>/g)).toHaveLength(3)
 })
 

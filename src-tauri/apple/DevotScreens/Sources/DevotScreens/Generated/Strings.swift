@@ -4547,7 +4547,11 @@ public enum L10n {
   }
 
   public static func integrationsGrokPageTitle() -> String {
-    text("integrations.grokPageTitle", "Connect Grok Bot to Devot")
+    text("integrations.grokPageTitle", "Connect Grok Bot")
+  }
+
+  public static func integrationsGrokPageAccent() -> String {
+    text("integrations.grokPageAccent", "to your Devot.")
   }
 
   public static func integrationsGrokPageAdds() -> String {
@@ -4567,7 +4571,11 @@ public enum L10n {
   }
 
   public static func integrationsGrokExpiredTitle() -> String {
-    text("integrations.grokExpiredTitle", "This link has expired")
+    text("integrations.grokExpiredTitle", "This link")
+  }
+
+  public static func integrationsGrokExpiredAccent() -> String {
+    text("integrations.grokExpiredAccent", "has expired.")
   }
 
   public static func integrationsGrokExpiredBody() -> String {
@@ -4575,7 +4583,11 @@ public enum L10n {
   }
 
   public static func integrationsGrokRedirectTitle() -> String {
-    text("integrations.grokRedirectTitle", "This callback is not registered")
+    text("integrations.grokRedirectTitle", "This callback")
+  }
+
+  public static func integrationsGrokRedirectAccent() -> String {
+    text("integrations.grokRedirectAccent", "is not registered.")
   }
 
   public static func integrationsGrokRedirectBody() -> String {

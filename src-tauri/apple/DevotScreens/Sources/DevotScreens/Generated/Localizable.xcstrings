@@ -18378,6 +18378,23 @@
         }
       }
     },
+    "integrations.grokExpiredAccent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "has expired."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已经失效"
+          }
+        }
+      }
+    },
     "integrations.grokExpiredBody" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18401,13 +18418,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This link has expired"
+            "value" : "This link"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这个链接已失效"
+            "value" : "这个链接"
           }
         }
       }
@@ -18476,6 +18493,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开 Devot"
+          }
+        }
+      }
+    },
+    "integrations.grokPageAccent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "to your Devot."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接到你的 Devot"
           }
         }
       }
@@ -18554,13 +18588,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connect Grok Bot to Devot"
+            "value" : "Connect Grok Bot"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "把 Grok Bot 连接到 Devot"
+            "value" : "把 Grok Bot"
           }
         }
       }
@@ -18599,6 +18633,23 @@
         }
       }
     },
+    "integrations.grokRedirectAccent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "is not registered."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未登记"
+          }
+        }
+      }
+    },
     "integrations.grokRedirectBody" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18622,13 +18673,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This callback is not registered"
+            "value" : "This callback"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这个回调地址尚未登记"
+            "value" : "这个回调地址"
           }
         }
       }

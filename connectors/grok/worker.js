@@ -2,8 +2,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { articleBody, canonicalSource } from './article.js'
 import { seal, toBase64url, usableSealKey } from './seal.js'
 import { captureServer } from './tool.js'
-import { STYLE } from '../../licence/src/assets.ts'
-import { doveSvg } from '../../licence/src/brand.ts'
+import { asset, escapeHtml, ICONS, page } from './page.js'
 import { messages } from '../../src/renderer/src/i18n/en/integrations.ts'
 import { messages as translated } from '../../src/renderer/src/i18n/zh-Hans/integrations.ts'
 
@@ -25,7 +24,7 @@ const securityHeaders = {
   'Cache-Control': 'no-store',
   'Referrer-Policy': 'no-referrer',
   'Content-Security-Policy':
-    "default-src 'none'; style-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
+    "default-src 'none'; style-src 'self'; font-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
   'X-Content-Type-Options': 'nosniff',
 }
 
@@ -57,49 +56,19 @@ function json(data, status = 200, headers = {}) {
 const empty = (status, headers = {}) =>
   new Response(null, { status, headers: { ...securityHeaders, ...headers } })
 
-function escapeHtml(text) {
-  return text.replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
-  )
-}
-
-const stylesheet = '/assets/grok.css'
-// Devot's branded page style, plus the list of what a connection may do.
-const pageStyle = `${STYLE}
-.points{margin:1.75rem 0;padding:0;border:1px solid var(--color-line-separator);border-radius:12px;background:var(--color-fill-card);list-style:none}
-.points li{position:relative;padding:.875rem 1.125rem .875rem 2.5rem}
-.points li+li{border-top:1px solid var(--color-line-separator)}
-.points li::before{content:'';position:absolute;top:1.4rem;left:1.125rem;width:.4375rem;height:.4375rem;border-radius:50%;background:var(--brand)}
-.points li:last-child::before{background:var(--color-text-secondary)}`
-
 const localized = (request) =>
   /^zh\b/i.test(request.headers.get('Accept-Language') ?? '')
     ? { lang: 'zh-Hans', text: translated }
     : { lang: 'en', text: messages }
 
-function page({ lang }, title, content, status = 200, headers = {}) {
-  const html =
-    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">` +
-    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<meta name="color-scheme" content="light dark"><meta name="robots" content="noindex">' +
-    `<title>${escapeHtml(title)} - Devot</title><link rel="stylesheet" href="${stylesheet}"></head><body>` +
-    `<header class="bar"><span class="brand">${doveSvg(28)}<span>Devot</span></span></header>` +
-    `<main><h1>${escapeHtml(title)}</h1>${content}</main>` +
-    '<footer class="foot"><a href="https://devot.online">devot.online</a></footer></body></html>'
-  return new Response(html, {
-    status,
-    headers: { ...securityHeaders, 'Content-Type': 'text/html; charset=utf-8', ...headers },
-  })
-}
-
 const expired = (request) => {
   const view = localized(request)
   return page(
     view,
-    view.text['integrations.grokExpiredTitle'],
+    [view.text['integrations.grokExpiredTitle'], view.text['integrations.grokExpiredAccent']],
     `<p class="lead">${escapeHtml(view.text['integrations.grokExpiredBody'])}</p>`,
     403,
+    securityHeaders,
   )
 }
 
@@ -304,10 +273,11 @@ async function authorize(request, url, settings, store, env) {
     const view = localized(request)
     return page(
       view,
-      view.text['integrations.grokRedirectTitle'],
+      [view.text['integrations.grokRedirectTitle'], view.text['integrations.grokRedirectAccent']],
       `<p class="lead">${escapeHtml(view.text['integrations.grokRedirectBody'])}</p>` +
-        `<p class="label">E_REDIRECT</p><pre class="key">${escapeHtml(String(redirect))}</pre>`,
+        `<p class="code">E_REDIRECT</p><pre class="key">${escapeHtml(String(redirect))}</pre>`,
       400,
+      securityHeaders,
     )
   }
   const back = (error) => {
@@ -342,18 +312,28 @@ async function authorize(request, url, settings, store, env) {
   })
   const view = localized(request)
   const { text } = view
-  const points = ['grokPageAdds', 'grokPageSealed', 'grokPageNotes']
-    .map((key) => `<li>${escapeHtml(text[`integrations.${key}`])}</li>`)
+  const points = [
+    ['add', 'grokPageAdds'],
+    ['sealed', 'grokPageSealed'],
+    ['private', 'grokPageNotes'],
+  ]
+    .map(
+      ([icon, key]) =>
+        `<li><span class="icon">${ICONS[icon]}</span><span>${escapeHtml(text[`integrations.${key}`])}</span></li>`,
+    )
     .join('')
   return page(
     view,
-    text['integrations.grokPageTitle'],
+    [text['integrations.grokPageTitle'], text['integrations.grokPageAccent']],
     `<p class="lead">${escapeHtml(text['integrations.grokBrowserHint'])}</p>` +
-      `<ul class="points">${points}</ul>` +
-      `<div class="actions"><a class="button primary" href="${settings.scheme}://grok/${ticket}">${escapeHtml(text['integrations.grokOpen'])}</a></div>` +
-      `<p class="status">${escapeHtml(text['integrations.grokPageNext'])}</p>`,
+      `<ul class="card">${points}</ul>` +
+      `<a class="cta" href="${settings.scheme}://grok/${ticket}">${escapeHtml(text['integrations.grokOpen'])}${ICONS.open}</a>` +
+      `<p class="note">${escapeHtml(text['integrations.grokPageNext'])}</p>`,
     200,
-    { 'Set-Cookie': `${cookie}=${browser}; Max-Age=300; Path=/; Secure; HttpOnly; SameSite=Lax` },
+    {
+      ...securityHeaders,
+      'Set-Cookie': `${cookie}=${browser}; Max-Age=300; Path=/; Secure; HttpOnly; SameSite=Lax`,
+    },
   )
 }
 
@@ -576,14 +556,10 @@ async function route(request, env) {
   const { resource, server } = metadata(settings)
   if (request.method === 'GET' && path.startsWith('/.well-known/oauth-protected-resource'))
     return json(resource)
-  if (request.method === 'GET' && path === stylesheet)
-    return new Response(pageStyle, {
-      headers: {
-        ...securityHeaders,
-        'Content-Type': 'text/css; charset=utf-8',
-        'Cache-Control': 'public, max-age=300',
-      },
-    })
+  if (request.method === 'GET' && path.startsWith('/assets/')) {
+    const file = asset(path, securityHeaders)
+    if (file) return file
+  }
   if (request.method === 'GET' && path === '/.well-known/oauth-authorization-server')
     return json(server)
   if (path === '/authorize' && ['GET', 'POST'].includes(request.method))

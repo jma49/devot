@@ -88,7 +88,8 @@ The origin is pinned at build time and the macOS Settings entry stays hidden in 
 The gateway is a Cloudflare Worker with a D1 database at `grok.devot.online`.
 It handles the MCP authorization-code flow with S256 PKCE, one registered HTTPS callback, the `article:save` scope and the `/mcp` resource.
 The authorization page opens an opaque single-use request in Devot on the same Mac.
-The gateway's browser pages (authorization, expired link, unregistered callback) use the branded page style of the licence pages from one same-origin stylesheet, in English or Simplified Chinese by the browser's language.
+The gateway's browser pages (authorization, expired link, unregistered callback) wear the devot.online hero (night sky, Fraunces headline with an accent line, one pill action) from same-origin assets in `connectors/grok/page.js`, in English or Simplified Chinese by the browser's language.
+The Fraunces fonts ship with the Worker under their OFL licence, so the pages load nothing from another origin.
 Opening the link does not grant anything: the reader chooses an AI-enabled notebook and presses Allow in Settings.
 Devot returns the approval to the original browser, which must still hold the secure, HTTP-only request cookie before the gateway will redirect to Grok.
 Requests expire after five minutes, codes are single-use, access tokens last fifteen minutes and rotating refresh tokens expire after thirty days without renewal.

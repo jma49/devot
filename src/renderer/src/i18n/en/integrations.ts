@@ -5,17 +5,20 @@ export const messages = {
   'integrations.grokOpen': 'Open Devot',
   'integrations.grokBrowserHint':
     'On the Mac with your library, open Devot to choose a notebook. Only approve a connection you just started in Grok Bot.',
-  'integrations.grokPageTitle': 'Connect Grok Bot to Devot',
+  'integrations.grokPageTitle': 'Connect Grok Bot',
+  'integrations.grokPageAccent': 'to your Devot.',
   'integrations.grokPageAdds': 'Grok Bot can add articles to one notebook you choose.',
   'integrations.grokPageSealed':
     'Each article is encrypted so only your Mac can read it, and waits at most seven days for Devot to collect it.',
   'integrations.grokPageNotes': 'It cannot read, edit or delete your notes.',
   'integrations.grokPageNext':
     'After you allow it in Devot, your browser returns to Grok Bot. You can then close this page.',
-  'integrations.grokExpiredTitle': 'This link has expired',
+  'integrations.grokExpiredTitle': 'This link',
+  'integrations.grokExpiredAccent': 'has expired.',
   'integrations.grokExpiredBody':
     'Each connection link works once, within five minutes. Start connecting again from Grok Bot.',
-  'integrations.grokRedirectTitle': 'This callback is not registered',
+  'integrations.grokRedirectTitle': 'This callback',
+  'integrations.grokRedirectAccent': 'is not registered.',
   'integrations.grokRedirectBody':
     'The publisher of this Devot gateway registers the callback address below, then you can connect again.',
   'integrations.grokConsent':
