@@ -478,17 +478,32 @@ async function mcp(request, settings, store) {
         markdown: articleBody(article, source, marker),
       }),
     )
-    const { meta } = await store.run(
-      'INSERT OR IGNORE INTO inbox SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM inbox WHERE device=?) < ?',
-      secret(),
-      grant.device,
-      marker,
-      sealed,
-      store.now() + kept,
-      grant.device,
-      queueLimit,
-    )
-    if (meta.changes !== 1 && !(await waiting())) throw new Error('E_INBOX_FULL')
+    const at = store.now()
+    const [, admitted, after] = await store.db.batch([
+      store.db.prepare('DELETE FROM inbox WHERE device=? AND until<=?').bind(grant.device, at),
+      store.db
+        .prepare(
+          'INSERT OR IGNORE INTO inbox SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM grants WHERE device=?) AND (SELECT count(*) FROM inbox WHERE device=?) < ?',
+        )
+        .bind(
+          secret(),
+          grant.device,
+          marker,
+          sealed,
+          at + kept,
+          grant.device,
+          grant.device,
+          queueLimit,
+        ),
+      store.db
+        .prepare(
+          'SELECT EXISTS (SELECT 1 FROM grants WHERE device=?) AS granted, EXISTS (SELECT 1 FROM inbox WHERE device=? AND marker=?) AS stored',
+        )
+        .bind(grant.device, grant.device, marker),
+    ])
+    const { granted, stored } = after.results[0]
+    if (!granted) throw new Error('E_ACCESS')
+    if (admitted.meta.changes !== 1 && !stored) throw new Error('E_INBOX_FULL')
     return { status: 'queued' }
   })
   const transport = new WebStandardStreamableHTTPServerTransport({
