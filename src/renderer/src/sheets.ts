@@ -8,7 +8,7 @@ import {
 } from 'react'
 import type { ImportScan } from '../../core'
 import { errorCode } from '../../core/errors'
-import { BACKUP_FAILED, SHOW_BACKUPS, listBackups, restoreBackup } from './backups'
+import { BACKUP_FAILED, BACKUP_TAKEN, SHOW_BACKUPS, listBackups, restoreBackup } from './backups'
 import type { Core } from './core-client'
 import type { ImportJob } from './ImportDialog'
 import type { ImportChoices } from './importChoices'
@@ -236,6 +236,10 @@ export function useSheets({
       bridgeEvent(
         { event: 'devot://backup-failed', pageEvent: BACKUP_FAILED, here: true },
         (code) => setBackupNotice(errorCode(code)),
+      ),
+      // A later backup that worked makes the failure old news.
+      bridgeEvent({ event: 'devot://backup-taken', pageEvent: BACKUP_TAKEN, here: true }, () =>
+        setBackupNotice(undefined),
       ),
     ]
     listBackups().then(

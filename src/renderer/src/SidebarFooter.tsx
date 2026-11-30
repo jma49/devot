@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useId, useRef, useState } from 'react'
-import { BACKUP_FAILED, listBackups } from './backups'
+import { BACKUP_FAILED, BACKUP_TAKEN, listBackups } from './backups'
 import { footerStatus, type FooterBackups } from './footerStatus'
 import { format, t } from './i18n'
 import { Chevron } from './Chevron'
@@ -24,9 +24,11 @@ function useFooterBackups(open: boolean): FooterBackups {
       )
     void read()
     window.addEventListener(BACKUP_FAILED, read)
+    window.addEventListener(BACKUP_TAKEN, read)
     return () => {
       alive = false
       window.removeEventListener(BACKUP_FAILED, read)
+      window.removeEventListener(BACKUP_TAKEN, read)
     }
   }, [open])
   return backups
