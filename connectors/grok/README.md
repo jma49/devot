@@ -16,21 +16,20 @@ There is no Devot account, terminal command or token to copy.
 
 ## Publisher setup
 
-1. Run one instance of `pnpm --filter @devot/grok-reading-inbox gateway` under Node 24+ from the installed workspace as a dedicated service user.
-   Set `DEVOT_GRANTS_DB` to a private persistent SQLite file, `DEVOT_GATEWAY_ORIGIN` to the fixed HTTPS origin (no path or trailing slash), and `GROK_REDIRECT_URI` to the exact HTTPS callback registered with Grok.
-   Do not guess the callback or accept wildcard redirects.
-2. Terminate TLS at a reverse proxy and forward to the loopback listener on port `27486` (`PORT` overrides it).
-   Preserve the public Host, limit requests and connections per IP at the edge, and disable request body, URL, query, cookie and authorization logging for these routes.
-   Keep one process per database because pending OAuth requests and live device calls are process-local.
-3. Set the macOS release variable `DEVOT_GROK_ORIGIN` to the same origin.
-   For a debug build, use a separate gateway, database and credentials, and set the gateway's `DEVOT_LINK_SCHEME=devot-dev`.
-4. Register remote HTTPS MCP at the origin's `/mcp`, client ID `grok-bot`, public client (no secret), authorization code with PKCE, scope `article:save`.
-   Verify SDK discovery, authorization, delivery to the chosen notebook and revocation in Grok Bot before submitting to the [Marketplace](https://x.ai/bot/marketplace/submit-a-plugin).
+The gateway is a Cloudflare Worker with a D1 database (`wrangler.toml`), on devot.online's account at `https://grok.devot.online`.
+
+1. Create the D1 database `devot-grok` once and put its ID in `wrangler.toml`.
+2. From `connectors/grok`, run `pnpm run deploy`: it applies the migrations in `migrations/` and deploys the Worker, its custom domain and its hourly expiry sweep.
+3. In Grok Bot, add a remote HTTPS connector at `https://grok.devot.online/mcp` with OAuth client ID `grok-bot` and no secret, then choose **Authorize**.
+   The first attempt stops at `E_REDIRECT` and shows the callback Grok uses; put that exact URL in `GROK_REDIRECT_URIS` and deploy again.
+   Never register a wildcard or a callback Grok did not show.
+4. Set the macOS release variable `DEVOT_GROK_ORIGIN` to `https://grok.devot.online`.
+   For a debug build, deploy a separate Worker and database with `LINK_SCHEME = "devot-dev"`.
+5. Verify authorization, delivery to the chosen notebook, collection while the Mac was asleep, and revocation in Grok Bot before submitting to the [Marketplace](https://x.ai/bot/marketplace/submit-a-plugin).
    Configure the optional macOS release variable `DEVOT_GROK_PLUGIN_ID` only after Grok assigns the listing ID; it enables the reverse link from Devot Settings.
 
 Before retiring or changing the origin, disconnect devices while the old origin is still configured and confirm revocation there; removing the build variable is not revocation.
-Before listing the service, load-test the edge pairing limit from separate client addresses: one address must not exhaust the process-wide offer pool for another.
-A crash between reserving a capture and creating its note can leave an unconfirmed delivery; do not clear its reservation or replay it without verifying the local library.
+Pairing requests are limited per address by the `AUTHORIZE_PER_ADDRESS` rate limit, and at most 1024 pairings can be in progress at once.
 
 ## Developer pilot only
 
@@ -71,6 +70,6 @@ Rotate the dedicated token and restart to revoke a previous credential.
 
 ## Verify
 
-Run `pnpm --filter @devot/grok-reading-inbox test` for MCP discovery, authentication, scoped capture, duplicate delivery and recovery tests.
+Run `pnpm --filter @devot/grok-reading-inbox test` for the gateway Worker in workerd, MCP discovery, authentication, scoped capture, duplicate delivery and recovery tests.
 With the live connector token in `DEVOT_INBOX_TOKEN`, run `node connectors/grok/smoke.js <https-endpoint> <article.json>` to save an article, repeat the delivery and read the note from a separate Devot client.
 The JSON file takes the fields advertised by the save_article tool.

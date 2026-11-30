@@ -1,0 +1,29 @@
+# Devot's hosted Grok Bot inbox (docs/specs/grok-reading-inbox.md), on devot.online's Cloudflare account.
+name = "devot-grok"
+main = "worker.js"
+compatibility_date = "2026-07-30"
+workers_dev = false
+routes = [{ pattern = "grok.devot.online", custom_domain = true }]
+
+[vars]
+ORIGIN = "https://grok.devot.online"
+# Space-separated: the exact callbacks Grok Bot uses, as its first authorization attempt shows.
+GROK_REDIRECT_URIS = ""
+
+[[d1_databases]]
+binding = "DB"
+database_name = "devot-grok"
+database_id = "ad2a6061-edd5-4ce7-80dd-9fe9fdc33cec"
+migrations_dir = "migrations"
+
+[triggers]
+crons = ["17 * * * *"]
+
+# Pairing requests per address, counted by Cloudflare before D1 is touched.
+[[ratelimits]]
+name = "AUTHORIZE_PER_ADDRESS"
+namespace_id = "40883"
+
+[ratelimits.simple]
+limit = 10
+period = 60

@@ -1,37 +1,85 @@
 import { createHash } from 'node:crypto'
-import { once } from 'node:events'
-import { join } from 'node:path'
-import Database from 'better-sqlite3'
+import { readFileSync } from 'node:fs'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { expect, test } from 'vitest'
-import { tempDir } from '../../tests/support/temp-dirs'
-import { gateway } from './gateway.js'
-import { open, sealKeys } from './seal.js'
+import { build } from 'esbuild'
+import { Miniflare } from 'miniflare'
+import { afterAll, beforeAll, expect, test } from 'vitest'
 import { toolValue } from './devot.js'
+import { open, sealKeys } from './seal.js'
 
-test('only browser-bound Mac consent can issue a scoped, refreshable and revocable grant', async (t) => {
-  const db = new Database(join(tempDir('devot-gateway-'), 'grants.sqlite'))
-  const redirect = 'https://bot.example/callback'
-  const listener = gateway({
-    db,
-    origin: 'https://localhost',
-    redirect,
-  }).listen(0, '127.0.0.1')
-  await once(listener, 'listening')
-  t.onTestFinished(async () => {
-    await new Promise((resolve) => listener.close(resolve))
-    db.close()
+// The bundled Worker in workerd through Miniflare, from the same entry, settings and migrations as
+// wrangler.toml, with D1 in memory: nothing is deployed.
+
+const here = new URL('.', import.meta.url).pathname
+const wrangler = readFileSync(here + 'wrangler.toml', 'utf8')
+const setting = (key: string) => new RegExp(`^${key} = "([^"]*)"$`, 'm').exec(wrangler)?.[1]
+const redirect = 'https://bot.example/callback'
+let mf: Miniflare
+let base = ''
+let db: Awaited<ReturnType<Miniflare['getD1Database']>>
+
+beforeAll(async () => {
+  const bundle = await build({
+    entryPoints: [here + setting('main')],
+    bundle: true,
+    format: 'esm',
+    platform: 'neutral',
+    target: 'es2023',
+    mainFields: ['module', 'main'],
+    write: false,
+    logLevel: 'silent',
   })
-  const base = `http://127.0.0.1:${listener.address().port}`
-  const post = (path: string, data: Record<string, string | string[]>, form = false) =>
-    fetch(base + path, {
-      method: 'POST',
-      headers: {
-        'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json',
-      },
-      body: form ? new URLSearchParams(data as Record<string, string>) : JSON.stringify(data),
-    })
+  mf = new Miniflare({
+    modules: true,
+    script: bundle.outputFiles[0]?.text ?? '',
+    compatibilityDate: setting('compatibility_date') ?? '',
+    d1Databases: ['DB'],
+    bindings: { ORIGIN: 'https://localhost', GROK_REDIRECT_URIS: redirect },
+    ratelimits: {
+      AUTHORIZE_PER_ADDRESS: { namespace_id: '40883', simple: { limit: 1000, period: 60 } },
+    },
+    host: '127.0.0.1',
+    port: 0,
+  })
+  base = (await mf.ready).toString().replace(/\/$/, '')
+  db = await mf.getD1Database('DB')
+  const migration = readFileSync(here + 'migrations/0001_inbox.sql', 'utf8')
+  for (const statement of migration.replace(/^--.*$/gm, '').split(';'))
+    if (statement.trim()) await db.prepare(statement).run()
+}, 60_000)
+
+afterAll(() => mf?.dispose())
+
+const post = (path: string, data: Record<string, string | string[]>, form = false) =>
+  fetch(base + path, {
+    method: 'POST',
+    headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' },
+    body: form ? new URLSearchParams(data as Record<string, string>) : JSON.stringify(data),
+  })
+
+test('serves the metadata an MCP client discovers', async () => {
+  const resource = await (await fetch(base + '/.well-known/oauth-protected-resource/mcp')).json()
+  expect(resource).toMatchObject({
+    resource: 'https://localhost/mcp',
+    authorization_servers: ['https://localhost'],
+  })
+  const server = await (await fetch(base + '/.well-known/oauth-authorization-server')).json()
+  expect(server).toMatchObject({
+    token_endpoint: 'https://localhost/token',
+    code_challenge_methods_supported: ['S256'],
+  })
+  const denied = await fetch(base + '/mcp', { method: 'POST', body: '{}' })
+  expect(denied.status).toBe(401)
+  expect(denied.headers.get('WWW-Authenticate')).toContain('oauth-protected-resource/mcp')
+  const unknown = await fetch(
+    base + '/authorize?client_id=grok-bot&redirect_uri=https://evil.example/cb',
+  )
+  expect(unknown.status).toBe(400)
+  expect(await unknown.text()).toBe('E_REDIRECT: https://evil.example/cb')
+})
+
+test('only browser-bound Mac consent can issue a scoped, refreshable and revocable grant', async () => {
   const verifier = 'a'.repeat(48)
   const query = new URLSearchParams({
     client_id: 'grok-bot',
@@ -41,7 +89,8 @@ test('only browser-bound Mac consent can issue a scoped, refreshable and revocab
     code_challenge: createHash('sha256').update(verifier).digest('base64url'),
     state: 'original',
   })
-  const authorize = async (keys = sealKeys()) => {
+  const authorize = async () => {
+    const keys = await sealKeys()
     const page = await fetch(`${base}/authorize?${query}`)
     expect(page.status).toBe(200)
     const ticket = (await page.text()).match(/devot:\/\/grok\/([\w-]+)/)![1]!
@@ -111,15 +160,13 @@ test('only browser-bound Mac consent can issue a scoped, refreshable and revocab
   const { jobs, waiting } = await pull()
   expect(waiting).toBe(1)
   expect(jobs).toHaveLength(1)
-  const stored = db.prepare('SELECT sealed FROM inbox').all() as {
-    sealed: string
-  }[]
+  const stored = (await db.prepare('SELECT sealed FROM inbox').all<{ sealed: string }>()).results
   expect(stored.map((row) => row.sealed)).toEqual([jobs[0].sealed])
   expect(stored[0]!.sealed).not.toContain('example.org')
-  const article = JSON.parse(open(keys.secret, jobs[0].sealed))
+  const article = JSON.parse(await open(keys.secret, jobs[0].sealed))
   expect(article.markdown).toContain('https://example.org/a')
   expect(article.key).toMatch(/^[0-9a-f]{64}$/)
-  expect(() => open(other.keys.secret, jobs[0].sealed)).toThrow('E_SEAL_OPEN')
+  await expect(open(other.keys.secret, jobs[0].sealed)).rejects.toThrow('E_SEAL_OPEN')
   expect(await pull(other.approval.device)).toEqual({ jobs: [], waiting: 0 })
   await post('/device/ack', {
     device: other.approval.device,
@@ -129,14 +176,16 @@ test('only browser-bound Mac consent can issue a scoped, refreshable and revocab
   expect((await post('/device/ack', { device, jobs: 'all' })).status).toBe(400)
   expect((await post('/device/ack', { device, jobs: [jobs[0].job] })).status).toBe(200)
   expect(await pull()).toEqual({ jobs: [], waiting: 0 })
-  const queue = db.prepare('INSERT INTO inbox VALUES (?,?,?,?,?)')
   const owner = createHash('sha256').update(device).digest('hex')
   for (const n of [1, 2, 3])
-    queue.run(String(n).repeat(43), owner, String(n), 'x'.repeat(150_000), Date.now() + 60_000)
+    await db
+      .prepare('INSERT INTO inbox VALUES (?,?,?,?,?)')
+      .bind(String(n).repeat(43), owner, String(n), 'x'.repeat(150_000), Date.now() + 60_000)
+      .run()
   const large = await pull()
   expect(large.jobs.map((job: { job: string }) => job.job)).toEqual(['1'.repeat(43)])
   expect(large.waiting).toBe(3)
-  db.prepare('DELETE FROM inbox').run()
+  await db.prepare('DELETE FROM inbox').run()
   expect(toolValue(await capture())).toEqual({ status: 'queued' })
   expect((await pull()).waiting).toBe(1)
   expect((await post('/device/revoke', { device: approval.device })).status).toBe(200)
@@ -144,7 +193,7 @@ test('only browser-bound Mac consent can issue a scoped, refreshable and revocab
     (await post('/token', { ...refresh, refresh_token: rotated.refresh_token }, true)).status,
   ).not.toBe(200)
   expect((await post('/device/pull', { device: approval.device })).status).toBe(401)
-  expect(db.prepare('SELECT count(*) AS n FROM inbox').get()).toEqual({ n: 0 })
+  expect(await db.prepare('SELECT count(*) AS n FROM inbox').first()).toEqual({ n: 0 })
   await expect(mcp.listTools()).rejects.toThrow(/invalid_token/)
   await mcp.close()
   const secondRefresh = {
@@ -156,40 +205,16 @@ test('only browser-bound Mac consent can issue a scoped, refreshable and revocab
   expect((await post('/device/check', { device: other.approval.device })).status).toBe(401)
 })
 
-test('a gateway database from before sealing drops its grants, and expired articles go at start', () => {
-  const db = new Database(join(tempDir('devot-gateway-'), 'grants.sqlite'))
-  try {
-    db.exec(
-      'CREATE TABLE grants (device TEXT PRIMARY KEY, access TEXT UNIQUE, refresh TEXT UNIQUE, expires INTEGER NOT NULL, until INTEGER NOT NULL) STRICT',
-    )
-    db.prepare('INSERT INTO grants VALUES (?,?,?,?,?)').run('old', 'a', 'r', 0, Date.now() + 60_000)
-    const config = {
-      db,
-      origin: 'https://localhost',
-      redirect: 'https://bot.example/callback',
-    }
-    gateway(config)
-    expect(db.prepare('SELECT count(*) AS n FROM grants').get()).toEqual({
-      n: 0,
-    })
-    const { public: key } = sealKeys()
-    db.prepare('INSERT INTO grants VALUES (?,?,?,?,?,?)').run(
-      'd',
-      'a',
-      'r',
-      0,
-      Date.now() + 60_000,
-      key,
-    )
-    db.prepare('INSERT INTO inbox VALUES (?,?,?,?,?)').run('j', 'd', 'm', 's', Date.now() - 1)
-    gateway(config)
-    expect(db.prepare('SELECT count(*) AS n FROM grants').get()).toEqual({
-      n: 1,
-    })
-    expect(db.prepare('SELECT count(*) AS n FROM inbox').get()).toEqual({
-      n: 0,
-    })
-  } finally {
-    db.close()
-  }
+test('the hourly sweep deletes articles past their seven days', async () => {
+  const { public: key } = await sealKeys()
+  await db
+    .prepare('INSERT INTO grants VALUES (?,?,?,?,?,?)')
+    .bind('swept', 'a', 'r', 0, Date.now() + 60_000, key)
+    .run()
+  await db
+    .prepare('INSERT INTO inbox VALUES (?,?,?,?,?)')
+    .bind('j'.repeat(43), 'swept', 'm', 's', Date.now() - 1)
+    .run()
+  await (await mf.getWorker()).scheduled({ cron: '17 * * * *' })
+  expect(await db.prepare('SELECT count(*) AS n FROM inbox').first()).toEqual({ n: 0 })
 })

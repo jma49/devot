@@ -4,12 +4,15 @@
   "type": "module",
   "scripts": {
     "start": "node setup.js",
-    "gateway": "node host.js",
-    "test": "vitest run --root ../.. connectors/grok"
+    "test": "vitest run --root ../.. connectors/grok",
+    "deploy": "wrangler d1 migrations apply devot-grok --remote && wrangler deploy"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
     "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "wrangler": "4.152.0"
   },
   "engines": {
     "node": ">=24"
