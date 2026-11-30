@@ -483,7 +483,7 @@ impl ICloud {
                         Refused::Failed(code) => PushAnswer::Failed(code),
                     };
                     if answer == PushAnswer::Failed(error::FAILED) {
-                        failed.note(Some(e.code));
+                        failed.note(Some(&e));
                     }
                     for p in &prepared[run] {
                         results[p.index] = Some(answer.clone());
@@ -500,10 +500,8 @@ impl ICloud {
                             .chain(std::iter::repeat_with(|| None)),
                     ) {
                         let p = &prepared[at];
-                        let outcome_code = outcome
-                            .as_ref()
-                            .and_then(|o| o.as_ref().err())
-                            .map(|e| e.code);
+                        let outcome_error =
+                            outcome.as_ref().and_then(|o| o.as_ref().err()).cloned();
                         let answer = match outcome {
                             Some(Ok(record)) => PushAnswer::Pushed {
                                 version: p.version,
@@ -520,7 +518,7 @@ impl ICloud {
                             None => PushAnswer::Failed(error::FAILED),
                         };
                         if answer == PushAnswer::Failed(error::FAILED) {
-                            failed.note(outcome_code);
+                            failed.note(outcome_error.as_ref());
                         }
                         if matches!(
                             &answer,

@@ -357,6 +357,7 @@ impl CloudKit for Fake {
                         code: code::SERVER_RECORD_CHANGED,
                         retry_after_ms: None,
                         server_record: Some(Box::new(current.record.clone())),
+                        detail: None,
                     }));
                     continue;
                 }
