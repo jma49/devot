@@ -28,6 +28,7 @@ beforeAll(async () => {
     target: 'es2023',
     mainFields: ['module', 'main'],
     write: false,
+    loader: { '.woff2': 'binary' },
     logLevel: 'silent',
   })
   mf = new Miniflare({
@@ -82,7 +83,11 @@ test('serves the metadata an MCP client discovers', async () => {
     base + '/authorize?client_id=grok-bot&redirect_uri=https://evil.example/cb',
   )
   expect(unknown.status).toBe(400)
-  expect(await unknown.text()).toBe('E_REDIRECT: https://evil.example/cb')
+  const notice = await unknown.text()
+  expect(notice).toContain(
+    '<p class="code">E_REDIRECT</p><pre class="key">https://evil.example/cb</pre>',
+  )
+  expect(notice).toContain('<link rel="stylesheet" href="/assets/grok.css">')
 })
 
 const verifier = 'a'.repeat(48)
@@ -108,7 +113,9 @@ async function consent() {
   expect((await post('/device/approve', { ticket, key: 'A'.repeat(43) })).status).toBe(400)
   const approval = await (await post('/device/approve', { ticket, key: keys.public })).json()
   const finish = `${base}/finish/${approval.finish}`
-  expect((await fetch(finish, { redirect: 'manual' })).status).toBe(403)
+  const stale = await fetch(finish, { redirect: 'manual', headers: { 'Accept-Language': 'zh-CN' } })
+  expect(stale.status).toBe(403)
+  expect(await stale.text()).toContain('<html lang="zh-Hans">')
   const callback = await fetch(finish, {
     headers: { cookie },
     redirect: 'manual',
@@ -136,6 +143,29 @@ async function pair() {
   expect((await post('/token', exchange, true)).status).not.toBe(200)
   return { tokens, approval, keys }
 }
+
+test('pages are styled from same-origin assets the policy allows', async () => {
+  const sheet = await fetch(base + '/assets/grok.css')
+  expect(sheet.headers.get('content-type')).toBe('text/css; charset=utf-8')
+  const css = await sheet.text()
+  const fonts = [...css.matchAll(/url\('(\/assets\/[\w-]+\.woff2)'\)/g)].map((m) => m[1]!)
+  expect(fonts).toHaveLength(2)
+  for (const font of fonts) {
+    const file = await fetch(base + font)
+    expect(file.headers.get('content-type')).toBe('font/woff2')
+    expect(new TextDecoder().decode((await file.arrayBuffer()).slice(0, 4))).toBe('wOF2')
+  }
+  expect((await fetch(base + '/assets/missing.css')).status).toBe(404)
+  const page = await fetch(`${base}/authorize?${query}`)
+  const policy = page.headers.get('content-security-policy')
+  expect(policy).toContain("style-src 'self'")
+  expect(policy).toContain("font-src 'self'")
+  const html = await page.text()
+  expect(html).not.toMatch(/style=|<style|<script/)
+  expect(html).toContain('<h1>Connect Grok Bot<em>to your Devot.</em></h1>')
+  expect(html).toMatch(/<a class="cta" href="devot:\/\/grok\/[\w-]{43}">Open Devot<svg/)
+  expect(html.match(/<li>/g)).toHaveLength(3)
+})
 
 test('only browser-bound Mac consent can issue a scoped, refreshable and revocable grant', async () => {
   const { tokens, approval, keys } = await pair()

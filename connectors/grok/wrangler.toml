@@ -4,6 +4,7 @@ main = "worker.js"
 compatibility_date = "2026-07-30"
 workers_dev = false
 routes = [{ pattern = "grok.devot.online", custom_domain = true }]
+rules = [{ type = "Data", globs = ["**/*.woff2"], fallthrough = true }]
 
 [vars]
 ORIGIN = "https://grok.devot.online"

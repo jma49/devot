@@ -2,6 +2,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { articleBody, canonicalSource } from './article.js'
 import { seal, toBase64url, usableSealKey } from './seal.js'
 import { captureServer } from './tool.js'
+import { asset, escapeHtml, ICONS, page } from './page.js'
 import { messages } from '../../src/renderer/src/i18n/en/integrations.ts'
 import { messages as translated } from '../../src/renderer/src/i18n/zh-Hans/integrations.ts'
 
@@ -22,7 +23,8 @@ const bodyLimit = 256 * 1024
 const securityHeaders = {
   'Cache-Control': 'no-store',
   'Referrer-Policy': 'no-referrer',
-  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+  'Content-Security-Policy':
+    "default-src 'none'; style-src 'self'; font-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
   'X-Content-Type-Options': 'nosniff',
 }
 
@@ -54,10 +56,19 @@ function json(data, status = 200, headers = {}) {
 const empty = (status, headers = {}) =>
   new Response(null, { status, headers: { ...securityHeaders, ...headers } })
 
-function escapeHtml(text) {
-  return text.replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+const localized = (request) =>
+  /^zh\b/i.test(request.headers.get('Accept-Language') ?? '')
+    ? { lang: 'zh-Hans', text: translated }
+    : { lang: 'en', text: messages }
+
+const expired = (request) => {
+  const view = localized(request)
+  return page(
+    view,
+    [view.text['integrations.grokExpiredTitle'], view.text['integrations.grokExpiredAccent']],
+    `<p class="lead">${escapeHtml(view.text['integrations.grokExpiredBody'])}</p>`,
+    403,
+    securityHeaders,
   )
 }
 
@@ -257,12 +268,18 @@ async function authorize(request, url, settings, store, env) {
     request.method === 'POST' ? await body(request, true) : Object.fromEntries(url.searchParams)
   const redirect = params.redirect_uri
   if (params.client_id !== client) throw new Refusal(400, 'E_CLIENT')
-  if (!settings.redirects.includes(redirect))
+  if (!settings.redirects.includes(redirect)) {
     // Shown so the publisher can register the callback Grok uses; a redirect URI is not a secret.
-    return new Response(`E_REDIRECT: ${escapeHtml(String(redirect))}`, {
-      status: 400,
-      headers: { ...securityHeaders, 'Content-Type': 'text/plain; charset=utf-8' },
-    })
+    const view = localized(request)
+    return page(
+      view,
+      [view.text['integrations.grokRedirectTitle'], view.text['integrations.grokRedirectAccent']],
+      `<p class="lead">${escapeHtml(view.text['integrations.grokRedirectBody'])}</p>` +
+        `<p class="code">E_REDIRECT</p><pre class="key">${escapeHtml(String(redirect))}</pre>`,
+      400,
+      securityHeaders,
+    )
+  }
   const back = (error) => {
     const target = new URL(redirect)
     target.searchParams.set('error', error)
@@ -293,15 +310,29 @@ async function authorize(request, url, settings, store, env) {
     redirect,
     state: params.state ?? null,
   })
-  const text = /^zh\b/i.test(request.headers.get('Accept-Language') ?? '') ? translated : messages
-  return new Response(
-    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Devot</title><h1>Devot</h1><p>${text['integrations.grokBrowserHint']}</p><a href="${settings.scheme}://grok/${ticket}">${text['integrations.grokOpen']}</a>`,
+  const view = localized(request)
+  const { text } = view
+  const points = [
+    ['add', 'grokPageAdds'],
+    ['sealed', 'grokPageSealed'],
+    ['private', 'grokPageNotes'],
+  ]
+    .map(
+      ([icon, key]) =>
+        `<li><span class="icon">${ICONS[icon]}</span><span>${escapeHtml(text[`integrations.${key}`])}</span></li>`,
+    )
+    .join('')
+  return page(
+    view,
+    [text['integrations.grokPageTitle'], text['integrations.grokPageAccent']],
+    `<p class="lead">${escapeHtml(text['integrations.grokBrowserHint'])}</p>` +
+      `<ul class="card">${points}</ul>` +
+      `<a class="cta" href="${settings.scheme}://grok/${ticket}">${escapeHtml(text['integrations.grokOpen'])}${ICONS.open}</a>` +
+      `<p class="note">${escapeHtml(text['integrations.grokPageNext'])}</p>`,
+    200,
     {
-      headers: {
-        ...securityHeaders,
-        'Content-Type': 'text/html; charset=utf-8',
-        'Set-Cookie': `${cookie}=${browser}; Max-Age=300; Path=/; Secure; HttpOnly; SameSite=Lax`,
-      },
+      ...securityHeaders,
+      'Set-Cookie': `${cookie}=${browser}; Max-Age=300; Path=/; Secure; HttpOnly; SameSite=Lax`,
     },
   )
 }
@@ -370,7 +401,7 @@ async function approve(request, store, env) {
 
 async function finish(request, id, store) {
   const row = await store.peek(id, 'approved')
-  if (!row) return empty(403)
+  if (!row) return expired(request)
   const browser = (request.headers.get('Cookie') ?? '')
     .split(/;\s*/)
     .find((s) => s.startsWith(cookie + '='))
@@ -381,7 +412,7 @@ async function finish(request, id, store) {
     (await digest(browser)) !== row.browser ||
     !(await store.advance(id, 'approved', code, { ...row, phase: 'code' }))
   )
-    return empty(403)
+    return expired(request)
   callback.searchParams.set('code', code)
   if (row.state) callback.searchParams.set('state', row.state)
   return empty(303, {
@@ -409,7 +440,7 @@ async function deviceCall(request, path, store) {
   if (!granted) return json({}, 202)
   if (path === 'check') return json({})
   if (path === 'pull') {
-    const [, page, count] = await store.db.batch([
+    const [, waitingPage, count] = await store.db.batch([
       store.db.prepare('DELETE FROM inbox WHERE until<=?').bind(at),
       store.db
         .prepare('SELECT job,sealed FROM inbox WHERE device=? ORDER BY rowid LIMIT ?')
@@ -418,7 +449,7 @@ async function deviceCall(request, path, store) {
     ])
     const jobs = []
     let bytes = 0
-    for (const job of page.results) {
+    for (const job of waitingPage.results) {
       bytes += job.sealed.length
       if (jobs.length > 0 && bytes > pullBytes) break
       jobs.push(job)
@@ -525,6 +556,10 @@ async function route(request, env) {
   const { resource, server } = metadata(settings)
   if (request.method === 'GET' && path.startsWith('/.well-known/oauth-protected-resource'))
     return json(resource)
+  if (request.method === 'GET' && path.startsWith('/assets/')) {
+    const file = asset(path, securityHeaders)
+    if (file) return file
+  }
   if (request.method === 'GET' && path === '/.well-known/oauth-authorization-server')
     return json(server)
   if (path === '/authorize' && ['GET', 'POST'].includes(request.method))
