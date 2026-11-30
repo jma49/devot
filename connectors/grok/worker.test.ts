@@ -51,6 +51,12 @@ beforeAll(async () => {
 
 afterAll(() => mf?.dispose())
 
+const refreshing = (token: string) => ({
+  client_id: 'grok-bot',
+  grant_type: 'refresh_token',
+  refresh_token: token,
+})
+
 const post = (path: string, data: Record<string, string | string[]>, form = false) =>
   fetch(base + path, {
     method: 'POST',
@@ -79,56 +85,62 @@ test('serves the metadata an MCP client discovers', async () => {
   expect(await unknown.text()).toBe('E_REDIRECT: https://evil.example/cb')
 })
 
-test('only browser-bound Mac consent can issue a scoped, refreshable and revocable grant', async () => {
-  const verifier = 'a'.repeat(48)
-  const query = new URLSearchParams({
-    client_id: 'grok-bot',
-    response_type: 'code',
-    redirect_uri: redirect,
-    code_challenge_method: 'S256',
-    code_challenge: createHash('sha256').update(verifier).digest('base64url'),
-    state: 'original',
+const verifier = 'a'.repeat(48)
+const query = new URLSearchParams({
+  client_id: 'grok-bot',
+  response_type: 'code',
+  redirect_uri: redirect,
+  code_challenge_method: 'S256',
+  code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+  state: 'original',
+})
+async function consent() {
+  const keys = await sealKeys()
+  const page = await fetch(`${base}/authorize?${query}`)
+  expect(page.status).toBe(200)
+  const ticket = (await page.text()).match(/devot:\/\/grok\/([\w-]+)/)![1]!
+  const cookie = page.headers.get('set-cookie')!.split(';')[0]!
+  const started = await db
+    .prepare('SELECT deadline FROM pending WHERE key=?')
+    .bind(createHash('sha256').update(ticket).digest('hex'))
+    .first<{ deadline: number }>()
+  expect((await post('/device/approve', { ticket, key: 'short' })).status).toBe(400)
+  expect((await post('/device/approve', { ticket, key: 'A'.repeat(43) })).status).toBe(400)
+  const approval = await (await post('/device/approve', { ticket, key: keys.public })).json()
+  const finish = `${base}/finish/${approval.finish}`
+  expect((await fetch(finish, { redirect: 'manual' })).status).toBe(403)
+  const callback = await fetch(finish, {
+    headers: { cookie },
+    redirect: 'manual',
   })
-  const authorize = async () => {
-    const keys = await sealKeys()
-    const page = await fetch(`${base}/authorize?${query}`)
-    expect(page.status).toBe(200)
-    const ticket = (await page.text()).match(/devot:\/\/grok\/([\w-]+)/)![1]!
-    const cookie = page.headers.get('set-cookie')!.split(';')[0]!
-    expect((await post('/device/approve', { ticket, key: 'short' })).status).toBe(400)
-    expect((await post('/device/approve', { ticket, key: 'A'.repeat(43) })).status).toBe(400)
-    const approval = await (await post('/device/approve', { ticket, key: keys.public })).json()
-    const finish = `${base}/finish/${approval.finish}`
-    expect((await fetch(finish, { redirect: 'manual' })).status).toBe(403)
-    const callback = await fetch(finish, {
-      headers: { cookie },
-      redirect: 'manual',
-    })
-    const url = new URL(callback.headers.get('location')!)
-    expect(url.origin + url.pathname).toBe(redirect)
-    expect(url.searchParams.get('state')).toBe('original')
-    const exchange = {
-      client_id: 'grok-bot',
-      grant_type: 'authorization_code',
-      redirect_uri: redirect,
-      code: url.searchParams.get('code')!,
-      code_verifier: verifier,
-    }
-    expect(
-      (await post('/token', { ...exchange, code_verifier: 'b'.repeat(48) }, true)).status,
-    ).not.toBe(200)
-    const tokens = await (await post('/token', exchange, true)).json()
-    expect(tokens.scope).toBe('article:save')
-    expect((await post('/token', exchange, true)).status).not.toBe(200)
-    return { tokens, approval, keys }
-  }
-  const { tokens, approval, keys } = await authorize()
-  const other = await authorize()
-  const refresh = {
+  const url = new URL(callback.headers.get('location')!)
+  expect(url.origin + url.pathname).toBe(redirect)
+  expect(url.searchParams.get('state')).toBe('original')
+  const exchange = {
     client_id: 'grok-bot',
-    grant_type: 'refresh_token',
-    refresh_token: tokens.refresh_token,
+    grant_type: 'authorization_code',
+    redirect_uri: redirect,
+    code: url.searchParams.get('code')!,
+    code_verifier: verifier,
   }
+  return { exchange, approval, keys, started: started!.deadline }
+}
+
+async function pair() {
+  const { exchange, approval, keys } = await consent()
+  expect(
+    (await post('/token', { ...exchange, code_verifier: 'b'.repeat(48) }, true)).status,
+  ).not.toBe(200)
+  const tokens = await (await post('/token', exchange, true)).json()
+  expect(tokens.scope).toBe('article:save')
+  expect((await post('/token', exchange, true)).status).not.toBe(200)
+  return { tokens, approval, keys }
+}
+
+test('only browser-bound Mac consent can issue a scoped, refreshable and revocable grant', async () => {
+  const { tokens, approval, keys } = await pair()
+  const other = await pair()
+  const refresh = refreshing(tokens.refresh_token)
   const rotated = await (await post('/token', refresh, true)).json()
   expect(rotated.refresh_token).not.toBe(tokens.refresh_token)
   const mcp = new Client({ name: 'review', version: '1' })
@@ -205,16 +217,109 @@ test('only browser-bound Mac consent can issue a scoped, refreshable and revocab
   expect((await post('/device/check', { device: other.approval.device })).status).toBe(401)
 })
 
-test('the hourly sweep deletes articles past their seven days', async () => {
+test('the hourly sweep deletes articles past their seven days and keeps the rest', async () => {
   const { public: key } = await sealKeys()
   await db
     .prepare('INSERT INTO grants VALUES (?,?,?,?,?,?)')
     .bind('swept', 'a', 'r', 0, Date.now() + 60_000, key)
     .run()
-  await db
-    .prepare('INSERT INTO inbox VALUES (?,?,?,?,?)')
-    .bind('j'.repeat(43), 'swept', 'm', 's', Date.now() - 1)
-    .run()
+  for (const [job, until] of [
+    ['j', Date.now() - 1],
+    ['k', Date.now() + 60_000],
+  ] as const)
+    await db
+      .prepare('INSERT INTO inbox VALUES (?,?,?,?,?)')
+      .bind(job.repeat(43), 'swept', job, 's', until)
+      .run()
   await (await mf.getWorker()).scheduled({ cron: '17 * * * *' })
-  expect(await db.prepare('SELECT count(*) AS n FROM inbox').first()).toEqual({ n: 0 })
+  expect((await db.prepare('SELECT job FROM inbox').all<{ job: string }>()).results).toEqual([
+    { job: 'k'.repeat(43) },
+  ])
+  await db.prepare("DELETE FROM grants WHERE device='swept'").run()
+})
+
+test('a pairing keeps the deadline it started with, and a revoke during it stops the grant', async () => {
+  const { exchange, approval, started } = await consent()
+  const owner = createHash('sha256').update(approval.device).digest('hex')
+  const code = await db
+    .prepare('SELECT deadline FROM pending WHERE device=? AND phase=?')
+    .bind(owner, 'code')
+    .first<{ deadline: number }>()
+  expect(code?.deadline).toBe(started)
+  expect((await post('/device/check', { device: approval.device })).status).toBe(202)
+  expect((await post('/device/revoke', { device: approval.device })).status).toBe(200)
+  expect((await post('/token', exchange, true)).status).toBe(400)
+  expect((await post('/device/check', { device: approval.device })).status).toBe(401)
+})
+
+test('two refreshes racing on one token revoke the grant', async () => {
+  const { tokens, approval } = await pair()
+  const statuses = await Promise.all(
+    [1, 2].map(async () => (await post('/token', refreshing(tokens.refresh_token), true)).status),
+  )
+  expect(statuses.toSorted()).toEqual([200, 400])
+  expect((await post('/device/check', { device: approval.device })).status).toBe(401)
+})
+
+test('a body past the limit is refused as it streams, without a Content-Length', async () => {
+  const { tokens } = await pair()
+  const chunk = new Uint8Array(64 * 1024).fill(32)
+  const stream = () =>
+    new ReadableStream({
+      start(controller) {
+        for (let i = 0; i < 5; i++) controller.enqueue(chunk)
+        controller.close()
+      },
+    })
+  const send = (path: string, headers: Record<string, string> = {}) =>
+    fetch(base + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: stream(),
+      duplex: 'half',
+    } as RequestInit)
+  expect((await send('/device/check')).status).toBe(413)
+  const mcp = await send('/mcp', {
+    Authorization: 'bearer ' + tokens.access_token,
+    Accept: 'application/json, text/event-stream',
+  })
+  expect(mcp.status).toBe(413)
+})
+
+test('a Mac holds at most 200 waiting articles, even when captures race', async () => {
+  const { tokens, approval } = await pair()
+  const owner = createHash('sha256').update(approval.device).digest('hex')
+  await db.batch(
+    Array.from({ length: 199 }, (_, n) =>
+      db
+        .prepare('INSERT INTO inbox VALUES (?,?,?,?,?)')
+        .bind(String(n).padStart(43, '0'), owner, String(n), 's', Date.now() + 60_000),
+    ),
+  )
+  const mcp = new Client({ name: 'review', version: '1' })
+  await mcp.connect(
+    new StreamableHTTPClientTransport(new URL(base + '/mcp'), {
+      requestInit: { headers: { Authorization: 'BEARER ' + tokens.access_token } },
+    }),
+  )
+  const capture = (n: number) =>
+    mcp.callTool({
+      name: 'save_article',
+      arguments: {
+        title: 'A post',
+        url: `https://example.org/${n}`,
+        postUrl: 'https://x.com/post/status/1',
+        summary: 'Overview',
+        relevance: 'Interest',
+        coverage: 'post_only',
+      },
+    })
+  const results = await Promise.all([1, 2, 3].map(capture))
+  expect(results.filter((result) => !result.isError)).toHaveLength(1)
+  for (const refused of results.filter((result) => result.isError))
+    expect(() => toolValue(refused)).toThrow('E_INBOX_FULL')
+  expect(
+    await db.prepare('SELECT count(*) AS n FROM inbox WHERE device=?').bind(owner).first(),
+  ).toEqual({ n: 200 })
+  await mcp.close()
 })

@@ -1,6 +1,6 @@
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { articleBody, canonicalSource } from './article.js'
-import { seal, usableSealKey } from './seal.js'
+import { seal, toBase64url, usableSealKey } from './seal.js'
 import { captureServer } from './tool.js'
 import { messages } from '../../src/renderer/src/i18n/en/integrations.ts'
 import { messages as translated } from '../../src/renderer/src/i18n/zh-Hans/integrations.ts'
@@ -26,13 +26,7 @@ const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',
 }
 
-const secret = () => {
-  const bytes = crypto.getRandomValues(new Uint8Array(32))
-  return btoa(String.fromCharCode(...bytes))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replace(/=+$/, '')
-}
+const secret = () => toBase64url(crypto.getRandomValues(new Uint8Array(32)))
 async function hash(text) {
   const bytes = new Uint8Array(
     await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)),
@@ -81,12 +75,32 @@ function config(env) {
   return { origin: issuer.origin, resource: issuer.origin + '/mcp', redirects, scheme }
 }
 
+/** Reads a request body, refusing it once it passes the limit, whatever its Content-Length says. */
+async function readBody(request) {
+  if (Number(request.headers.get('Content-Length') ?? 0) > bodyLimit)
+    throw new Refusal(413, 'E_GATEWAY_REQUEST')
+  const parts = []
+  let size = 0
+  if (request.body)
+    for await (const part of request.body) {
+      size += part.byteLength
+      if (size > bodyLimit) throw new Refusal(413, 'E_GATEWAY_REQUEST')
+      parts.push(part)
+    }
+  const out = new Uint8Array(size)
+  let at = 0
+  for (const part of parts) {
+    out.set(part, at)
+    at += part.byteLength
+  }
+  return out
+}
+
 async function body(request, form) {
-  const length = Number(request.headers.get('Content-Length') ?? 0)
-  if (length > bodyLimit) throw new Refusal(413, 'E_GATEWAY_REQUEST')
+  const text = new TextDecoder().decode(await readBody(request))
   try {
-    if (form) return Object.fromEntries(new URLSearchParams(await request.text()))
-    return await request.json()
+    if (form) return Object.fromEntries(new URLSearchParams(text))
+    return JSON.parse(text)
   } catch {
     throw new Refusal(400, 'E_GATEWAY_REQUEST')
   }
@@ -105,31 +119,42 @@ function inbox(db) {
       .bind(...args)
       .run()
   return {
-    async remember(key, entry) {
-      await run('DELETE FROM pending WHERE deadline<=?', now())
-      const { n } = await one('SELECT count(*) AS n FROM pending')
-      if (n >= pendingLimit) throw new Refusal(503, 'E_BUSY')
-      await run(
-        'INSERT INTO pending VALUES (?,?,?,?,?)',
-        await hash(key),
-        entry.phase,
-        entry.device ?? null,
-        JSON.stringify(entry),
-        now() + pairing,
-      )
+    async begin(key, entry) {
+      const at = now()
+      const [, started] = await db.batch([
+        db.prepare('DELETE FROM pending WHERE deadline<=?').bind(at),
+        db
+          .prepare(
+            'INSERT INTO pending SELECT ?,?,NULL,?,? WHERE (SELECT count(*) FROM pending) < ?',
+          )
+          .bind(await hash(key), entry.phase, JSON.stringify(entry), at + pairing, pendingLimit),
+      ])
+      if (started.meta.changes !== 1) throw new Refusal(503, 'E_BUSY')
     },
-    /** Takes a pairing step once: a second use, or one past its deadline, finds nothing. */
-    async take(key, phase) {
+    /**
+     * Moves a pairing to its next step once, under its first deadline: a second use, or one past
+     * that deadline, moves nothing, and a failed write leaves the step where it was.
+     */
+    async advance(key, phase, next, entry) {
       const id = await digest(key)
-      const row =
-        id &&
-        (await one(
-          'DELETE FROM pending WHERE key=? AND phase=? AND deadline>? RETURNING entry',
-          id,
-          phase,
-          now(),
-        ))
-      return row ? JSON.parse(row.entry) : null
+      if (!id) return false
+      const [moved] = await db.batch([
+        db
+          .prepare(
+            'INSERT INTO pending SELECT ?,?,?,?,deadline FROM pending WHERE key=? AND phase=? AND deadline>?',
+          )
+          .bind(
+            await hash(next),
+            entry.phase,
+            entry.device,
+            JSON.stringify(entry),
+            id,
+            phase,
+            now(),
+          ),
+        db.prepare('DELETE FROM pending WHERE key=? AND phase=?').bind(id, phase),
+      ])
+      return moved.meta.changes === 1
     },
     async peek(key, phase) {
       const id = await digest(key)
@@ -143,30 +168,40 @@ function inbox(db) {
         ))
       return row ? JSON.parse(row.entry) : null
     },
-    /** A new grant takes the Mac's sealing key; a refresh keeps the one it has. */
-    async issue(device, sealKey, refreshed) {
+    /**
+     * Issues tokens for a code that is still pending, or rotates a refresh token that is still
+     * current, in one write; a code a revoke removed, or a refresh token another request rotated
+     * first, issues nothing.
+     */
+    async issue(grant) {
       const access = secret(),
         refresh = secret(),
         at = now()
       const tokens = [await hash(access), await hash(refresh), at + 15 * minute, at + month]
-      if (sealKey)
-        await run('INSERT OR REPLACE INTO grants VALUES (?,?,?,?,?,?)', device, ...tokens, sealKey)
-      else {
-        const [used, updated] = await db.batch([
-          db
-            .prepare(
-              'INSERT INTO used_refresh SELECT refresh,device,until FROM grants WHERE device=? AND refresh=? AND until>?',
-            )
-            .bind(device, refreshed, at),
-          db
-            .prepare(
-              'UPDATE grants SET access=?,refresh=?,expires=?,until=? WHERE device=? AND refresh=? AND until>?',
-            )
-            .bind(...tokens, device, refreshed, at),
-        ])
-        if (updated.meta.changes !== 1 || used.meta.changes !== 1)
-          throw oauthError('invalid_grant', 'E_REFRESH')
-      }
+      const writes =
+        'code' in grant
+          ? [
+              db
+                .prepare(
+                  'INSERT INTO grants SELECT ?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM pending WHERE key=? AND phase=? AND device=? AND deadline>?)',
+                )
+                .bind(grant.device, ...tokens, grant.seal, grant.code, 'code', grant.device, at),
+              db.prepare('DELETE FROM pending WHERE key=? AND phase=?').bind(grant.code, 'code'),
+            ]
+          : [
+              db
+                .prepare(
+                  'INSERT INTO used_refresh SELECT refresh,device,until FROM grants WHERE refresh=? AND until>?',
+                )
+                .bind(grant.refresh, at),
+              db
+                .prepare(
+                  'UPDATE grants SET access=?,refresh=?,expires=?,until=? WHERE refresh=? AND until>?',
+                )
+                .bind(...tokens, grant.refresh, at),
+            ]
+      const [issued] = await db.batch(writes)
+      if (issued.meta.changes !== 1) return null
       return {
         token_type: 'Bearer',
         access_token: access,
@@ -175,7 +210,11 @@ function inbox(db) {
         expires_in: 900,
       }
     },
-    revoke: (device) => run('DELETE FROM grants WHERE device=?', device),
+    revoke: (device) =>
+      db.batch([
+        db.prepare('DELETE FROM pending WHERE device=?').bind(device),
+        db.prepare('DELETE FROM grants WHERE device=?').bind(device),
+      ]),
     one,
     run,
     now,
@@ -247,7 +286,7 @@ async function authorize(request, url, settings, store, env) {
     return back('temporarily_unavailable')
   const ticket = secret(),
     browser = secret()
-  await store.remember(ticket, {
+  await store.begin(ticket, {
     phase: 'requested',
     browser: await hash(browser),
     challenge: params.code_challenge,
@@ -274,35 +313,31 @@ async function token(request, settings, store) {
     throw oauthError('invalid_target', 'E_RESOURCE')
   if (form.grant_type === 'authorization_code') {
     const row = await store.peek(form.code, 'code')
-    if (
-      !row ||
-      form.redirect_uri !== row.redirect ||
-      typeof form.code_verifier !== 'string' ||
-      !(await challengeMatches(form.code_verifier, row.challenge)) ||
-      !(await store.take(form.code, 'code'))
-    )
-      throw oauthError('invalid_grant', 'E_GRANT_INVALID')
-    return json(await store.issue(row.device, row.seal))
+    const issued =
+      row &&
+      form.redirect_uri === row.redirect &&
+      typeof form.code_verifier === 'string' &&
+      (await challengeMatches(form.code_verifier, row.challenge)) &&
+      (await store.issue({ code: await digest(form.code), device: row.device, seal: row.seal }))
+    if (!issued) throw oauthError('invalid_grant', 'E_GRANT_INVALID')
+    return json(issued)
   }
   if (form.grant_type === 'refresh_token') {
     if ((form.scope ?? '').split(' ').some((s) => s && s !== scope))
       throw oauthError('invalid_scope', 'E_REFRESH')
     const key = await digest(form.refresh_token)
-    const row =
+    const issued = key && (await store.issue({ refresh: key }))
+    if (issued) return json(issued)
+    // A rotated token used again means two holders: revoke the grant for both.
+    const replay =
       key &&
-      (await store.one('SELECT device FROM grants WHERE refresh=? AND until>?', key, store.now()))
-    if (!row) {
-      const replay =
-        key &&
-        (await store.one(
-          'SELECT device FROM used_refresh WHERE token=? AND until>?',
-          key,
-          store.now(),
-        ))
-      if (replay) await store.revoke(replay.device)
-      throw oauthError('invalid_grant', 'E_REFRESH')
-    }
-    return json(await store.issue(row.device, null, key))
+      (await store.one(
+        'SELECT device FROM used_refresh WHERE token=? AND until>?',
+        key,
+        store.now(),
+      ))
+    if (replay) await store.revoke(replay.device)
+    throw oauthError('invalid_grant', 'E_REFRESH')
   }
   throw oauthError('unsupported_grant_type', 'E_GRANT_INVALID')
 }
@@ -312,11 +347,7 @@ async function challengeMatches(verifier, challenge) {
   const bytes = new Uint8Array(
     await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)),
   )
-  const encoded = btoa(String.fromCharCode(...bytes))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replace(/=+$/, '')
-  return encoded === challenge
+  return toBase64url(bytes) === challenge
 }
 
 async function approve(request, store, env) {
@@ -330,15 +361,10 @@ async function approve(request, store, env) {
   const row = await store.peek(ticket, 'requested')
   if (!row) return empty(403)
   if (!(await usableSealKey(key))) return empty(400)
-  if (!(await store.take(ticket, 'requested'))) return empty(403)
   const device = secret(),
     completion = secret()
-  await store.remember(completion, {
-    ...row,
-    phase: 'approved',
-    device: await hash(device),
-    seal: key,
-  })
+  const entry = { ...row, phase: 'approved', device: await hash(device), seal: key }
+  if (!(await store.advance(ticket, 'requested', completion, entry))) return empty(403)
   return json({ device, finish: completion })
 }
 
@@ -349,11 +375,13 @@ async function finish(request, id, store) {
     .split(/;\s*/)
     .find((s) => s.startsWith(cookie + '='))
     ?.slice(cookie.length + 1)
-  if ((await digest(browser)) !== row.browser || !(await store.take(id, 'approved')))
-    return empty(403)
   const code = secret(),
     callback = new URL(row.redirect)
-  await store.remember(code, { ...row, phase: 'code' })
+  if (
+    (await digest(browser)) !== row.browser ||
+    !(await store.advance(id, 'approved', code, { ...row, phase: 'code' }))
+  )
+    return empty(403)
   callback.searchParams.set('code', code)
   if (row.state) callback.searchParams.set('state', row.state)
   return empty(303, {
@@ -365,45 +393,37 @@ async function finish(request, id, store) {
 async function deviceCall(request, path, store) {
   const data = await body(request)
   const device = await digest(data?.device)
-  const granted =
-    device &&
-    (await store.one('SELECT 1 AS ok FROM grants WHERE device=? AND until>?', device, store.now()))
-  if (!granted) {
-    const paired =
-      device &&
-      (await store.one(
-        'SELECT key FROM pending WHERE device=? AND deadline>?',
-        device,
-        store.now(),
-      ))
-    if (!paired) return empty(401)
-    if (path !== 'revoke') return json({}, 202)
-    await store.run('DELETE FROM pending WHERE device=?', device)
-    return json({})
-  }
-  if (path === 'check') return json({})
+  if (!device) return empty(401)
+  const at = store.now()
+  const [granted, paired] = (
+    await store.db.batch([
+      store.db.prepare('SELECT 1 FROM grants WHERE device=? AND until>?').bind(device, at),
+      store.db.prepare('SELECT 1 FROM pending WHERE device=? AND deadline>?').bind(device, at),
+    ])
+  ).map(({ results }) => results.length > 0)
+  if (!granted && !paired) return empty(401)
   if (path === 'revoke') {
     await store.revoke(device)
     return json({})
   }
+  if (!granted) return json({}, 202)
+  if (path === 'check') return json({})
   if (path === 'pull') {
-    await store.run('DELETE FROM inbox WHERE until<=?', store.now())
-    const { results } = await store.db
-      .prepare('SELECT job,sealed FROM inbox WHERE device=? ORDER BY rowid LIMIT ?')
-      .bind(device, pullLimit)
-      .all()
+    const [, page, count] = await store.db.batch([
+      store.db.prepare('DELETE FROM inbox WHERE until<=?').bind(at),
+      store.db
+        .prepare('SELECT job,sealed FROM inbox WHERE device=? ORDER BY rowid LIMIT ?')
+        .bind(device, pullLimit),
+      store.db.prepare('SELECT count(*) AS waiting FROM inbox WHERE device=?').bind(device),
+    ])
     const jobs = []
     let bytes = 0
-    for (const job of results) {
+    for (const job of page.results) {
       bytes += job.sealed.length
       if (jobs.length > 0 && bytes > pullBytes) break
       jobs.push(job)
     }
-    const { waiting } = await store.one(
-      'SELECT count(*) AS waiting FROM inbox WHERE device=?',
-      device,
-    )
-    return json({ jobs, waiting })
+    return json({ jobs, waiting: count.results[0].waiting })
   }
   if (path === 'ack') {
     const jobs = data.jobs
@@ -426,7 +446,7 @@ async function deviceCall(request, path, store) {
 async function mcp(request, settings, store) {
   if (request.method !== 'POST') return empty(405, { Allow: 'POST' })
   const auth = request.headers.get('Authorization') ?? ''
-  const key = auth.startsWith('Bearer ') ? await digest(auth.slice(7)) : ''
+  const key = await digest(/^Bearer +(\S+)$/i.exec(auth)?.[1])
   const grant =
     key &&
     (await store.one(
@@ -438,20 +458,18 @@ async function mcp(request, settings, store) {
     return json({ error: 'invalid_token', error_description: 'E_ACCESS' }, 401, {
       'WWW-Authenticate': `Bearer error="invalid_token", resource_metadata="${settings.origin}/.well-known/oauth-protected-resource/mcp"`,
     })
-  if (Number(request.headers.get('Content-Length') ?? 0) > bodyLimit) return empty(413)
+  const read = new Request(request.url, {
+    method: 'POST',
+    headers: request.headers,
+    body: await readBody(request),
+  })
   const server = captureServer(async (article) => {
     const source = canonicalSource(article.url)
     const marker = await hash(source)
+    const waiting = () =>
+      store.one('SELECT 1 AS ok FROM inbox WHERE device=? AND marker=?', grant.device, marker)
     await store.run('DELETE FROM inbox WHERE until<=?', store.now())
-    if (
-      await store.one('SELECT 1 AS ok FROM inbox WHERE device=? AND marker=?', grant.device, marker)
-    )
-      return { status: 'queued' }
-    const { count } = await store.one(
-      'SELECT count(*) AS count FROM inbox WHERE device=?',
-      grant.device,
-    )
-    if (count >= queueLimit) throw new Error('E_INBOX_FULL')
+    if (await waiting()) return { status: 'queued' }
     const sealed = await seal(
       grant.seal,
       JSON.stringify({
@@ -460,14 +478,17 @@ async function mcp(request, settings, store) {
         markdown: articleBody(article, source, marker),
       }),
     )
-    await store.run(
-      'INSERT OR IGNORE INTO inbox VALUES (?,?,?,?,?)',
+    const { meta } = await store.run(
+      'INSERT OR IGNORE INTO inbox SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM inbox WHERE device=?) < ?',
       secret(),
       grant.device,
       marker,
       sealed,
       store.now() + kept,
+      grant.device,
+      queueLimit,
     )
+    if (meta.changes !== 1 && !(await waiting())) throw new Error('E_INBOX_FULL')
     return { status: 'queued' }
   })
   const transport = new WebStandardStreamableHTTPServerTransport({
@@ -475,7 +496,7 @@ async function mcp(request, settings, store) {
     enableJsonResponse: true,
   })
   await server.connect(transport)
-  const response = await transport.handleRequest(request)
+  const response = await transport.handleRequest(read)
   const headers = new Headers(response.headers)
   for (const [name, value] of Object.entries(securityHeaders)) headers.set(name, value)
   return new Response(response.body, { status: response.status, headers })

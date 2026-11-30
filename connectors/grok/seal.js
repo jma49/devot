@@ -8,11 +8,11 @@ const PKCS8 = Uint8Array.from([
 const X25519 = { name: 'X25519' }
 const { subtle } = globalThis.crypto
 
-const toBase64url = (bytes) =>
-  btoa(String.fromCharCode(...bytes))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replace(/=+$/, '')
+export function toBase64url(bytes) {
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+}
 
 function fromBase64url(text) {
   const binary = atob(text.replaceAll('-', '+').replaceAll('_', '/'))
