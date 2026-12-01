@@ -436,13 +436,35 @@ pub(crate) fn screens_installed<R: Runtime>(app: &AppHandle<R>) {
 pub(crate) fn listen(app: &tauri::App, licence: &crate::licence::Licence) {
     let handle = app.handle().clone();
     app.deep_link().on_open_url(move |event| {
-        for url in event.urls().iter().take(MAX_PER_EVENT) {
-            receive(&handle, url.as_str());
-        }
+        let urls = event
+            .urls()
+            .iter()
+            .take(MAX_PER_EVENT)
+            .map(ToString::to_string)
+            .collect();
+        follow_later(&handle, urls);
     });
     for link in launch_links(app.deep_link().get_current(), licence) {
         deliver(app.handle(), link);
     }
+}
+
+/// Tauri calls the deep-link plugin's event hook holding its plugin store's lock, which building
+/// a window (Settings for a Grok link, quick capture) takes again, so following a link there hangs
+/// the app (#1220). The links are followed on a later turn of the event loop instead.
+fn follow_later<R: Runtime>(app: &AppHandle<R>, urls: Vec<String>) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let main = app.clone();
+        let posted = app.run_on_main_thread(move || {
+            for url in &urls {
+                receive(&main, url);
+            }
+        });
+        if posted.is_err() {
+            log::warn!("W_DEEP_LINK_UNFOLLOWED");
+        }
+    });
 }
 
 fn launch_links<E>(

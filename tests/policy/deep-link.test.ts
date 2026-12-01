@@ -38,6 +38,15 @@ describe('the devot:// URL scheme', () => {
     expect(URL_COMMANDS.filter((id) => id !== 'view.trash' && harmful.test(id))).toEqual([])
   })
 
+  it('follows opened URLs outside the plugin hook, where building a window would hang (#1220)', () => {
+    const hook = rust.match(/on_open_url\(move \|event\| \{([\s\S]*?)\n {4}\}\);/)?.[1] ?? ''
+    expect(hook).toContain('follow_later(&handle, urls)')
+    expect(hook).not.toMatch(/\b(receive|deliver)\(/)
+    const later = rust.match(/fn follow_later<R: Runtime>[\s\S]*?\n\}/)?.[0] ?? ''
+    expect(later).toContain('tauri::async_runtime::spawn(')
+    expect(later).toContain('.run_on_main_thread(')
+  })
+
   it('registers devot:// for release builds and devot-dev:// for debug builds', () => {
     expect(rustConst('RELEASE_SCHEME')).toBe('devot')
     expect(rustConst('DEBUG_SCHEME')).toBe('devot-dev')
