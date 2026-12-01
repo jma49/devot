@@ -23,7 +23,7 @@ The gateway is a Cloudflare Worker with a D1 database (`wrangler.toml`), on devo
 3. In Grok Bot, add a remote HTTPS connector at `https://grok.devot.online/mcp` with OAuth client ID `grok-bot` and no secret, then choose **Authorize**.
    The first attempt stops at `E_REDIRECT` and shows the callback Grok uses; put that exact URL in `GROK_REDIRECT_URIS` and deploy again.
    Never register a wildcard or a callback Grok did not show.
-4. Set the macOS release variable `DEVOT_GROK_ORIGIN` to `https://grok.devot.online`.
+4. Release builds of `devot-notes/devot` use `https://grok.devot.online` (`.github/workflows/release.yml`); a fork's release builds have no origin, so Grok stays off. The repository variable `DEVOT_GROK_ORIGIN` overrides both.
    For a debug build, deploy a separate Worker and database with `LINK_SCHEME = "devot-dev"`.
 5. Verify authorization, delivery to the chosen notebook, collection while the Mac was asleep, and revocation in Grok Bot before submitting to the [Marketplace](https://x.ai/bot/marketplace/submit-a-plugin).
    Configure the optional macOS release variable `DEVOT_GROK_PLUGIN_ID` only after Grok assigns the listing ID; it enables the reverse link from Devot Settings.

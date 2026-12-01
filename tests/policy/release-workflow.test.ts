@@ -222,6 +222,12 @@ describe('the release workflow', () => {
     )
   })
 
+  it("builds Devot's own release app against the production Grok gateway, and a fork's against none", () => {
+    expect(step('Build')).toContain(
+      "DEVOT_GROK_ORIGIN: ${{ vars.DEVOT_GROK_ORIGIN || (github.repository == 'devot-notes/devot' && 'https://grok.devot.online' || '') }}\n",
+    )
+  })
+
   it('binds the signature to the version the feed announces', () => {
     expect(step('Build')).toContain('requireSignedVersion: true')
     expect(step('Verify the signature')).toMatch(/release\.ts verify-signature .* "\$TAG"$/m)
