@@ -222,6 +222,12 @@ describe('the release workflow', () => {
     )
   })
 
+  it('builds the release app against the production Grok gateway unless a variable overrides it', () => {
+    expect(step('Build')).toMatch(
+      /^\s+DEVOT_GROK_ORIGIN: \$\{\{ vars\.DEVOT_GROK_ORIGIN \|\| 'https:\/\/grok\.devot\.online' \}\}$/m,
+    )
+  })
+
   it('binds the signature to the version the feed announces', () => {
     expect(step('Build')).toContain('requireSignedVersion: true')
     expect(step('Verify the signature')).toMatch(/release\.ts verify-signature .* "\$TAG"$/m)
