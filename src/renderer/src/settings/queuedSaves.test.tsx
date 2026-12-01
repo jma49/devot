@@ -185,3 +185,30 @@ it('the Local HTTP API details open with the switch, and close again when its sa
   expect(switches()[0]!.checked).toBe(false)
   expect(port()).toBeNull()
 })
+
+it('a refused Local HTTP API save does not close the details a later turn of the switch opened', async () => {
+  const rust = fakeRust(
+    {
+      enabled: false,
+      port: 8080,
+      scope: 'read',
+      extensionOrigins: [],
+      listening: null,
+      problem: null,
+      token: 'unset',
+    },
+    'http_api_set',
+    'http_api_get',
+  )
+  await act(async () => root.render(<HttpApiSection />))
+  const port = () => host.querySelector('input[type="number"]')
+  await flip(switches()[0]!)
+  await flip(switches()[0]!)
+  await flip(switches()[0]!)
+  await rust.answer('E_SETTINGS_WRITE')
+  expect(switches()[0]!.checked).toBe(true)
+  expect(port()).not.toBeNull()
+  await rust.answer()
+  expect(switches()[0]!.checked).toBe(true)
+  expect(port()).not.toBeNull()
+})

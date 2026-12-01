@@ -170,6 +170,21 @@ test('the card keeps its keylines', async ({ page }) => {
   expect(Math.abs((await left('.note-info-value')) - 116)).toBeLessThanOrEqual(1)
 })
 
+test('the card shows the AI access label whole, with its value on the line under it', async ({
+  page,
+}) => {
+  await newNote(page, 'Loose', 'Some text.')
+  await summary(page).click()
+  const row = card(page).locator('.note-info-row[data-info="aiAccess"]')
+  const label = row.locator('.note-info-label')
+  await expect(label).toHaveText('Allow AI Access')
+  expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth + 0.5)).toBe(true)
+  const labelBox = (await label.boundingBox())!
+  const valueBox = (await row.locator('.note-info-value').boundingBox())!
+  expect(Math.abs(valueBox.x - labelBox.x)).toBeLessThanOrEqual(1)
+  expect(valueBox.y).toBeGreaterThanOrEqual(labelBox.y + labelBox.height - 1)
+})
+
 test('edits the front matter beside the open note', async ({ page }) => {
   await newNote(page, 'Plan', '---\nowner: Ada\n---\nBody')
   await changeEditorSettingsElsewhere(page, { outline: true })

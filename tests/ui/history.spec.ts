@@ -247,7 +247,7 @@ test('a new note has no versions yet', async ({ page }) => {
   await pickNoteMore(page, 'Revision History\u2026')
   await expect(entries(page)).toHaveCount(0)
   await expect(sheet(page)).toContainText('No versions yet')
-  await expect(sheet(page).getByRole('button', { name: 'Restore' })).toBeDisabled()
+  await expect(sheet(page).getByRole('button', { name: 'Restore' })).toHaveCount(0)
 })
 
 test('labels a version sync kept before a merge with another device', async ({ page }) => {

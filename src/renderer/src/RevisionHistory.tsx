@@ -288,14 +288,16 @@ export function RevisionHistory(props: {
         </section>
       </div>
       <div className="confirm-actions">
-        <button
-          type="button"
-          className="button"
-          disabled={busy || !changed || props.readOnly}
-          onClick={() => void restore()}
-        >
-          {t('history.restore')}
-        </button>
+        {entries?.length === 0 ? null : (
+          <button
+            type="button"
+            className="button"
+            disabled={busy || !changed || props.readOnly}
+            onClick={() => void restore()}
+          >
+            {t('history.restore')}
+          </button>
+        )}
         {!props.inline && (
           <button type="button" className="button" disabled={busy} onClick={props.onClose}>
             {t('history.done')}

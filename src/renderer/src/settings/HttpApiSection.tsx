@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { errorCode } from '../../../core/errors'
 import { writeClipboardText } from '../clipboard'
 import { format, registerMessages, t, type MessageKey } from '../i18n'
@@ -38,15 +38,18 @@ export function HttpApiSection() {
   const [originPending, setOriginPending] = useState<string[] | null>(null)
   // The switch as it was last turned, until its save answers: the details open with it at once.
   const [turned, setTurned] = useState<boolean>()
+  // Counts the turns: a save answers for the switch only if none came after it was sent.
+  const turns = useRef(0)
   const pair = useQueuedChoices<Pick<HttpApiView, 'enabled' | 'port' | 'extensionOrigins'>>(
     async (sent) => {
+      const turn = turns.current
       try {
         const next = await saveHttpApi(sent.enabled, sent.port, sent.extensionOrigins)
         setView(next)
         setFailure(undefined)
         return next
       } finally {
-        setTurned((current) => (current === sent.enabled ? undefined : current))
+        if (turns.current === turn) setTurned(undefined)
         setOriginPending((current) =>
           current &&
           current.length === sent.extensionOrigins.length &&
@@ -324,6 +327,7 @@ export function HttpApiSection() {
             checked={on}
             disabled={noKeychain}
             onChange={(next) => {
+              turns.current += 1
               setTurned(next)
               change({ enabled: next })
             }}

@@ -1538,6 +1538,11 @@ button {
   display: block;
 }
 
+.sheet-field > .sheet-detail {
+  display: block;
+  margin-bottom: var(--space-3);
+}
+
 .tag-swatches {
   display: flex;
   flex-wrap: wrap;
@@ -2460,16 +2465,23 @@ button {
 .inspector-info {
   position: relative;
 }
-/* The inspector is narrower than the card: a date, a property or AI access takes the line under its label. */
-.inspector-info
-  :is(.note-info-dates .note-info-row, .note-info-property, .note-info-row[data-info='aiAccess']) {
+/* A date or a property in the narrower inspector, and AI access everywhere (its label outgrows the label column), takes the line under its label. */
+:is(
+  .inspector-info :is(.note-info-dates .note-info-row, .note-info-property),
+  .note-info-row[data-info='aiAccess']
+) {
   grid-template-columns: var(--size-icon-menu) minmax(0, 1fr);
   row-gap: var(--space-1);
 }
-.inspector-info
-  :is(.note-info-dates .note-info-row, .note-info-property, .note-info-row[data-info='aiAccess'])
+:is(
+    .inspector-info :is(.note-info-dates .note-info-row, .note-info-property),
+    .note-info-row[data-info='aiAccess']
+  )
   .note-info-value {
   grid-column: 2 / -1;
+}
+.inspector-history {
+  padding: var(--space-2) var(--space-3) 0;
 }
 .inspector-history .history-body {
   display: flex;
@@ -5913,11 +5925,11 @@ button.model-popup[aria-disabled='true'] {
   opacity: 0;
 }
 
+/* Below the centre, where a note on its own is drawn with its title. */
 .graph-empty {
   position: absolute;
-  inset: 50% var(--space-8) auto;
+  inset: calc(50% + var(--space-10)) var(--space-8) auto;
   margin: 0;
-  transform: translateY(-50%);
   color: var(--color-text-tertiary);
   text-align: center;
   pointer-events: none;
@@ -5996,13 +6008,10 @@ button.model-popup[aria-disabled='true'] {
   font-size: var(--font-size-footnote);
 }
 
-.templates-preview-body {
-  margin: 0;
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-footnote);
-  line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+/* The preview pane inside the box, which keeps the inset and the scrolling. */
+.templates-preview-body > .preview {
+  overflow: visible;
+  padding: 0;
 }
 
 .sheet.history {
