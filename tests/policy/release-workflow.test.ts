@@ -222,9 +222,9 @@ describe('the release workflow', () => {
     )
   })
 
-  it('builds the release app against the production Grok gateway unless a variable overrides it', () => {
-    expect(step('Build')).toMatch(
-      /^\s+DEVOT_GROK_ORIGIN: \$\{\{ vars\.DEVOT_GROK_ORIGIN \|\| 'https:\/\/grok\.devot\.online' \}\}$/m,
+  it("builds Devot's own release app against the production Grok gateway, and a fork's against none", () => {
+    expect(step('Build')).toContain(
+      "DEVOT_GROK_ORIGIN: ${{ vars.DEVOT_GROK_ORIGIN || (github.repository == 'devot-notes/devot' && 'https://grok.devot.online' || '') }}\n",
     )
   })
 

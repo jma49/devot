@@ -165,7 +165,7 @@ jobs:
         env:
           # Without it the app keeps its data and keychain items under `.local` (data_folder.rs).
           DEVOT_RELEASE_BUILD: '1'
-          DEVOT_GROK_ORIGIN: ${{ vars.DEVOT_GROK_ORIGIN || 'https://grok.devot.online' }}
+          DEVOT_GROK_ORIGIN: ${{ vars.DEVOT_GROK_ORIGIN || (github.repository == 'devot-notes/devot' && 'https://grok.devot.online' || '') }}
           DEVOT_GROK_PLUGIN_ID: ${{ vars.DEVOT_GROK_PLUGIN_ID }}
           PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
           DEVOT_SENTRY_DSN: ${{ secrets.DEVOT_SENTRY_DSN }}
