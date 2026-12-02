@@ -59,6 +59,13 @@ describe('extractTitle', () => {
 })
 
 describe('headline', () => {
+  it('is the title of an HTML document, not its doctype', () => {
+    expect(
+      headline('<!doctype html>\n<html><head><title>Q4 plan</title></head><body></body></html>'),
+    ).toBe('Q4 plan')
+    expect(headline('<!doctype html>\n<p>no heading</p>')).toBe('')
+  })
+
   it('is the first line with readable text, as the list shows an untitled note', () => {
     expect(headline('Groceries\nmilk')).toBe('Groceries')
     expect(headline('# Weekly **review**\n\nText')).toBe('Weekly review')
@@ -86,6 +93,12 @@ describe('headline', () => {
 })
 
 describe('listExcerpt', () => {
+  it('is the text an HTML document shows, without the title it repeats', () => {
+    const html =
+      '<!doctype html><html><head><style>h1{}</style></head><body><h1>Q4 plan</h1><p>Plan B grows faster.</p></body></html>'
+    expect(listExcerpt(html, '')).toBe('Plan B grows faster.')
+  })
+
   it('leaves out a first line that only repeats the note title', () => {
     expect(listExcerpt('# Garden plan\n\nMilk and eggs', 'Garden plan')).toBe('Milk and eggs')
     expect(listExcerpt('Garden plan\n\nMilk and eggs', 'Garden plan')).toBe('Milk and eggs')

@@ -107,10 +107,11 @@ So the preview treats note content as untrusted.
    A name may resolve into 198.18.0.0/15, where VPN apps in fake-IP mode answer every name and route it by name; a URL naming such an address is still refused, and TLS still checks the name, so a host on a network using that range cannot answer.
    GitHub is called without authentication, so only public repositories work.
    A blob link leaves the `/` of a branch name unencoded, so a snippet tries the ref as one segment after `blob`, then longer (up to 4), while the answer is not found, all within the one 10 s cap.
-6. **Extension point:** preview renderers register through a versioned registry (`PREVIEW_API_VERSION`); the built-in features use the same API.
+6. **HTML documents:** a note that is a whole HTML page is never put through the preview: it runs in a frame of its own under a policy without network or navigation, behind an opaque origin ([html-documents.md](html-documents.md)).
+7. **Extension point:** preview renderers register through a versioned registry (`PREVIEW_API_VERSION`); the built-in features use the same API.
    A renderer may be async and load its library only when the note needs it (math loads temml, emoji loads the shortcode table).
    Content that needs the page's layout engine is an _island_: the worker marks it, the patcher leaves its children alone, and a UI-side island registry (same API version) renders it.
-7. **Math, Mermaid, emoji:** math renders to MathML with temml (no fonts or inline styles; the web view lays it out) and passes a MathML allowlist.
+8. **Math, Mermaid, emoji:** math renders to MathML with temml (no fonts or inline styles; the web view lays it out) and passes a MathML allowlist.
    Inline `$` next to a space stays text, so prices are not math.
    Mermaid is an island.
    It runs in a hidden frame (`mermaid.html`), created on the first diagram and removed 30 s after none is shown ([Performance](performance.md)), because Mermaid and its libraries assign to prototypes, which fails in the main window where `freezePrototype` freezes `Object.prototype` (Tauri freezes the main frame only).
@@ -136,17 +137,17 @@ So the preview treats note content as untrusted.
    It compares every recorded drawing's element tree, attribute names and leaf text with preview import and HTML export, accounting for plain-text foreign-object fallback, preview's extracted stylesheet, namespace declarations and empty or unparseable CSSOM styles.
    `tests/ui/diagrams.spec.ts` also compares fresh frame output with the imported drawing for each corpus case.
 
-8. **Code blocks:** the fence's info string (` ```js `, ` ```js:app.js `, ` ```js title="app.js" `) is read from the note's Markdown at the block's position. A block with a language or a title gets a header with the language's name and mark (an SVG path from a fixed table, `design/icons/languages.json`) and its title as text; the page's copy button sits in that header. Highlighting is lowlight with a fixed set of highlight.js grammars, loaded only for notes that need one; its output is `span.hljs-*` and text, coloured by the syntax tokens.
+9. **Code blocks:** the fence's info string (` ```js `, ` ```js:app.js `, ` ```js title="app.js" `) is read from the note's Markdown at the block's position. A block with a language or a title gets a header with the language's name and mark (an SVG path from a fixed table, `design/icons/languages.json`) and its title as text; the page's copy button sits in that header. Highlighting is lowlight with a fixed set of highlight.js grammars, loaded only for notes that need one; its output is `span.hljs-*` and text, coloured by the syntax tokens.
    Blocks over 20,000 characters stay plain.
    A render draws each mark once, as a `<symbol>` (id `devot-code-mark-<name>`) inside its first block's mark, and every block's mark shows it with `<use href>`, so the path does not travel to the page once per block.
    A note's own ids carry the sanitizer's `user-content-` prefix, so none can stand in for a mark's symbol.
    Each render, and so each preview piece, gallery card and exported page, carries the symbols it uses; `pageBody` draws the path into every mark again.
-9. **Task lists and front matter:** a task's checkbox carries where its mark is in the Markdown (`data-task-at`); a click in the preview ticks it through the editor, which checks the text is still that box.
-   Exported pages disable every box.
-   Front matter that is a map of keys shows as a compact properties block (lists as chips); other YAML shows as code.
-   The main window leaves it out of the live preview (`frontMatterInInfo` in the preview options) and shows it in Note Info's Properties instead, built by the same rule (`frontMatterView` in `src/core/preview/frontMatterView.ts`, through the worker's `noteFacts`) and drawn as React text, never as HTML.
-   There the `tags` row shows the tags as the import reader reads them (`readFrontMatter`), each chip in its tag's colour with the header's chip classes and tokens (plain when no tag of that name has a colour), and the `title`, `status` and `tags` rows that differ from the note show the note's value in a quiet badge ("Note: Active") and an Apply button (a button in the row): it sets the field through the same services as the title field and the header pickers, so undo, sync and saving are theirs (status read as import reads it; tags made when missing, as templates make them, and the note's other tags taken off; the title cut to the title limit on one line).
-   Status text that names no status shows the badge without Apply, and a read-only window shows no Apply.
-   Front matter stays text in the body: nothing is read from it on save.
-   HTML export, Copy as HTML, print and PDF, templates and the note window's preview get no note fields and show front matter as written, in the body.
-10. _Later hardening:_ render the preview in a script-less sandboxed iframe, with math and Mermaid pre-rendered to SVG in the worker.
+10. **Task lists and front matter:** a task's checkbox carries where its mark is in the Markdown (`data-task-at`); a click in the preview ticks it through the editor, which checks the text is still that box.
+    Exported pages disable every box.
+    Front matter that is a map of keys shows as a compact properties block (lists as chips); other YAML shows as code.
+    The main window leaves it out of the live preview (`frontMatterInInfo` in the preview options) and shows it in Note Info's Properties instead, built by the same rule (`frontMatterView` in `src/core/preview/frontMatterView.ts`, through the worker's `noteFacts`) and drawn as React text, never as HTML.
+    There the `tags` row shows the tags as the import reader reads them (`readFrontMatter`), each chip in its tag's colour with the header's chip classes and tokens (plain when no tag of that name has a colour), and the `title`, `status` and `tags` rows that differ from the note show the note's value in a quiet badge ("Note: Active") and an Apply button (a button in the row): it sets the field through the same services as the title field and the header pickers, so undo, sync and saving are theirs (status read as import reads it; tags made when missing, as templates make them, and the note's other tags taken off; the title cut to the title limit on one line).
+    Status text that names no status shows the badge without Apply, and a read-only window shows no Apply.
+    Front matter stays text in the body: nothing is read from it on save.
+    HTML export, Copy as HTML, print and PDF, templates and the note window's preview get no note fields and show front matter as written, in the body.
+11. _Later hardening:_ render the preview in a script-less sandboxed iframe, with math and Mermaid pre-rendered to SVG in the worker.

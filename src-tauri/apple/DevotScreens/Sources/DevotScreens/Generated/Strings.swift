@@ -2190,6 +2190,38 @@ public enum L10n {
     text("preview.label", "Preview")
   }
 
+  public static func htmlPageLabel() -> String {
+    text("htmlPage.label", "HTML Document")
+  }
+
+  public static func htmlPageCopyPrompt() -> String {
+    text("htmlPage.copyPrompt", "Copy as Prompt")
+  }
+
+  public static func htmlPageCopyPromptTitle() -> String {
+    text("htmlPage.copyPromptTitle", "Copy a prompt that asks an agent to revise this page, with the part you selected")
+  }
+
+  public static func htmlPageCopied() -> String {
+    text("htmlPage.copied", "Copied")
+  }
+
+  public static func htmlPageCopyFailed() -> String {
+    text("htmlPage.copyFailed", "Could Not Copy")
+  }
+
+  public static func htmlPagePromptIntro(title p0: String, id p1: String) -> String {
+    fill(text("htmlPage.promptIntro", "Revise the HTML document “{title}” in Devot (note ID {id})."), ["title": p0, "id": p1])
+  }
+
+  public static func htmlPagePromptSelection() -> String {
+    text("htmlPage.promptSelection", "The part to change")
+  }
+
+  public static func htmlPagePromptAsk() -> String {
+    text("htmlPage.promptAsk", "Read it with read_note, then write the whole new page back with update_note. Keep it one self-contained HTML file.")
+  }
+
   public static func previewCopyCode() -> String {
     text("preview.copyCode", "Copy Code")
   }
