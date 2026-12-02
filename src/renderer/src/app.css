@@ -3902,6 +3902,46 @@ div.card-placeholder {
   grid-area: 1 / -3 / 2 / -2;
 }
 
+/* An HTML document's page takes the preview's place (htmlPage/HtmlPage.tsx); the document draws its own page. */
+.panes > .html-page {
+  grid-area: 1 / -2 / 2 / -1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.panes[data-outline] > .html-page {
+  grid-area: 1 / -3 / 2 / -2;
+}
+
+.html-page-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--size-editor-keyline);
+  border-bottom: 1px solid var(--color-line-hairline);
+}
+
+.html-page-bar .caption {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.html-page-copy {
+  flex: none;
+}
+
+.html-page-frame {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+}
+
 .panes > .inspector {
   position: relative;
   display: flex;

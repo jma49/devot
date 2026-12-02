@@ -1,0 +1,20 @@
+# HTML documents
+
+Part of the [architecture overview](../architecture.md).
+The page's policy sits with the others in [security.md](security.md), and AI tools write these documents through [ai.md](ai.md).
+
+- **What one is:** a note whose text starts with an HTML doctype (`<!doctype html>`, in any case, after white space or a byte order mark) is an HTML document (`isHtmlDocument` in `src/core/htmlDocument.ts`).
+  The kind lives in the text, so it syncs, keeps its versions and authorship, exports and imports with the note and needs no field or migration; a Devot from before shows the page's source as a Markdown note.
+  Only the first 1,024 characters are read, so the check costs the same for any length of note.
+- **Making one:** an agent writes a whole self-contained page with `create_note` or `update_note`; typing or pasting a page into a note makes one too.
+- **Its name:** an untitled document is listed by its `<title>`, else its first `<h1>`, as plain text (`htmlHeadline`), never by its doctype; the list's excerpt is the text the page shows, without its head, scripts or styles (`htmlText`).
+- **Views** (`shownMode` in `src/renderer/src/viewModes.ts`): Preview and Write show the page, Edit shows its source in the editor, Split shows both.
+  The window watches the text's first characters again once typing pauses (`useHtmlDocument`, 300 ms), so a keystroke never reads the whole text for it.
+- **The page** (`src/renderer/src/htmlPage/HtmlPage.tsx`): the note pane frames Devot's page on `devot-plugin://localhost/__page/` (Rust, `src-tauri/src/plugins/serve.rs`; the templates in `src-tauri/page-frame/`) in `<iframe sandbox="allow-scripts">`, an opaque origin.
+  That page holds one more sandboxed frame and shows the note's text in it as `srcdoc`, which inherits the page's policy: `default-src 'none'`, inline scripts and styles, images from `data:`, `blob:` and `https:`, media and fonts from `data:` (and `blob:` for media), and no connections, frames, workers, objects, forms or base URL.
+  So the document's own scripts run, nothing it does reaches the network except https images (as in a Markdown note), and it cannot navigate, since its links would load a frame the policy refuses.
+  It cannot reach the app, Tauri, other notes or the main window: the main window hands the page one port and sends the text over it, and typing in Split redraws the page once it pauses (300 ms).
+  On the Mac the main window's web view has WebRTC and resource hints off (`native::content_window_built`), which no content policy governs.
+- **Selection and Copy as Prompt:** a small script the page puts after the doctype tells it what the reader selects (at most 20,000 characters, once selecting pauses), and nothing else comes back.
+  Copy as Prompt above the page puts on the clipboard a prompt that names the note and its ID, quotes the selection and asks the agent to read the note and write the whole page back (`revisionPrompt`).
+- **Tests:** `src/core/htmlDocument.test.ts`, `src/core/extract.test.ts` (names and excerpts), `src/renderer/src/viewModes.test.ts`, the page's routes and policy in Rust's `plugins::serve` tests, and `tests/ui/html-document.spec.ts` (the page runs its scripts without the network, the modes, following edits, a Markdown note left alone, Copy as Prompt) against the same page served by the UI tests (`tests/ui/htmlPage.ts`).

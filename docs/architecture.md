@@ -15,6 +15,7 @@ Docs are written one sentence per line, so a change touches only the sentences i
 
 - [Data model](specs/data-model.md): notes as Yjs documents, metadata merged by HLC, notebooks, tags and names, schema and migrations, the app data folder, saving and quitting, note windows, several main windows, merging, revision history and the activity heatmap.
 - [Markdown dialect](specs/markdown-dialect.md): the syntax Devot reads and writes, note links and the link index, attachments and images, purging, and the editor's commands, formatting, slash menu, code blocks and tables.
+- [HTML documents](specs/html-documents.md): notes that are whole HTML pages, the sandboxed page that shows them without the network, their names, views and Copy as Prompt.
 - [Import and export](specs/import-and-export.md): importing Markdown and HTML files and folders; exporting notes and notebooks as Markdown, HTML and PDF, and printing.
 - [Command line](specs/command-line.md): the `devot` command and its subcommands.
 - [Markdown mirror](specs/markdown-mirror.md): the folder kept as a Markdown copy of every notebook, its manifest, and how files edited outside Devot are kept aside or brought back into their notes.

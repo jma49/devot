@@ -2,6 +2,7 @@
 
 import { clipTitle } from './noteLimits'
 import { readFence, type Fence } from './fences'
+import { htmlHeadline, htmlText, isHtmlDocument } from './htmlDocument'
 import { FRONT_MATTER_FENCE, readableText } from './readable'
 
 const CONTAINER_MARKERS =
@@ -42,6 +43,7 @@ export const HEADLINE_CHARS = 120
 
 /** Shown, never stored as the title. Only the start of the body is read. Empty when it holds no text. */
 export function headline(markdown: string): string {
+  if (isHtmlDocument(markdown)) return [...htmlHeadline(markdown)].slice(0, HEADLINE_CHARS).join('')
   const lines = markdown.slice(0, HEADLINE_SCAN_CHARS).split(/\r\n?|\n/)
   let first = 0
   if (FRONT_MATTER_FENCE.test(lines[0] ?? '')) {
@@ -64,7 +66,9 @@ const LIST_EXCERPT_CHARS = 200
  * title. Empty when nothing is left.
  */
 export function listExcerpt(markdown: string, title: string): string {
-  let text = readableText(markdown.slice(0, EXCERPT_SCAN_CHARS))
+  let text = isHtmlDocument(markdown)
+    ? htmlText(markdown)
+    : readableText(markdown.slice(0, EXCERPT_SCAN_CHARS))
   const first = headline(markdown)
   if (repeatsTitle(first, title) && text.startsWith(first)) text = text.slice(first.length).trim()
   return [...text].slice(0, LIST_EXCERPT_CHARS).join('')

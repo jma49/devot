@@ -16,6 +16,12 @@ const CONTAINER_CSS: &str = include_str!("../../plugin-frame/container.css");
 const FRAME_HTML: &str = include_str!("../../plugin-frame/frame.html");
 const FRAME_CSP: &str = include_str!("../../plugin-frame/frame.csp");
 const RUNTIME_JS: &str = include_str!("../../plugin-frame/runtime.js");
+const PAGE_HTML: &str = include_str!("../../page-frame/page.html");
+const PAGE_CSP: &str = include_str!("../../page-frame/page.csp");
+const PAGE_JS: &str = include_str!("../../page-frame/page.js");
+const PAGE_CSS: &str = include_str!("../../page-frame/page.css");
+/// HTML documents' page (docs/specs/html-documents.md), on this scheme because its policy is its own; `__page` is no plugin ID.
+const PAGE_PATH: &str = "/__page/";
 /// Plugin files are never pages.
 const FILE_CSP: &str = "default-src 'none'";
 
@@ -104,6 +110,28 @@ fn own(mime: &'static str, text: &str) -> Served {
     }
 }
 
+fn html_page() -> (String, String) {
+    let base = format!("{ORIGIN}__page/");
+    let csp = PAGE_CSP.replace("{{BASE}}", &base);
+    let html = PAGE_HTML
+        .replace("{{CSP}}", &csp)
+        .replace("{{BASE}}", &base);
+    (html, csp)
+}
+
+/// What a path under `PAGE_PATH` serves; plugins or none.
+fn answer_page(rest: &str) -> Served {
+    match rest {
+        "" => {
+            let (html, csp) = html_page();
+            page(html, csp)
+        }
+        "page.js" => own("text/javascript", PAGE_JS),
+        "page.css" => own("text/css", PAGE_CSS),
+        _ => not_found(),
+    }
+}
+
 /// What a path on the scheme serves; only an enabled plugin's.
 pub fn answer(plugins: &Plugins, path: &str) -> Served {
     let Some((id, rest)) = path.strip_prefix('/').and_then(|p| p.split_once('/')) else {
@@ -149,9 +177,10 @@ pub fn serve(
     let path = request.uri().path().to_string();
     let plugins = app.try_state::<Arc<Plugins>>().map(|p| Arc::clone(&p));
     tauri::async_runtime::spawn_blocking(move || {
-        let served = match plugins {
-            Some(plugins) => answer(&plugins, &path),
-            None => not_found(),
+        let served = match (path.strip_prefix(PAGE_PATH), plugins) {
+            (Some(rest), _) => answer_page(rest),
+            (None, Some(plugins)) => answer(&plugins, &path),
+            (None, None) => not_found(),
         };
         let mut response = Response::builder();
         if served.shared {
@@ -281,6 +310,42 @@ mod tests {
                 "{path}"
             );
         }
+    }
+
+    #[test]
+    fn serves_the_html_document_page_whose_frame_has_no_network_and_cannot_navigate() {
+        let served = answer_page("");
+        assert_eq!((served.status, served.mime), (StatusCode::OK, "text/html"));
+        let html = String::from_utf8(served.body).unwrap();
+        assert!(html.contains(r#"<iframe sandbox="allow-scripts"></iframe>"#));
+        assert!(html.contains(r#"src="devot-plugin://localhost/__page/page.js""#));
+        assert!(html.contains(&format!(r#"content="{}""#, served.csp)));
+        for directive in [
+            "default-src 'none'",
+            "script-src devot-plugin://localhost/__page/page.js 'unsafe-inline';",
+            "img-src data: blob: https:;",
+            "connect-src 'none'",
+            "frame-src 'none'",
+            "child-src 'none'",
+            "worker-src 'none'",
+            "form-action 'none'",
+            "base-uri 'none'",
+        ] {
+            assert!(served.csp.contains(directive), "{directive}");
+        }
+        assert!(!served.csp.contains("unsafe-eval"));
+        let script = answer_page("page.js");
+        assert_eq!(
+            (script.mime, script.body.as_slice()),
+            ("text/javascript", PAGE_JS.as_bytes())
+        );
+        assert_eq!(script.csp, FILE_CSP);
+        assert_eq!(answer_page("page.css").mime, "text/css");
+        for rest in ["other.js", "../plugins.json", "page.js/x"] {
+            assert_eq!(answer_page(rest).status, StatusCode::NOT_FOUND, "{rest}");
+        }
+        let (_data, plugins) = installed();
+        assert_eq!(answer(&plugins, "/__page/").status, StatusCode::NOT_FOUND);
     }
 
     #[test]

@@ -57,6 +57,7 @@
   "tests/ui/history-bar.spec.ts": 155822,
   "tests/ui/history.spec.ts": 65366,
   "tests/ui/hlc-node.spec.ts": 5290,
+  "tests/ui/html-document.spec.ts": 12000,
   "tests/ui/http-api-settings.spec.ts": 16157,
   "tests/ui/images.spec.ts": 174247,
   "tests/ui/ime.spec.ts": 63324,

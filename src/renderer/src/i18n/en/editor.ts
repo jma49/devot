@@ -27,6 +27,7 @@ export const prefixes = [
   'links',
   'images',
   'welcome',
+  'htmlPage',
 ]
 
 export const messages = {
@@ -46,6 +47,16 @@ export const messages = {
   'welcome.imageName': 'Sample picture.png',
   'mode.focusTitle': 'Focus Mode',
   'preview.label': 'Preview',
+  'htmlPage.label': 'HTML Document',
+  'htmlPage.copyPrompt': 'Copy as Prompt',
+  'htmlPage.copyPromptTitle':
+    'Copy a prompt that asks an agent to revise this page, with the part you selected',
+  'htmlPage.copied': 'Copied',
+  'htmlPage.copyFailed': 'Could Not Copy',
+  'htmlPage.promptIntro': 'Revise the HTML document “{title}” in Devot (note ID {id}).',
+  'htmlPage.promptSelection': 'The part to change',
+  'htmlPage.promptAsk':
+    'Read it with read_note, then write the whole new page back with update_note. Keep it one self-contained HTML file.',
   'preview.copyCode': 'Copy Code',
   'preview.codeCopied': 'Copied',
   'preview.codeCopyFailed': 'Could Not Copy',

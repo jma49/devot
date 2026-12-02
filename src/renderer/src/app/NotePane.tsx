@@ -25,11 +25,14 @@ import type { useImageMenu } from '../imageMenu'
 import type { ViewedImage } from '../ImageViewer'
 import { isImeKey } from '../ime'
 import { ModeControl, editorOnly, type Mode } from '../ModeControl'
+import { shownMode } from '../viewModes'
 import type { useNoteActions } from '../noteActions'
 import { NoteEditor, type ApplyRestore } from '../NoteEditor'
 import type { NoteAiAccess } from '../noteInfo/NoteInfoCard'
 import { LiveNoteInfoSummary } from '../noteInfo/NoteInfoSummary'
 import { LivePreview } from '../preview/Preview'
+import { HtmlPage } from '../htmlPage/HtmlPage'
+import { useHtmlDocument } from '../htmlPage/useHtmlDocument'
 import { tagChanges, type FrontMatterChange } from '../preview/frontMatterApply'
 import type { ScrollPane } from '../preview/scrollSync'
 import { SelectionSummary } from '../SelectionSummary'
@@ -181,6 +184,8 @@ export function NotePane({
   const { outlineShown, caretLine, outlineFolds, toggleOutlineFold, jumpToHeading } = outline
   const { restoreKeyboard, takeEditorPlace, editorPlaced, takePreviewScroll, previewScrolled } =
     lastState
+  const htmlDocument = useHtmlDocument(openText)
+  const shown = shownMode(mode, htmlDocument)
   const selectedTags = (selectedNote?.tagIds ?? []).flatMap(
     (id) => tags.find((tag) => tag.id === id) ?? [],
   )
@@ -413,7 +418,7 @@ export function NotePane({
             </div>
           ) : null}
           <div
-            className={`panes panes-${mode}`}
+            className={`panes panes-${shown}`}
             ref={panesRef}
             data-outline={outlineShown || undefined}
           >
@@ -424,8 +429,8 @@ export function NotePane({
               onLoading={setEditorLoading}
               autoFocus={selected === takesKeyboard}
               autoFocusIfFree={selected === restoreKeyboard.current}
-              hidden={mode === 'preview'}
-              write={mode === 'write'}
+              hidden={shown === 'preview'}
+              write={shown === 'write'}
               onText={openText.changed}
               links={{
                 find: findLinkTargets,
@@ -468,7 +473,14 @@ export function NotePane({
               onOpenNote={(id) => void select(id)}
               readOnly={!editing}
             />
-            {editorOnly(mode) ? null : (
+            {editorOnly(shown) ? null : htmlDocument ? (
+              <HtmlPage
+                key={selected}
+                text={openText}
+                noteId={selected ?? ''}
+                title={selectedNote?.title ?? ''}
+              />
+            ) : (
               <LivePreview
                 core={core}
                 text={openText}
