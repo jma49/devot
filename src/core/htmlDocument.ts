@@ -52,28 +52,3 @@ export function htmlHeadline(html: string): string {
 export function htmlText(html: string): string {
   return plain(html.slice(0, SCAN_CHARS).replace(HIDDEN, ' '))
 }
-
-export interface PromptLabels {
-  intro: (title: string, id: string) => string
-  selection: string
-  ask: string
-}
-
-/** What Copy as Prompt puts on the clipboard: enough for an agent with Devot's MCP tools to read and revise the note. */
-export function revisionPrompt(
-  note: { id: string; title: string },
-  labels: PromptLabels,
-  selection = '',
-): string {
-  const lines = [labels.intro(note.title, note.id)]
-  const picked = selection.trim()
-  if (picked) lines.push('', `${labels.selection}:`, quote(picked))
-  lines.push('', labels.ask)
-  return lines.join('\n')
-}
-
-const quote = (text: string) =>
-  text
-    .split(/\r?\n/)
-    .map((line) => `> ${line}`)
-    .join('\n')

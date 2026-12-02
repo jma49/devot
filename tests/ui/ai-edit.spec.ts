@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, pickMenuItem, pickNoteMore, shownMenu, test } from './fixtures'
+import { clipboardWrites, expect, pickMenuItem, pickNoteMore, test } from './fixtures'
 
 // Edit with AI from the selection toolbar and the editor menu. Rust is faked in the page: `ai_stream` sends the reply the
 // test sets (a text, `{ error }`, or `{ held }`, which stops after its first word until `devotFinishAnswer(n)` for the
@@ -92,9 +92,14 @@ async function selectLine(page: Page, n: number) {
   await page.keyboard.press('Shift+Home')
 }
 
-async function fromToolbar(page: Page, preset: string) {
-  await toolbar(page).getByRole('button', { name: 'Edit with AI' }).click()
-  await pickMenuItem(page, preset)
+/** A preset from the editor's menu, opened over the selection. */
+async function fromMenu(page: Page, preset: string) {
+  const box = await page.locator('.cm-selectionBackground').first().boundingBox()
+  if (!box) throw new Error('E_TEST_NO_SELECTION')
+  await page.mouse.click(box.x + 4, box.y + box.height / 2, {
+    button: 'right',
+  })
+  await pickMenuItem(page, preset, 'Edit with AI')
 }
 
 test.beforeEach(async ({ page }) => {
@@ -102,7 +107,7 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => localStorage.clear())
 })
 
-test('a preset from the selection toolbar proposes a diff, applied as one undo step', async ({
+test('a preset from the editor menu proposes a diff, applied as one undo step', async ({
   page,
 }) => {
   await fakeProvider(page, ['The first draft.'])
@@ -111,22 +116,7 @@ test('a preset from the selection toolbar proposes a diff, applied as one undo s
   await note(page, '# Plan\n\nTeh first draft.\n\nEnd')
   await selectLine(page, 2)
 
-  await fromToolbar(page, 'Proofread')
-  expect(await shownMenu(page)).toEqual([
-    'Improve Writing',
-    'Proofread',
-    'Reformat',
-    '---',
-    'Summarize',
-    '---',
-    'Make Bullet List',
-    'Make Task List',
-    'Make Table',
-    'Add Headings',
-    'Create Mermaid Diagram',
-    '---',
-    'Custom Instruction…',
-  ])
+  await fromMenu(page, 'Proofread')
   await expect(sheet(page)).toHaveAccessibleName('Edit with AI: Proofread')
   const diff = sheet(page).getByRole('region', { name: 'Proposed changes' })
   await expect(diff.locator('del')).toHaveText(['Teh first draft.'])
@@ -160,7 +150,7 @@ test('a proposed change taller than its box scrolls from the keyboard', async ({
   await notebook(page, 'Work', true)
   await note(page, 'Teh first draft.')
   await selectLine(page, 0)
-  await fromToolbar(page, 'Improve Writing')
+  await fromMenu(page, 'Improve Writing')
 
   const diff = sheet(page).getByRole('region', { name: 'Proposed changes' })
   await expect(diff.locator('ins').first()).toBeVisible()
@@ -190,7 +180,7 @@ test('focuses the proposal, takes only the changes left checked and gives the ke
           ?.shadowRoot?.activeElement?.closest('.cm-editor') != null,
     )
 
-  await fromToolbar(page, 'Improve Writing')
+  await fromMenu(page, 'Improve Writing')
   await expect(sheet(page).getByRole('region', { name: 'Proposed changes' })).toBeFocused()
   await expect(sheet(page).getByRole('status')).toContainText('Proposed by')
   await page.keyboard.press('Escape')
@@ -198,7 +188,7 @@ test('focuses the proposal, takes only the changes left checked and gives the ke
   await expect.poll(inEditor).toBe(true)
 
   await page.keyboard.press('ControlOrMeta+a')
-  await fromToolbar(page, 'Improve Writing')
+  await fromMenu(page, 'Improve Writing')
   const takes = sheet(page).getByRole('checkbox', { name: 'Apply change 1 of 2' })
   await expect(takes).toHaveCount(1)
   await expect(takes).toHaveAccessibleDescription(/one/)
@@ -241,7 +231,7 @@ test('shows the proposal as it streams in, and Discard stops the request', async
   await note(page, 'hello world')
   await selectLine(page, 0)
 
-  await fromToolbar(page, 'Improve Writing')
+  await fromMenu(page, 'Improve Writing')
   const writing = sheet(page).getByRole('region', { name: 'Writing the proposal…' })
   await expect(sheet(page).getByRole('status')).toHaveText('Writing the proposal…')
   await expect(writing).toHaveText('Hello ')
@@ -261,7 +251,7 @@ test('shows the proposal as it streams in, and Discard stops the request', async
   expect(cancel!.id).toBe(asked!.id)
 
   await selectLine(page, 0)
-  await fromToolbar(page, 'Improve Writing')
+  await fromMenu(page, 'Improve Writing')
   await expect(writing).toHaveText('Second ')
   await expect.poll(async () => (await streams()).length).toBe(3)
   expect((await streams())[2]!.id).not.toBe(asked!.id)
@@ -315,7 +305,7 @@ test('sends nothing from a notebook without AI access, and allows it in one step
   await note(page, 'secret plans')
   await selectLine(page, 0)
 
-  await fromToolbar(page, 'Summarize')
+  await fromMenu(page, 'Summarize')
   await expect(sheet(page).getByRole('alert')).toHaveText(
     'This note\u2019s notebook does not allow AI access yet. Allow it to edit the selection with AI; you can turn it off again from the notebook\u2019s menu.',
   )
@@ -340,7 +330,7 @@ test('closes on Escape when AI access is off, and sends nothing', async ({ page 
   await note(page, 'secret plans')
   await selectLine(page, 0)
 
-  await fromToolbar(page, 'Summarize')
+  await fromMenu(page, 'Summarize')
   await expect(sheet(page).getByRole('button', { name: 'Allow AI Access' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(sheet(page)).toBeHidden()
@@ -357,7 +347,7 @@ test('a proposal that changes nothing says so once, offers no Accept and closes'
   await note(page, 'one, two')
   await selectLine(page, 0)
 
-  await fromToolbar(page, 'Proofread')
+  await fromMenu(page, 'Proofread')
   await expect(sheet(page).getByRole('status')).toHaveText(
     'claude-sonnet-5-5 proposes no changes: the selection stays as it is.',
   )
@@ -376,7 +366,7 @@ test('asks again after a failure that may pass', async ({ page }) => {
   await note(page, 'one, two')
   await selectLine(page, 0)
 
-  await fromToolbar(page, 'Make Bullet List')
+  await fromMenu(page, 'Make Bullet List')
   await expect(sheet(page).getByRole('alert')).toContainText('could not be reached')
   await sheet(page).getByRole('button', { name: 'Try Again' }).click()
   await expect(sheet(page).locator('ins')).toHaveText(['- one', '- two'])
@@ -390,7 +380,7 @@ test('says when the request stopped on its own, and asks again', async ({ page }
   await note(page, 'one, two')
   await selectLine(page, 0)
 
-  await fromToolbar(page, 'Make Bullet List')
+  await fromMenu(page, 'Make Bullet List')
   await expect(sheet(page).getByRole('alert')).toHaveText(
     'The request stopped before it finished. Try again.',
   )
@@ -404,8 +394,93 @@ test('names the missing key', async ({ page }) => {
   await notebook(page, 'Work', true)
   await note(page, 'text')
   await selectLine(page, 0)
-  await fromToolbar(page, 'Reformat')
+  await fromMenu(page, 'Reformat')
   await expect(sheet(page).getByRole('alert')).toHaveText(
     'No AI provider is set up. Add a key in Settings > AI.',
   )
+})
+
+const reviseField = (page: Page) => page.getByRole('group', { name: 'Revise' })
+const reviseInput = (page: Page) =>
+  reviseField(page).getByRole('textbox', { name: 'How should it change?' })
+
+test('Revise grows the selection toolbar into a field whose change goes to the AI provider for review', async ({
+  page,
+}) => {
+  await fakeProvider(page, ['The first draft.'])
+  await page.reload()
+  await notebook(page, 'Work', true)
+  await note(page, '# Plan\n\nTeh first draft.\n\nEnd')
+  await selectLine(page, 2)
+
+  await toolbar(page).getByRole('button', { name: 'Revise' }).click()
+  await expect(toolbar(page)).toBeHidden()
+  await expect(reviseInput(page)).toBeFocused()
+  await expect(reviseField(page).getByRole('button', { name: 'Send' })).toBeDisabled()
+  await expect(reviseField(page).getByRole('status')).toHaveText('AI Provider')
+
+  await page.keyboard.type('Fix the spelling')
+  await page.keyboard.press('Enter')
+  await expect(sheet(page)).toHaveAccessibleName('Edit with AI')
+  await expect(sheet(page).locator('ins')).toHaveText(['The first draft.'])
+  const [request] = await requests(page)
+  expect(request!.messages[0]!.content).toMatch(
+    /^Fix the spelling\n\n<selection>\nTeh first draft.\n/,
+  )
+  await sheet(page).getByRole('button', { name: 'Accept' }).click()
+  await expect.poll(() => savedBody(page)).toBe('# Plan\n\nThe first draft.\n\nEnd')
+})
+
+test('Escape in the Revise field gives the buttons back over the same selection', async ({
+  page,
+}) => {
+  await page.reload()
+  await note(page, 'one\ntwo')
+  await selectLine(page, 1)
+  await toolbar(page).getByRole('button', { name: 'Revise' }).click()
+  await reviseInput(page).fill('anything')
+  await page.keyboard.press('Escape')
+  await expect(reviseField(page)).toBeHidden()
+  await expect(toolbar(page).getByRole('button', { name: 'Revise' })).toBeVisible()
+  await page.keyboard.press('Backspace')
+  await expect.poll(() => savedBody(page)).toBe('one\n')
+})
+
+test('Copy as Prompt from the route menu puts the note, the selection and the change on the clipboard', async ({
+  page,
+}) => {
+  await page.reload()
+  await note(page, 'Plan\nTotals row')
+  await selectLine(page, 1)
+  await toolbar(page).getByRole('button', { name: 'Revise' }).click()
+  await reviseField(page).getByRole('button', { name: 'Where the request goes' }).click()
+  await pickMenuItem(page, 'Copy as Prompt')
+  await expect(reviseField(page).getByRole('status')).toHaveText('Copy as Prompt')
+  await expect(reviseInput(page)).toBeFocused()
+  await page.keyboard.type('Add a total')
+  await page.keyboard.press('Enter')
+
+  await expect(reviseField(page).getByRole('status')).toHaveText('Copied')
+  const id = await page.evaluate(
+    () =>
+      (
+        JSON.parse(localStorage.getItem('devot.test.notes') ?? '[]') as {
+          id: string
+        }[]
+      )[0]?.id,
+  )
+  expect(await clipboardWrites(page)).toEqual([
+    [
+      `Revise a note in Devot (note ID ${id}).`,
+      '',
+      'The part to change:',
+      '> Totals row',
+      '',
+      'The change:',
+      '> Add a total',
+      '',
+      'Read it with read_note, then write it back with update_note, changing only that part.',
+    ].join('\n'),
+  ])
+  await expect(toolbar(page).getByRole('button', { name: 'Revise' })).toBeVisible()
 })

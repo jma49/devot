@@ -2194,32 +2194,64 @@ public enum L10n {
     text("htmlPage.label", "HTML Document")
   }
 
-  public static func htmlPageCopyPrompt() -> String {
-    text("htmlPage.copyPrompt", "Copy as Prompt")
-  }
-
   public static func htmlPageCopyPromptTitle() -> String {
     text("htmlPage.copyPromptTitle", "Copy a prompt that asks an agent to revise this page, with the part you selected")
   }
 
-  public static func htmlPageCopied() -> String {
-    text("htmlPage.copied", "Copied")
+  public static func reviseButton() -> String {
+    text("revise.button", "Revise")
   }
 
-  public static func htmlPageCopyFailed() -> String {
-    text("htmlPage.copyFailed", "Could Not Copy")
+  public static func reviseField() -> String {
+    text("revise.field", "How should it change?")
   }
 
-  public static func htmlPagePromptIntro(title p0: String, id p1: String) -> String {
-    fill(text("htmlPage.promptIntro", "Revise the HTML document “{title}” in Devot (note ID {id})."), ["title": p0, "id": p1])
+  public static func reviseSend() -> String {
+    text("revise.send", "Send")
   }
 
-  public static func htmlPagePromptSelection() -> String {
-    text("htmlPage.promptSelection", "The part to change")
+  public static func reviseRoutes() -> String {
+    text("revise.routes", "Where the request goes")
   }
 
-  public static func htmlPagePromptAsk() -> String {
-    text("htmlPage.promptAsk", "Read it with read_note, then write the whole new page back with update_note. Keep it one self-contained HTML file.")
+  public static func reviseRouteAi() -> String {
+    text("revise.route.ai", "AI Provider")
+  }
+
+  public static func reviseRouteCopy() -> String {
+    text("revise.route.copy", "Copy as Prompt")
+  }
+
+  public static func reviseCopied() -> String {
+    text("revise.copied", "Copied")
+  }
+
+  public static func reviseCopyFailed() -> String {
+    text("revise.copyFailed", "Could Not Copy")
+  }
+
+  public static func revisePromptIntro(id p0: String) -> String {
+    fill(text("revise.promptIntro", "Revise a note in Devot (note ID {id})."), ["id": p0])
+  }
+
+  public static func revisePromptIntroHtml(id p0: String) -> String {
+    fill(text("revise.promptIntroHtml", "Revise an HTML document in Devot (note ID {id})."), ["id": p0])
+  }
+
+  public static func revisePromptSelection() -> String {
+    text("revise.promptSelection", "The part to change")
+  }
+
+  public static func revisePromptRequest() -> String {
+    text("revise.promptRequest", "The change")
+  }
+
+  public static func revisePromptTools() -> String {
+    text("revise.promptTools", "Read it with read_note, then write it back with update_note, changing only that part.")
+  }
+
+  public static func revisePromptToolsHtml() -> String {
+    text("revise.promptToolsHtml", "Read it with read_note, then write the whole new page back with update_note. Keep it one self-contained HTML file.")
   }
 
   public static func previewCopyCode() -> String {

@@ -18,7 +18,8 @@ import { linkCompletion, type LinkSources } from '../linkCompletion'
 import { previewsFor } from '../notePreview'
 import { tallyNote } from '../noteTally'
 import { previewLabels } from '../preview/Preview'
-import type { ShowAiMenu, StartAiEdit } from './aiMenu'
+import type { StartAiEdit } from './aiMenu'
+import type { Reviser } from './ReviseField'
 import type { ShowAlertMenu } from './alertMenu'
 import { attachContent, type AttachContent } from './attachContent'
 import { authorshipMarks } from './authorship'
@@ -202,7 +203,7 @@ export interface NoteEditorRefs {
   suggestFailed: RefObject<((code: string) => void) | undefined>
   alertMenu: RefObject<ShowAlertMenu>
   aiEdit: RefObject<StartAiEdit | undefined>
-  aiMenu: RefObject<ShowAiMenu>
+  reviser: RefObject<Reviser>
   imageHandlers: RefObject<{
     open: ((image: ViewedImage) => void) | undefined
     menu: ShowImageMenu | undefined
@@ -222,7 +223,11 @@ export interface ShownNote {
   settings: ReturnType<typeof useEditorSettings>
   frame: HTMLElement
   scroller: HTMLElement
-  images: { extension: Extension; choose: (view: EditorView) => void; attach: AttachContent }
+  images: {
+    extension: Extension
+    choose: (view: EditorView) => void
+    attach: AttachContent
+  }
   /** Kept up to date as the selection moves, the editor scrolls and edits move the top line. */
   place: EditorPlace
   placeChanged: () => void
@@ -300,11 +305,11 @@ export function noteExtensions(note: ShownNote, refs: NoteEditorRefs): Extension
       cancel: () => refs.suggestions.current?.cancel(),
       failed: (code) => refs.suggestFailed.current?.(logFailure(code, 'W_AI_SUGGEST_FAILED')),
     }),
-    formatToolbar(
-      (...args) => refs.alertMenu.current(...args),
-      (view, anchor) =>
-        refs.aiEdit.current ? refs.aiMenu.current(view, anchor) : Promise.resolve(),
-    ),
+    formatToolbar((...args) => refs.alertMenu.current(...args), {
+      routes: () => refs.reviser.current.routes(),
+      showRoutes: (...args) => refs.reviser.current.showRoutes(...args),
+      send: (...args) => refs.reviser.current.send(...args),
+    }),
     imageSizeBar,
     tableToolbar,
     linkTooltip,

@@ -2,9 +2,8 @@
 // an opaque origin, which shows the note's text in a frame of its own under a policy without network. The text goes over a port
 // handed to that page once; the text the reader selects comes back over it.
 import { useEffect, useRef, useState } from 'react'
-import { revisionPrompt } from '../../../core/htmlDocument'
-import { writeClipboardText } from '../clipboard'
-import { format, t } from '../i18n'
+import { t } from '../i18n'
+import { copyRevision } from '../revise'
 import type { TextStore } from '../textStore'
 
 /** The UI tests serve the same page under the test server (tests/ui/htmlPage.ts). */
@@ -69,16 +68,7 @@ export function HtmlPage({
   }, [copy])
 
   const copyPrompt = () => {
-    const prompt = revisionPrompt(
-      { id: noteId, title },
-      {
-        intro: (name, id) => format(t('htmlPage.promptIntro'), { title: name, id }),
-        selection: t('htmlPage.promptSelection'),
-        ask: t('htmlPage.promptAsk'),
-      },
-      selection.current,
-    )
-    writeClipboardText(prompt).then(
+    copyRevision({ noteId, selection: selection.current, request: '' }, true).then(
       () => setCopy('copied'),
       () => setCopy('failed'),
     )
@@ -95,10 +85,10 @@ export function HtmlPage({
           onClick={copyPrompt}
         >
           {copy === 'copied'
-            ? t('htmlPage.copied')
+            ? t('revise.copied')
             : copy === 'failed'
-              ? t('htmlPage.copyFailed')
-              : t('htmlPage.copyPrompt')}
+              ? t('revise.copyFailed')
+              : t('revise.route.copy')}
         </button>
       </div>
       <iframe

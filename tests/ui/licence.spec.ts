@@ -281,11 +281,8 @@ test.describe('locked sync and AI', () => {
     await page.locator('.cm-line').first().click()
     await page.keyboard.press('End')
     await page.keyboard.press('Shift+Home')
-    await page
-      .getByRole('toolbar', { name: 'Format' })
-      .getByRole('button', { name: 'Edit with AI' })
-      .click()
-    await pickMenuItem(page, 'Proofread')
+    await page.locator('.cm-line').first().getByText('Teh').click({ button: 'right' })
+    await pickMenuItem(page, 'Proofread', 'Edit with AI')
     const sheet = page.getByRole('dialog', { name: /^Edit with AI/ })
     await expect(sheet.getByRole('alert')).toContainText(
       'AI needs a Devot license. Add one in Settings > License.',

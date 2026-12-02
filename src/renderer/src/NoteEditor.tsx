@@ -31,7 +31,9 @@ import type { ShowAlertMenu } from './editor/alertMenu'
 import { editorFindTarget } from './editor/find'
 import { systemMenus, systemMenusAvailable } from './editor/systemMenu'
 import type { Suggester } from '../../core/aiSuggest'
-import { aiEditStart, useAiMenu, type AiEditChoice, type StartAiEdit } from './editor/aiMenu'
+import { aiEditStart, type AiEditChoice, type StartAiEdit } from './editor/aiMenu'
+import type { Reviser } from './editor/ReviseField'
+import { copyRevision, ROUTE_MENU, type ReviseRoute } from './revise'
 import {
   earlyKeysKeptForAnother,
   replayEarlyKeys,
@@ -104,7 +106,11 @@ function attachImages(
   noteId: string,
   text: Y.Text,
   refused: (codes: string[]) => void,
-): { extension: Extension; choose: (view: EditorView) => void; attach: AttachContent } {
+): {
+  extension: Extension
+  choose: (view: EditorView) => void
+  attach: AttachContent
+} {
   const insert = (view: EditorView, pos: number, files: File[]) => {
     const anchor = anchorAt(text, Math.min(pos, view.state.doc.length))
     void storeImages(noteId, files).then(async (stored) => {
@@ -326,12 +332,26 @@ export function NoteEditor({
   const aiEdit = useRef(onAiEdit)
   const suggestions = useRef(suggester)
   const suggestFailed = useRef(onSuggestFailed)
-  const startAiEdit = useCallback((view: EditorView, choice: AiEditChoice) => {
-    const start = aiEditStart(view.state, choice)
-    if (start) aiEdit.current?.(start)
-  }, [])
-  const showAiMenu = useAiMenu(startAiEdit)
-  const aiMenu = useRef(showAiMenu)
+  const revisedNote = useRef(noteId)
+  const routePicked = useRef<((route: ReviseRoute) => void) | undefined>(undefined)
+  const showRouteMenu = useContextMenu('reviseRoute', ROUTE_MENU, (route) =>
+    routePicked.current?.(route),
+  )
+  const reviser = useRef<Reviser>({
+    routes: () => (aiEdit.current ? ['ai', 'copy'] : ['copy']),
+    showRoutes: (anchor, target, pick) => {
+      routePicked.current = pick
+      const at = anchor.getBoundingClientRect()
+      return showRouteMenu(target, { x: at.left, y: at.bottom })
+    },
+    send: async (view, route, request) => {
+      const start = aiEditStart(view.state, 'prompt')
+      if (!start) throw new Error('E_REVISE_NO_SELECTION')
+      if (route === 'ai') aiEdit.current?.({ ...start, prompt: request })
+      else
+        await copyRevision({ noteId: revisedNote.current, selection: start.text, request }, false)
+    },
+  })
   const fromLink = useRef(onNewFromLink)
   const imagesRefused = useRef(onImagesRefused)
   const openFailed = useRef(onOpenFailed)
@@ -423,7 +443,7 @@ export function NoteEditor({
     aiEdit.current = onAiEdit
     suggestions.current = suggester
     suggestFailed.current = onSuggestFailed
-    aiMenu.current = showAiMenu
+    revisedNote.current = noteId
     placeAsked.current = initialPlace
     placeReport.current = onPlace
     countsReport.current = onCounts
@@ -601,7 +621,7 @@ export function NoteEditor({
       suggestFailed,
       alertMenu,
       aiEdit,
-      aiMenu,
+      reviser,
       imageHandlers,
       locked,
       countsReport,
