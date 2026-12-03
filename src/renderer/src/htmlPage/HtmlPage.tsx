@@ -82,9 +82,15 @@ export function HtmlPage({
       send()
     }
     element.addEventListener('load', connect)
+    // A redraw replaces the document, and the selection with it.
+    const redraw = () => {
+      send()
+      setSelection(null)
+      setRevising(false)
+    }
     const unsubscribe = text.subscribe(() => {
       clearTimeout(timer)
-      timer = setTimeout(send, REDRAW_MS)
+      timer = setTimeout(redraw, REDRAW_MS)
     })
     return () => {
       clearTimeout(timer)
@@ -110,11 +116,30 @@ export function HtmlPage({
     return () => observer.disconnect()
   }, [])
 
+  // The field loads after the bar opens and grows it, so the bar is placed again at its new size.
+  const [barSize, setBarSize] = useState({ width: 0, height: 0 })
+  const observeBar = useCallback((element: HTMLDivElement | null) => {
+    bar.current = element
+    if (!element) return
+    const observer = new ResizeObserver(() =>
+      setBarSize((was) =>
+        was.width === element.offsetWidth && was.height === element.offsetHeight
+          ? was
+          : { width: element.offsetWidth, height: element.offsetHeight },
+      ),
+    )
+    observer.observe(element)
+    return () => {
+      observer.disconnect()
+      bar.current = null
+    }
+  }, [])
+
   useLayoutEffect(() => {
     const placed = bar.current
     const page = section.current
     const shown = frame.current
-    if (!placed || !page || !shown || !selection || room.width === 0) return
+    if (!placed || !page || !shown || !selection || room.width === 0 || barSize.height === 0) return
     const css = getComputedStyle(page)
     const px = (name: string) => Number.parseFloat(css.getPropertyValue(name)) || 0
     const margin = px('--space-4')
@@ -129,7 +154,7 @@ export function HtmlPage({
     )
     placed.style.left = `${at.left}px`
     placed.style.top = `${at.top}px`
-  }, [selection, revising, room])
+  }, [selection, revising, room, barSize])
 
   const findAgent = useCallback(() => hasAgentSession(noteId), [noteId])
   const send = (route: ReviseRoute, request: string) => {
@@ -156,7 +181,11 @@ export function HtmlPage({
         src={PAGE_URL}
       />
       {selection ? (
-        <div ref={bar} className="html-page-revise" data-revising={revising ? '' : undefined}>
+        <div
+          ref={observeBar}
+          className="html-page-revise"
+          data-revising={revising ? '' : undefined}
+        >
           {revising ? (
             <Suspense fallback={null}>
               <ReviseField
