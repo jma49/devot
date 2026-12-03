@@ -23,6 +23,7 @@ export const messages: Record<keyof typeof en, string> = {
     '允许 Grok Bot 向这个笔记本添加文章。Devot 网关会把每篇文章加密，只有这台 Mac 能解开，并保存到这台 Mac 取走为止，最长七天。Grok 不能读取、编辑或删除已有笔记。',
   'integrations.grokIdle':
     '在 Grok Bot 中添加 Devot，然后在这台 Mac 上授权。文章会加密暂存，等这台 Mac 打开 Devot 时再存入。',
+  'integrations.grokUnavailable': '这个 Devot 构建不能连接 Grok Bot。请安装 Devot 正式版后再连接。',
   'integrations.grokAllow': '允许',
   'integrations.grokPairing': '请在浏览器中完成授权。',
   'integrations.grokChoose': '选择一个笔记本',

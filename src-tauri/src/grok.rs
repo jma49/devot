@@ -71,12 +71,14 @@ pub(crate) struct Inbox {
 }
 
 impl Inbox {
+    /// A build without a gateway still opens Settings, which says why it cannot connect.
     pub fn offer(&self, ticket: String) {
-        if ORIGIN.is_none() {
-            return;
+        if ORIGIN.is_some() {
+            *lock(&self.pending) = Some((ticket, Instant::now()));
+            self.changed();
+        } else {
+            log::warn!("W_GROK_UNAVAILABLE");
         }
-        *lock(&self.pending) = Some((ticket, Instant::now()));
-        self.changed();
         crate::settings::open_integrations(&self.app);
     }
 
@@ -137,7 +139,7 @@ impl Inbox {
 
     fn status(&self) -> Result<Value, String> {
         if ORIGIN.is_none() {
-            return Ok(Value::Null);
+            return Ok(json!({"kind":"unavailable"}));
         }
         self.load()?;
         let current = lock(&self.current);

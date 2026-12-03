@@ -91,3 +91,13 @@ test('a bound grant says how many sealed articles wait for this Mac', async (ctx
   })
   expect(host.textContent).not.toContain('waiting to be saved')
 })
+
+test('a build without the Grok gateway says it cannot connect instead of showing nothing', async (ctx) => {
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  ctx.onTestFinished(() => act(() => root.unmount()))
+  vi.mocked(invoke).mockResolvedValue({ kind: 'unavailable' })
+  await act(async () => root.render(<GrokSection onReviewAccess={vi.fn<() => void>()} />))
+  expect(host.textContent).toContain(t('integrations.grokUnavailable'))
+  expect(host.querySelector('button')).toBeNull()
+})

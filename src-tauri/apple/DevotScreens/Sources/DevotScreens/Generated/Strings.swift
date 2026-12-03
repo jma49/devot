@@ -4690,6 +4690,10 @@ public enum L10n {
     text("integrations.grokIdle", "Add Devot in Grok Bot, then authorize it on this Mac. Articles wait, encrypted, until Devot is open on this Mac.")
   }
 
+  public static func integrationsGrokUnavailable() -> String {
+    text("integrations.grokUnavailable", "This build of Devot cannot connect Grok Bot. Install the Devot release, then connect again.")
+  }
+
   public static func integrationsGrokAllow() -> String {
     text("integrations.grokAllow", "Allow")
   }
