@@ -510,6 +510,13 @@ it('CI tests the StoreKit bridge and builds the iPhone app with it, and the Rust
   // Each job boots a simulator and builds the package before its first test, so two share the classes.
   // One job: each more spent six minutes of a macOS runner booting a simulator and building.
   expect(ci.jobs['ios-app']!.strategy).toBeUndefined()
+  // A pull request leaves the simulator suites to its merge queue run, which runs every one it needs.
+  const plan = job('changes')
+  expect(plan).toContain(
+    "sed -e 's/^iphone_ui=true$/iphone_ui=false/' -e 's/^screens=true$/screens=false/'",
+  )
+  expect(plan).toContain('sh scripts/ci/changed-code.sh | simulators >> "$GITHUB_OUTPUT"')
+  expect(plan).toMatch(/elif \[ "\$EVENT" = merge_group \][^\n]*\n\s+plan_base=\$QUEUE_BASE/)
   // The build reuses Xcode's compilation cache from earlier runs.
   expect(app).toContain('restore-keys: xcode-cas-screens-')
   expect(app).toContain('DEVOT_COMPILATION_CACHE: ${{ runner.temp }}/xcode-cas')

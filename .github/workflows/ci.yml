@@ -110,8 +110,18 @@ jobs:
           elif [ "$EVENT" = merge_group ] && git fetch --no-tags --depth=1 origin "$QUEUE_BASE" && release=$(git diff --name-only "$QUEUE_BASE" HEAD -- release-version) && [ -z "$release" ]; then
             plan_base=$QUEUE_BASE
           fi
+          # A pull request leaves the iPhone simulator suites (the screens tests and the iPhone UI
+          # test) to its merge queue run: they were the last jobs of a pull request's run, which
+          # the queue then ran again.
+          simulators() {
+            if [ "$EVENT" = pull_request ]; then
+              sed -e 's/^iphone_ui=true$/iphone_ui=false/' -e 's/^screens=true$/screens=false/'
+            else
+              cat
+            fi
+          }
           if [ -n "$plan_base" ]; then
-            git diff --no-renames --name-only "$plan_base" HEAD | sh scripts/ci/changed-code.sh >> "$GITHUB_OUTPUT"
+            git diff --no-renames --name-only "$plan_base" HEAD | sh scripts/ci/changed-code.sh | simulators >> "$GITHUB_OUTPUT"
             git diff --no-renames --name-only "$plan_base" HEAD | node scripts/ci/ui-plan.ts >> "$GITHUB_OUTPUT"
             echo "iphone_ui_shards=$(node scripts/ci/iphone-ui-shards.ts --matrix pull_request)" >> "$GITHUB_OUTPUT"
           elif [ "$EVENT" = push ] && base=$(node scripts/ci/last-green.ts) && [ -n "$base" ] && git fetch --no-tags --depth=1 origin "$base"; then
@@ -663,7 +673,7 @@ jobs:
         env:
           DEVOT_COMPILATION_CACHE: ${{ runner.temp }}/xcode-cas
       - id: xcode-cas-size
-        if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request') }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
         run: |
           size=$(du -sm "$RUNNER_TEMP/xcode-cas" 2>/dev/null | cut -f1)
           echo "Xcode compilation cache: ${size:-0} MB"
