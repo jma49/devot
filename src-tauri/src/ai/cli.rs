@@ -198,8 +198,38 @@ pub(crate) fn find_claude(
         &CLAUDE_IN_HOME,
         path_var,
         home,
-        executable,
+        &executable,
     )
+    .or_else(|| home.and_then(|home| desktop_claude(home, &executable)))
+}
+
+/// The Claude desktop app keeps its own Claude Code at `claude-code/<version>/<build>/claude.app`, which is often the only
+/// working `claude` on a Mac where nothing put one on the PATH.
+fn desktop_claude(home: &Path, executable: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+    let versions = home.join("Library/Application Support/Claude/claude-code");
+    let mut found: Vec<(Vec<u64>, PathBuf)> = std::fs::read_dir(versions)
+        .ok()?
+        .flatten()
+        .filter_map(|entry| {
+            let name = entry.file_name();
+            let version = name
+                .to_str()?
+                .split('.')
+                .map(|part| part.parse::<u64>().ok())
+                .collect::<Option<Vec<u64>>>()?;
+            Some((version, entry.path()))
+        })
+        .collect();
+    found.sort_by(|a, b| b.0.cmp(&a.0));
+    found.into_iter().find_map(|(_, dir)| {
+        let mut builds: Vec<PathBuf> = std::fs::read_dir(dir)
+            .ok()?
+            .flatten()
+            .map(|build| build.path().join("claude.app/Contents/MacOS/claude"))
+            .collect();
+        builds.sort();
+        builds.into_iter().find(|path| executable(path))
+    })
 }
 
 pub(crate) fn find_codex(
@@ -1203,6 +1233,34 @@ mod tests {
             .unwrap();
         assert!(written.success());
         path
+    }
+
+    #[test]
+    fn finds_the_claude_desktop_apps_newest_claude_code_when_nothing_else_has_one() {
+        let home = tempfile::tempdir().unwrap();
+        let versions = home
+            .path()
+            .join("Library/Application Support/Claude/claude-code");
+        let bundled = |version: &str, build: &str| {
+            let dir = versions
+                .join(version)
+                .join(build)
+                .join("claude.app/Contents/MacOS");
+            std::fs::create_dir_all(&dir).unwrap();
+            dir.join("claude")
+        };
+        bundled("2.1.9", "aaaa");
+        let newest = bundled("2.1.334", "0a42002829ef");
+        std::fs::create_dir_all(versions.join("latest")).unwrap();
+        let built = |path: &Path| path.ends_with("claude.app/Contents/MacOS/claude");
+        assert_eq!(find_claude(None, Some(home.path()), built), Some(newest));
+        assert_eq!(
+            find_claude(None, Some(home.path()), |path| path
+                == Path::new("/opt/homebrew/bin/claude")),
+            Some(PathBuf::from("/opt/homebrew/bin/claude")),
+            "a claude the user installed comes first"
+        );
+        assert_eq!(find_claude(None, Some(home.path()), |_| false), None);
     }
 
     #[cfg(unix)]
