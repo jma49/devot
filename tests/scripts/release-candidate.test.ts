@@ -8,7 +8,7 @@ type Job = {
   if?: string
   needs?: string[]
   outputs?: Record<string, string>
-  steps: { id?: string; run?: string; uses?: string; with?: Record<string, string> }[]
+  steps: { id?: string; if?: string; run?: string; uses?: string; with?: Record<string, string> }[]
 }
 const release = parse(readFileSync('.github/workflows/release.yml', 'utf8')) as {
   on: { push: { tags: string[]; branches: string[]; paths: string[] } }
@@ -96,6 +96,8 @@ it('archives the App Store candidate when a release pull request reaches main, a
     candidate: '${{ steps.candidate.outputs.candidate }}',
   })
   const find = store.jobs['verify']!.steps.find((step) => step.id === 'candidate')
+  // A re-run of all jobs archives with a new build number, so a retried upload is not a duplicate.
+  expect(find?.if).toBe('github.run_attempt == 1')
   expect(find?.run).toContain(
     'candidate.ts --workflow app-store.yml "$(git rev-parse HEAD)" archive',
   )

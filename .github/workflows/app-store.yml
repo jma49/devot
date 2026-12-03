@@ -118,8 +118,11 @@ jobs:
 
       # Runs the dependencies' code (pnpm install, build scripts, build.rs) with a read-only token and
       # no secret but Sentry's DSN, which ships in the app anyway. The archive it hands over is unsigned.
+      # A re-run of all jobs archives afresh: its build number grows with the attempt, so it can
+      # upload after an earlier attempt's upload of the candidate went through.
       - name: Find the candidate archived on this commit
         id: candidate
+        if: github.run_attempt == 1
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: echo "candidate=$(node scripts/release/candidate.ts --workflow app-store.yml "$(git rev-parse HEAD)" archive)" >> "$GITHUB_OUTPUT"
@@ -143,9 +146,10 @@ jobs:
         id: version
         env:
           EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
         # A tag's run checked in verify that the tag names release-version.
         run: |
-          if [ "$EVENT" = push ]; then
+          if [ "$EVENT" = push ] || [ "$REF_TYPE" = tag ]; then
             node scripts/release/release.ts set-version "v$(tr -d '[:space:]' < release-version)" > /dev/null
           fi
           version=$(jq -r .version package.json)

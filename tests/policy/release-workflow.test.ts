@@ -283,6 +283,9 @@ describe('the release workflow', () => {
       'app=src-tauri/target/universal-apple-darwin/release/bundle/macos/Devot.app',
     )
     expect(verify).toContain('lipo -archs "$app/Contents/MacOS/devot"')
+    // The binaries cross runners in an artifact, which drops a bare file's execute bit.
+    expect(verify).toContain('test -x "$app/Contents/MacOS/devot"')
+    expect(step('Hand over the binary')).toContain('ditto -c -k "$release/devot"')
     expect(verify).toContain('if ! sh scripts/release/universal-archs.sh "$archs"; then')
     expect(verify).toContain('E_RELEASE_NOT_UNIVERSAL')
     expect(verify).toContain('plutil -extract LSMinimumSystemVersion raw')

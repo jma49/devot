@@ -51,6 +51,9 @@ on:
     # Path filters are not evaluated for tags, so every v* tag still runs.
     branches: [main]
     paths: [release-version]
+  # TEMPORARY: lets this pull request build a candidate; removed before merging.
+  pull_request:
+    paths: [.github/workflows/release.yml]
 
 permissions:
   contents: read
@@ -78,6 +81,7 @@ jobs:
           persist-credentials: false
       # Here and not in build, which a candidate skips.
       - name: Check the commit is on main
+        if: github.event_name != 'pull_request'
         env:
           REF: ${{ github.ref_name }}
         run: |
@@ -235,7 +239,8 @@ jobs:
           out=handover/${{ matrix.target }}
           mkdir -p "$out"
           release=src-tauri/target/${{ matrix.target }}/release
-          cp "$release/devot" "$out/"
+          # An artifact drops the execute bit of a bare file; ditto keeps it.
+          ditto -c -k "$release/devot" "$out/devot.zip"
           ditto -c -k --keepParent "$release/devot.dSYM" "$out/devot.dSYM.zip"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
@@ -284,7 +289,7 @@ jobs:
           for target in aarch64-apple-darwin x86_64-apple-darwin; do
             release=src-tauri/target/$target/release
             mkdir -p "$release"
-            cp "handover-in/$target/devot" "$release/devot"
+            ditto -x -k "handover-in/$target/devot.zip" "$release"
             ditto -x -k "handover-in/$target/devot.dSYM.zip" "$release"
           done
           if [ -f ui-in/sentry-stage.zip ]; then ditto -x -k ui-in/sentry-stage.zip sentry-stage; fi
@@ -300,6 +305,7 @@ jobs:
         run: |
           app=src-tauri/target/universal-apple-darwin/release/bundle/macos/Devot.app
           codesign --verify --deep --strict "$app"
+          test -x "$app/Contents/MacOS/devot"
           archs=$(lipo -archs "$app/Contents/MacOS/devot")
           if ! sh scripts/release/universal-archs.sh "$archs"; then
             echo "::error::E_RELEASE_NOT_UNIVERSAL: the app holds $archs, not both arm64 and x86_64."
