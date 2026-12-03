@@ -112,3 +112,27 @@ test('Escape takes the field back to Revise, and clearing the selection hides it
   await doc.locator('#net').click()
   await expect(revise).toHaveCount(0)
 })
+
+test('Revise hands the change to the Claude Code conversation that wrote the page', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const w = window as typeof window & { devotIpcMocks?: Record<string, unknown> }
+    w.devotIpcMocks = { ...w.devotIpcMocks, revise_session_find: true, revise_session_send: null }
+  })
+  await mode(page, 'Page').click()
+  await htmlDocument(page).getByRole('heading', { name: 'Quarterly plan' }).selectText()
+  await page.getByRole('button', { name: 'Revise', exact: true }).click()
+  await expect(page.locator('.revise-route')).toHaveText('Claude Code Session')
+  await page.getByRole('textbox', { name: 'How should it change?' }).fill('Call it the yearly plan')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('textbox', { name: 'How should it change?' })).toHaveCount(0)
+  const sent = await page.evaluate(() =>
+    (
+      window as typeof window & { devotIpcCalls: { cmd: string; args: { prompt: string } }[] }
+    ).devotIpcCalls.filter((call) => call.cmd === 'revise_session_send'),
+  )
+  expect(sent).toHaveLength(1)
+  expect(sent[0]!.args.prompt).toMatch(/^Revise an HTML document in Devot/)
+  expect(sent[0]!.args.prompt).toContain('> Quarterly plan')
+})

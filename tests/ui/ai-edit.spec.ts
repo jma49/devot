@@ -35,6 +35,7 @@ const requests = (page: Page) =>
   )
 
 type FakeWindow = typeof window & {
+  devotFinishAgent?: () => void
   devotFinishAnswer?: (n?: number) => void
   devotAnswered?: number
 }
@@ -483,4 +484,60 @@ test('Copy as Prompt from the route menu puts the note, the selection and the ch
     ].join('\n'),
   ])
   await expect(toolbar(page).getByRole('button', { name: 'Revise' })).toBeVisible()
+})
+
+async function fakeAgentSession(page: Page, answer: 'held' | 'failed') {
+  await page.addInitScript((outcome) => {
+    const w = window as FakeWindow
+    w.devotIpcMocks = {
+      ...w.devotIpcMocks,
+      revise_session_find: true,
+      revise_session_send:
+        outcome === 'failed'
+          ? { error: 'E_REVISE_SESSION_FAILED' }
+          : () => new Promise<void>((done) => (w.devotFinishAgent = done)),
+    }
+  }, answer)
+}
+
+const agentSends = (page: Page) =>
+  page.evaluate(() =>
+    (window as FakeWindow).devotIpcCalls
+      .filter((call) => call.cmd === 'revise_session_send')
+      .map((call) => call.args as { noteId: string; prompt: string }),
+  )
+
+test('the Claude Code conversation that wrote the note is the route when it can be found', async ({
+  page,
+}) => {
+  await fakeAgentSession(page, 'held')
+  await page.reload()
+  await note(page, 'Plan\nTotals row')
+  await selectLine(page, 1)
+  await toolbar(page).getByRole('button', { name: 'Revise' }).click()
+  await expect(reviseField(page).getByRole('status')).toHaveText('Claude Code Session')
+  await page.keyboard.type('Add a total')
+  await page.keyboard.press('Enter')
+  await expect(reviseField(page).getByRole('status')).toHaveText('Sending to Claude Code…')
+
+  const [sent] = await agentSends(page)
+  expect(sent!.prompt).toContain('> Totals row')
+  expect(sent!.prompt).toContain('> Add a total')
+  expect(sent!.prompt).toContain(`(note ID ${sent!.noteId})`)
+  await page.evaluate(() => (window as FakeWindow).devotFinishAgent?.())
+  await expect(reviseField(page)).toBeHidden()
+  await expect(toolbar(page).getByRole('button', { name: 'Revise' })).toBeVisible()
+})
+
+test('says when Claude Code could not make the change, and keeps the request', async ({ page }) => {
+  await fakeAgentSession(page, 'failed')
+  await page.reload()
+  await note(page, 'Plan\nTotals row')
+  await selectLine(page, 1)
+  await toolbar(page).getByRole('button', { name: 'Revise' }).click()
+  await expect(reviseField(page).getByRole('status')).toHaveText('Claude Code Session')
+  await page.keyboard.type('Add a total')
+  await page.keyboard.press('Enter')
+  await expect(reviseField(page).getByRole('status')).toHaveText('Claude Code Could Not Revise It')
+  await expect(reviseInput(page)).toHaveValue('Add a total')
 })

@@ -118,6 +118,7 @@
     "format.revise": "message-square",
     "revise.send": "arrow-up",
     "revise.route.ai": "cloud",
+    "revise.route.agent": "square-terminal",
     "revise.route.copy": "copy",
     "code.copy": "copy",
     "code.copied": "check",

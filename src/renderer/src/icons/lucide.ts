@@ -251,6 +251,7 @@ export const LUCIDE_ICONS = {
   'format.revise': MessageSquareTextIcon,
   'revise.send': ArrowUpIcon,
   'revise.route.ai': CloudIcon,
+  'revise.route.agent': SquareTerminalIcon,
   'revise.route.copy': CopyIcon,
   'code.copy': CopyIcon,
   'code.copied': CheckIcon,

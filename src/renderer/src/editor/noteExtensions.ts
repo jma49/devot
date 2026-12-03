@@ -307,6 +307,7 @@ export function noteExtensions(note: ShownNote, refs: NoteEditorRefs): Extension
     }),
     formatToolbar((...args) => refs.alertMenu.current(...args), {
       routes: () => refs.reviser.current.routes(),
+      findAgent: () => refs.reviser.current.findAgent(),
       showRoutes: (...args) => refs.reviser.current.showRoutes(...args),
       send: (...args) => refs.reviser.current.send(...args),
     }),

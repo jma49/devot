@@ -45,6 +45,7 @@ function refs(overrides: Partial<NoteEditorRefs> = {}): NoteEditorRefs {
     reviser: {
       current: {
         routes: () => ['copy'],
+        findAgent: async () => false,
         showRoutes: async () => {},
         send: async () => {},
       },

@@ -33,7 +33,7 @@ import { systemMenus, systemMenusAvailable } from './editor/systemMenu'
 import type { Suggester } from '../../core/aiSuggest'
 import { aiEditStart, type AiEditChoice, type StartAiEdit } from './editor/aiMenu'
 import type { Reviser } from './editor/ReviseField'
-import { copyRevision, useRouteMenu } from './revise'
+import { copyRevision, hasAgentSession, sendToAgent, useRouteMenu } from './revise'
 import {
   earlyKeysKeptForAnother,
   replayEarlyKeys,
@@ -336,13 +336,15 @@ export function NoteEditor({
   const showRoutes = useRouteMenu()
   const reviser = useRef<Reviser>({
     routes: () => (aiEdit.current ? ['ai', 'copy'] : ['copy']),
+    findAgent: () => hasAgentSession(revisedNote.current),
     showRoutes,
     send: async (view, route, request) => {
       const start = aiEditStart(view.state, 'prompt')
       if (!start) throw new Error('E_REVISE_NO_SELECTION')
+      const ask = { noteId: revisedNote.current, selection: start.text, request }
       if (route === 'ai') aiEdit.current?.({ ...start, prompt: request })
-      else
-        await copyRevision({ noteId: revisedNote.current, selection: start.text, request }, false)
+      else if (route === 'agent') await sendToAgent(ask, false)
+      else await copyRevision(ask, false)
     },
   })
   const fromLink = useRef(onNewFromLink)

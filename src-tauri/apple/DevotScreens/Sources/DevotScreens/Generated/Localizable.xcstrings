@@ -31876,6 +31876,23 @@
         }
       }
     },
+    "revise.agentFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code Could Not Revise It"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code 没能完成修改"
+          }
+        }
+      }
+    },
     "revise.button" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32046,6 +32063,23 @@
         }
       }
     },
+    "revise.route.agent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code Session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code 会话"
+          }
+        }
+      }
+    },
     "revise.route.ai" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32110,6 +32144,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "发送"
+          }
+        }
+      }
+    },
+    "revise.sendingAgent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sending to Claude Code…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在交给 Claude Code…"
           }
         }
       }

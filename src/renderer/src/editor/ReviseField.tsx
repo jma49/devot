@@ -13,6 +13,8 @@ import { routeLabel, type ReviseRoute, type ShowRoutes } from '../revise'
 /** How the editor's owner revises a selection; `send` resolves once the request has gone its way. */
 export interface Reviser {
   routes: () => readonly ReviseRoute[]
+  /** Whether the agent that wrote the note can take the change; it becomes the route when it can. */
+  findAgent: () => Promise<boolean>
   showRoutes: ShowRoutes
   send: (view: EditorView, route: ReviseRoute, request: string) => Promise<void>
 }
@@ -58,23 +60,51 @@ function adoptSheet(root: Node) {
     root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet]
 }
 
+function statusText(state: State, route: ReviseRoute): string {
+  if (state.kind === 'copied') return t('revise.copied')
+  if (state.kind === 'sending' && route === 'agent') return t('revise.sendingAgent')
+  if (state.kind === 'failed' && route === 'agent') return t('revise.agentFailed')
+  if (state.kind === 'failed' && route === 'copy') return t('revise.copyFailed')
+  return t(routeLabel(route))
+}
+
 export function ReviseField({
-  routes,
+  routes: given,
+  findAgent,
   showRoutes,
   send: sendRequest,
   onClose,
 }: {
   routes: readonly ReviseRoute[]
+  findAgent: () => Promise<boolean>
   showRoutes: ShowRoutes
   send: (route: ReviseRoute, request: string) => Promise<void>
   onClose: () => void
 }) {
+  const [agent, setAgent] = useState(false)
+  const routes: readonly ReviseRoute[] = agent ? ['agent', ...given] : given
   const [route, setRoute] = useState<ReviseRoute>(
-    lastRoute && routes.includes(lastRoute) ? lastRoute : (routes[0] ?? 'copy'),
+    lastRoute && given.includes(lastRoute) ? lastRoute : (given[0] ?? 'copy'),
   )
   const [request, setRequest] = useState('')
   const [state, setState] = useState<State>({ kind: 'typing' })
   const field = useRef<HTMLInputElement>(null)
+  const open = useRef(true)
+  const picked = useRef(false)
+
+  useEffect(() => {
+    open.current = true
+    let current = true
+    void findAgent().then((found) => {
+      if (!current || !found) return
+      setAgent(true)
+      if (!picked.current && (lastRoute === undefined || lastRoute === 'agent')) setRoute('agent')
+    })
+    return () => {
+      current = false
+      open.current = false
+    }
+  }, [findAgent])
 
   useLayoutEffect(() => {
     if (field.current) adoptSheet(field.current.getRootNode())
@@ -91,26 +121,26 @@ export function ReviseField({
     lastRoute = route
     setState({ kind: 'sending' })
     sendRequest(route, request.trim()).then(
-      () => (route === 'copy' ? setState({ kind: 'copied' }) : onClose()),
+      () => {
+        if (!open.current) return
+        if (route === 'copy') setState({ kind: 'copied' })
+        else onClose()
+      },
       (e: unknown) => {
         logFailure(errorCode(e), 'W_REVISE_FAILED')
-        setState({ kind: 'failed' })
+        if (open.current) setState({ kind: 'failed' })
       },
     )
   }
 
   const pickRoute = (anchor: HTMLElement) =>
-    void showRoutes(anchor, { current: route, routes }, (picked) => {
-      setRoute(picked)
-      lastRoute = picked
+    void showRoutes(anchor, { current: route, routes }, (chosen) => {
+      picked.current = true
+      setRoute(chosen)
+      lastRoute = chosen
     }).finally(() => field.current?.focus())
 
-  const status =
-    state.kind === 'copied'
-      ? t('revise.copied')
-      : state.kind === 'failed' && route === 'copy'
-        ? t('revise.copyFailed')
-        : t(routeLabel(route))
+  const status = statusText(state, route)
 
   return (
     <div className="revise" role="group" aria-label={t('revise.button')}>

@@ -248,6 +248,8 @@ const AI: &[&str] = &[
     "settings_mcp_disconnect",
     "settings_mcp_open_extension",
     "settings_ai_access_summary",
+    "revise_session_find",
+    "revise_session_send",
 ];
 
 /// The command line tool.

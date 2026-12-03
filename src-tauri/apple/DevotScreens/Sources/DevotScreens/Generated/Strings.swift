@@ -2218,6 +2218,10 @@ public enum L10n {
     text("revise.routes", "Where the request goes")
   }
 
+  public static func reviseRouteAgent() -> String {
+    text("revise.route.agent", "Claude Code Session")
+  }
+
   public static func reviseRouteAi() -> String {
     text("revise.route.ai", "AI Provider")
   }
@@ -2232,6 +2236,14 @@ public enum L10n {
 
   public static func reviseCopyFailed() -> String {
     text("revise.copyFailed", "Could Not Copy")
+  }
+
+  public static func reviseSendingAgent() -> String {
+    text("revise.sendingAgent", "Sending to Claude Code…")
+  }
+
+  public static func reviseAgentFailed() -> String {
+    text("revise.agentFailed", "Claude Code Could Not Revise It")
   }
 
   public static func revisePromptIntro(id p0: String) -> String {

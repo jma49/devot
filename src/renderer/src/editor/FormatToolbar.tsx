@@ -115,6 +115,7 @@ function FormatToolbar(props: ToolbarProps) {
     return (
       <ReviseField
         routes={reviser.routes()}
+        findAgent={reviser.findAgent}
         showRoutes={reviser.showRoutes}
         send={(route, request) => reviser.send(view, route, request)}
         onClose={closeField}

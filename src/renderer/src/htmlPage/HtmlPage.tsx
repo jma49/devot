@@ -1,11 +1,17 @@
 // An HTML document's page (docs/specs/html-documents.md): Rust's page on `devot-plugin://localhost/__page/` in a sandboxed frame,
 // an opaque origin, which shows the note's text in a frame of its own under a policy without network. The text goes over a port
 // handed to that page once; the text the reader selects, and its box, come back over it and bring up the Revise bar.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ReviseField } from '../editor/ReviseField'
 import { t } from '../i18n'
 import { Icon } from '../icons/Icon'
-import { copyRevision, useRouteMenu, type ReviseRoute } from '../revise'
+import {
+  copyRevision,
+  hasAgentSession,
+  sendToAgent,
+  useRouteMenu,
+  type ReviseRoute,
+} from '../revise'
 import type { TextStore } from '../textStore'
 import { placeReviseBar, type Box } from './placeBar'
 
@@ -106,10 +112,13 @@ export function HtmlPage({
     placed.style.top = `${at.top}px`
   }, [selection, revising])
 
-  const send = (route: ReviseRoute, request: string) =>
-    route === 'copy'
-      ? copyRevision({ noteId, selection: selection?.text ?? '', request }, true)
-      : Promise.reject(new Error(`E_REVISE_ROUTE ${route}`))
+  const findAgent = useCallback(() => hasAgentSession(noteId), [noteId])
+  const send = (route: ReviseRoute, request: string) => {
+    const ask = { noteId, selection: selection?.text ?? '', request }
+    if (route === 'copy') return copyRevision(ask, true)
+    if (route === 'agent') return sendToAgent(ask, true)
+    return Promise.reject(new Error(`E_REVISE_ROUTE ${route}`))
+  }
 
   return (
     <section
@@ -132,6 +141,7 @@ export function HtmlPage({
           {revising ? (
             <ReviseField
               routes={ROUTES}
+              findAgent={findAgent}
               showRoutes={showRoutes}
               send={send}
               onClose={() => setRevising(false)}

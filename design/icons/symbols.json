@@ -120,6 +120,7 @@
     "format.revise": "text.bubble",
     "revise.send": "arrow.up",
     "revise.route.ai": "cloud",
+    "revise.route.agent": "terminal",
     "revise.route.copy": "doc.on.doc",
     "code.copy": "doc.on.doc",
     "code.copied": "checkmark",

@@ -3,10 +3,11 @@
 import { useCallback, useRef } from 'react'
 import { revisionPrompt, type RevisionRequest } from '../../core/revision'
 import { writeClipboardText } from './clipboard'
+import { invoke } from './ipc'
 import { useContextMenu, type MenuGroups } from './contextMenu'
 import { format, t, type MessageKey } from './i18n'
 
-export type ReviseRoute = 'ai' | 'copy'
+export type ReviseRoute = 'agent' | 'ai' | 'copy'
 
 export const routeLabel = (route: ReviseRoute): MessageKey => `revise.route.${route}`
 
@@ -16,7 +17,7 @@ export interface RouteMenuTarget {
 }
 
 const ROUTE_MENU: MenuGroups<ReviseRoute, RouteMenuTarget> = [
-  (['ai', 'copy'] as const).map((route) => ({
+  (['agent', 'ai', 'copy'] as const).map((route) => ({
     action: route,
     label: routeLabel(route),
     shown: (target: RouteMenuTarget) => target.routes.includes(route),
@@ -55,4 +56,18 @@ export function revisionText(ask: RevisionRequest, html: boolean): string {
 
 export function copyRevision(ask: RevisionRequest, html: boolean): Promise<void> {
   return writeClipboardText(revisionText(ask, html))
+}
+
+/** Whether the Claude Code conversation that wrote the note can be found (src-tauri/src/revise_session.rs). */
+export async function hasAgentSession(noteId: string): Promise<boolean> {
+  try {
+    return (await invoke<unknown>('revise_session_find', { noteId })) === true
+  } catch {
+    return false
+  }
+}
+
+/** Hands the change to that conversation; it resolves once the conversation's turn has ended. */
+export function sendToAgent(ask: RevisionRequest, html: boolean): Promise<void> {
+  return invoke('revise_session_send', { noteId: ask.noteId, prompt: revisionText(ask, html) })
 }
