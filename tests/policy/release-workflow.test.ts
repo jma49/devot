@@ -34,9 +34,10 @@ function step(name: string): string {
 
 describe('the release workflow', () => {
   it('saves no Rust cache: a tag cache serves no later tag and crowds out main', () => {
-    const build = job('build')
-    expect(build).toContain('Swatinem/rust-cache@')
-    expect(build).toMatch(/rust-cache@[^\n]*\n(?: {8,}.*\n)*? {10}save-if: false\n/)
+    const compile = job('compile')
+    expect(compile).toContain('Swatinem/rust-cache@')
+    expect(compile).toMatch(/rust-cache@[^\n]*\n(?: {8,}.*\n)*? {10}save-if: false\n/)
+    expect(job('build')).not.toContain('Swatinem/rust-cache@')
   })
 
   it('uploads only feeds it wrote, never an empty placeholder (GitHub refuses one)', () => {
@@ -188,10 +189,16 @@ describe('the release workflow', () => {
     expect(step('Verify and hand over the app')).toContain(
       'ditto -c -k --keepParent "$app" handover/Devot.app.zip',
     )
+    expect(uploads('compile')).toEqual(['binary-${{'])
     const build = step('Build')
-    expect(build).toContain('--bundles app --target universal-apple-darwin --config')
-    expect(build).toContain('signingIdentity: "-"')
-    expect(build).not.toContain('createUpdaterArtifacts')
+    expect(build).toContain('pnpm tauri build --no-bundle --target "${{ matrix.target }}" --config')
+    const bundle = step('Bundle')
+    expect(bundle).toContain('--bundles app --target universal-apple-darwin --config')
+    for (const each of [build, bundle]) {
+      expect(each).toContain('signingIdentity: "-"')
+      expect(each).toContain('requireSignedVersion: true')
+      expect(each).not.toContain('createUpdaterArtifacts')
+    }
   })
 
   it('gives the Sentry token only to the sentry job, which runs no dependency code but sentry-cli', () => {
@@ -255,9 +262,19 @@ describe('the release workflow', () => {
   })
 
   it('ships one universal app for Apple Silicon and Intel, asking for the macOS the config names', () => {
-    expect(job('build')).toMatch(
-      /run: rustup target add aarch64-apple-darwin x86_64-apple-darwin\n {8}working-directory: src-tauri\n/,
+    // Each architecture compiles on its own runner; the build job joins them with lipo.
+    expect(job('compile')).toMatch(
+      /matrix:\n {8}target: \[aarch64-apple-darwin, x86_64-apple-darwin\]\n/,
     )
+    expect(job('compile')).toMatch(
+      /run: rustup target add \$\{\{ matrix\.target \}\}\n {8}working-directory: src-tauri\n/,
+    )
+    const bundle = step('Bundle')
+    expect(bundle).toContain(
+      'lipo -create -output src-tauri/target/universal-apple-darwin/release/devot',
+    )
+    // Both architectures must embed the same UI, whose source maps the sentry job uploads once.
+    expect(bundle).toContain('E_RELEASE_UI_DIFFERS')
     const verify = step('Verify and hand over the app')
     expect(verify).toContain(
       'app=src-tauri/target/universal-apple-darwin/release/bundle/macos/Devot.app',
@@ -279,7 +296,8 @@ describe('the release workflow', () => {
     const verify = job('verify')
     expect(verify).toContain('git merge-base --is-ancestor HEAD origin/main')
     expect(verify).toMatch(/fetch-depth: 0/)
-    expect(job('build')).toMatch(/^ {4}needs: verify$/m)
+    expect(job('compile')).toMatch(/^ {4}needs: verify$/m)
+    expect(job('build')).toMatch(/^ {4}needs: \[verify, compile\]$/m)
   })
 
   it('moves the feeds in one job at a time, and reads each back after uploading', () => {
