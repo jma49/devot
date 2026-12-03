@@ -51,9 +51,6 @@ on:
     # Path filters are not evaluated for tags, so every v* tag still runs.
     branches: [main]
     paths: [release-version]
-  # TEMPORARY: lets this pull request build a candidate; removed before merging.
-  pull_request:
-    paths: [.github/workflows/release.yml]
 
 permissions:
   contents: read
@@ -81,7 +78,6 @@ jobs:
           persist-credentials: false
       # Here and not in build, which a candidate skips.
       - name: Check the commit is on main
-        if: github.event_name != 'pull_request'
         env:
           REF: ${{ github.ref_name }}
         run: |
