@@ -94,26 +94,42 @@ export function HtmlPage({
     }
   }, [text])
 
+  // The bar is placed again, and the field sized again, when the pane resizes.
+  const [room, setRoom] = useState({ width: 0, height: 0 })
+  useEffect(() => {
+    const page = section.current
+    if (!page) return
+    const observer = new ResizeObserver(() =>
+      setRoom((was) =>
+        was.width === page.clientWidth && was.height === page.clientHeight
+          ? was
+          : { width: page.clientWidth, height: page.clientHeight },
+      ),
+    )
+    observer.observe(page)
+    return () => observer.disconnect()
+  }, [])
+
   useLayoutEffect(() => {
     const placed = bar.current
     const page = section.current
     const shown = frame.current
-    if (!placed || !page || !shown || !selection) return
+    if (!placed || !page || !shown || !selection || room.width === 0) return
     const css = getComputedStyle(page)
     const px = (name: string) => Number.parseFloat(css.getPropertyValue(name)) || 0
     const margin = px('--space-4')
-    if (revising) placed.style.width = `${Math.min(REVISE_WIDTH, page.clientWidth - 2 * margin)}px`
+    if (revising) placed.style.width = `${Math.min(REVISE_WIDTH, room.width - 2 * margin)}px`
     else placed.style.removeProperty('width')
     const box = selection.box
     const at = placeReviseBar(
       { ...box, x: box.x + shown.offsetLeft, y: box.y + shown.offsetTop },
       { width: placed.offsetWidth, height: placed.offsetHeight },
-      { width: page.clientWidth, height: page.clientHeight },
+      room,
       { gap: px('--space-3'), margin },
     )
     placed.style.left = `${at.left}px`
     placed.style.top = `${at.top}px`
-  }, [selection, revising])
+  }, [selection, revising, room])
 
   const findAgent = useCallback(() => hasAgentSession(noteId), [noteId])
   const send = (route: ReviseRoute, request: string) => {

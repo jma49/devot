@@ -26,6 +26,11 @@ const MAX_PROMPT_BYTES: usize = 256 * 1024;
 const MAX_OUTPUT_BYTES: u64 = 4 * 1024 * 1024;
 /// The tools of Devot's MCP server the resumed conversation may use without asking.
 const ALLOWED_TOOLS: &str = "mcp__devot__read_note mcp__devot__update_note";
+/// Allowing a tool only spares its prompt: every other tool of Devot's server is denied by name.
+const DENIED_TOOLS: &str = "mcp__devot__list_notebooks mcp__devot__search_notes mcp__devot__list_tags \
+     mcp__devot__create_note mcp__devot__append_to_note mcp__devot__trash_note mcp__devot__create_notebook";
+/// The conversation's folder may hold project settings with hooks; none run for a revision.
+const SETTINGS: &str = r#"{"disableAllHooks":true}"#;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Session {
@@ -135,6 +140,10 @@ pub fn resume_args(session: &str, bridge: &str) -> Vec<String> {
         servers.to_string(),
         "--allowedTools".into(),
         ALLOWED_TOOLS.into(),
+        "--disallowedTools".into(),
+        DENIED_TOOLS.into(),
+        "--settings".into(),
+        SETTINGS.into(),
         "--output-format".into(),
         "json".into(),
     ]
@@ -404,6 +413,18 @@ mod tests {
             serde_json::json!(["--cli", "mcp"])
         );
         assert_eq!(args[at("--allowedTools") + 1], ALLOWED_TOOLS);
+        let denied = &args[at("--disallowedTools") + 1];
+        for tool in [
+            "create_note",
+            "append_to_note",
+            "trash_note",
+            "create_notebook",
+        ] {
+            assert!(denied.contains(&format!("mcp__devot__{tool}")));
+        }
+        assert!(!denied.contains("read_note") && !denied.contains("update_note"));
+        let settings: Value = serde_json::from_str(&args[at("--settings") + 1]).unwrap();
+        assert_eq!(settings["disableAllHooks"], true);
         assert_eq!(args[at("--output-format") + 1], "json");
     }
 

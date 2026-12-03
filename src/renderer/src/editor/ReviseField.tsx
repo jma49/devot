@@ -143,7 +143,17 @@ export function ReviseField({
   const status = statusText(state, route)
 
   return (
-    <div className="revise" role="group" aria-label={t('revise.button')}>
+    <div
+      className="revise"
+      role="group"
+      aria-label={t('revise.button')}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || isImeKey(e.nativeEvent)) return
+        e.preventDefault()
+        e.stopPropagation()
+        onClose()
+      }}
+    >
       <div className="revise-row">
         <input
           ref={field}
@@ -162,10 +172,6 @@ export function ReviseField({
             if (e.key === 'Enter') {
               e.preventDefault()
               send()
-            } else if (e.key === 'Escape') {
-              e.preventDefault()
-              e.stopPropagation()
-              onClose()
             }
           }}
         />
