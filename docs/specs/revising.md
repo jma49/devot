@@ -10,7 +10,7 @@ The AI provider's side is Edit with AI in [ai.md](ai.md); HTML documents are in 
   Return sends, Escape gives the buttons back, and either way focus returns to the editor; an input method's Return never sends.
   The field brings its own sheet, adopted by the root it is drawn in (the editor's shadow root or the document), so the editor and the HTML page draw it from one set of rules.
 - **On an HTML page** (`src/renderer/src/htmlPage/HtmlPage.tsx`): selecting text in the page brings up a glass bar with one button, Revise, above the selection (below it when there is no room above, `placeReviseBar`), which grows into the same field.
-  The bar is placed again whenever its size changes (the field loads after the bar opens), so the grown field never covers the selection, and a redraw of the page, which replaces the selection, takes the bar away.
+  The bar is placed again whenever its size changes (the field loads after the bar opens), so the grown field never covers the selection, and a redraw of the page that changes it, which replaces the selection, takes the bar away unless its field is open, which keeps its request and its answer.
   The page sends the selection's text and box as they change or the page scrolls (`src-tauri/page-frame/page.js`); clearing the selection takes the bar away.
   Its routes are Claude Code Session, when found, and Copy as Prompt, each with the HTML document's prompt.
 - **Where it goes** (`ReviseRoute` in `src/renderer/src/revise.ts`): a native menu under the route line lists the ways open to the note, ticked at the current one, and the route last used is the default for the rest of the session.

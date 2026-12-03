@@ -12,6 +12,7 @@ import {
   useRouteMenu,
   type ReviseRoute,
 } from '../revise'
+import { useStable } from '../stable'
 import type { TextStore } from '../textStore'
 import { placeReviseBar, type Box } from './placeBar'
 
@@ -53,6 +54,7 @@ export function HtmlPage({
   const bar = useRef<HTMLDivElement>(null)
   const [selection, setSelection] = useState<Selection | null>(null)
   const [revising, setRevising] = useState(false)
+  const isRevising = useStable(() => revising)
   const showRoutes = useRouteMenu()
 
   useEffect(() => {
@@ -60,7 +62,11 @@ export function HtmlPage({
     if (!element) return
     let port: MessagePort | undefined
     let timer: ReturnType<typeof setTimeout> | undefined
-    const send = () => port?.postMessage({ kind: 'page', html: text.get() })
+    let shown: string | undefined
+    const send = () => {
+      shown = text.get()
+      port?.postMessage({ kind: 'page', html: shown })
+    }
     const connect = () => {
       port?.close()
       setSelection(null)
@@ -82,11 +88,11 @@ export function HtmlPage({
       send()
     }
     element.addEventListener('load', connect)
-    // A redraw replaces the document, and the selection with it.
+    // A redraw replaces the document, and the selection with it; an open field keeps its request and its answer.
     const redraw = () => {
+      if (text.get() === shown) return
       send()
-      setSelection(null)
-      setRevising(false)
+      if (!isRevising()) setSelection(null)
     }
     const unsubscribe = text.subscribe(() => {
       clearTimeout(timer)
@@ -98,7 +104,7 @@ export function HtmlPage({
       element.removeEventListener('load', connect)
       port?.close()
     }
-  }, [text])
+  }, [text, isRevising])
 
   // The bar is placed again, and the field sized again, when the pane resizes.
   const [room, setRoom] = useState({ width: 0, height: 0 })
