@@ -34,9 +34,10 @@ function step(name: string): string {
 
 describe('the release workflow', () => {
   it('saves no Rust cache: a tag cache serves no later tag and crowds out main', () => {
-    const build = job('build')
-    expect(build).toContain('Swatinem/rust-cache@')
-    expect(build).toMatch(/rust-cache@[^\n]*\n(?: {8,}.*\n)*? {10}save-if: false\n/)
+    const compile = job('compile')
+    expect(compile).toContain('Swatinem/rust-cache@')
+    expect(compile).toMatch(/rust-cache@[^\n]*\n(?: {8,}.*\n)*? {10}save-if: false\n/)
+    expect(job('build')).not.toContain('Swatinem/rust-cache@')
   })
 
   it('uploads only feeds it wrote, never an empty placeholder (GitHub refuses one)', () => {
@@ -188,10 +189,16 @@ describe('the release workflow', () => {
     expect(step('Verify and hand over the app')).toContain(
       'ditto -c -k --keepParent "$app" handover/Devot.app.zip',
     )
+    expect(uploads('compile')).toEqual(['binary-${{'])
     const build = step('Build')
-    expect(build).toContain('--bundles app --target universal-apple-darwin --config')
-    expect(build).toContain('signingIdentity: "-"')
-    expect(build).not.toContain('createUpdaterArtifacts')
+    expect(build).toContain('pnpm tauri build --no-bundle --target "${{ matrix.target }}" --config')
+    const bundle = step('Bundle')
+    expect(bundle).toContain('--bundles app --target universal-apple-darwin --config')
+    for (const each of [build, bundle]) {
+      expect(each).toContain('signingIdentity: "-"')
+      expect(each).toContain('requireSignedVersion: true')
+      expect(each).not.toContain('createUpdaterArtifacts')
+    }
   })
 
   it('gives the Sentry token only to the sentry job, which runs no dependency code but sentry-cli', () => {
@@ -206,7 +213,8 @@ describe('the release workflow', () => {
     expect(sentry).toContain('--ignore-scripts "@sentry/cli@$version"')
     expect(sentry).toContain('node scripts/sentry/staged.ts --stage sentry-stage')
     // The build stages the maps and the dSYM in place of uploading them; the app ships neither.
-    expect(step('Build')).toMatch(/^\s+DEVOT_SENTRY_STAGE: .*sentry-stage/m)
+    expect(step('Build the UI')).toMatch(/^\s+DEVOT_SENTRY_STAGE: .*sentry-stage/m)
+    expect(step('Bundle')).toMatch(/^\s+DEVOT_SENTRY_STAGE: .*sentry-stage/m)
     expect(job('build')).toMatch(/name: sentry\n\s+path: sentry-stage\//)
     const staged = readFileSync('scripts/sentry/staged.ts', 'utf8')
     for (const [, from] of staged.matchAll(/^import .* from '([^']+)'$/gm)) {
@@ -255,14 +263,29 @@ describe('the release workflow', () => {
   })
 
   it('ships one universal app for Apple Silicon and Intel, asking for the macOS the config names', () => {
-    expect(job('build')).toMatch(
-      /run: rustup target add aarch64-apple-darwin x86_64-apple-darwin\n {8}working-directory: src-tauri\n/,
+    // Each architecture compiles on its own runner; the build job joins them with lipo.
+    expect(job('compile')).toMatch(
+      /matrix:\n {8}target: \[aarch64-apple-darwin, x86_64-apple-darwin\]\n/,
     )
+    expect(job('compile')).toMatch(
+      /run: rustup target add \$\{\{ matrix\.target \}\}\n {8}working-directory: src-tauri\n/,
+    )
+    const bundle = step('Bundle')
+    expect(bundle).toContain(
+      'lipo -create -output src-tauri/target/universal-apple-darwin/release/devot',
+    )
+    // Both architectures embed the one UI build, whose source maps the sentry job uploads.
+    expect(job('compile')).toMatch(/^ {4}needs: \[verify, ui\]$/m)
+    expect(step('Build')).toContain('build: { beforeBuildCommand: null }')
+    expect(step('Build the UI')).toContain('pnpm ui:release')
     const verify = step('Verify and hand over the app')
     expect(verify).toContain(
       'app=src-tauri/target/universal-apple-darwin/release/bundle/macos/Devot.app',
     )
     expect(verify).toContain('lipo -archs "$app/Contents/MacOS/devot"')
+    // The binaries cross runners in an artifact, which drops a bare file's execute bit.
+    expect(verify).toContain('test -x "$app/Contents/MacOS/devot"')
+    expect(step('Hand over the binary')).toContain('ditto -c -k "$release/devot"')
     expect(verify).toContain('if ! sh scripts/release/universal-archs.sh "$archs"; then')
     expect(verify).toContain('E_RELEASE_NOT_UNIVERSAL')
     expect(verify).toContain('plutil -extract LSMinimumSystemVersion raw')
@@ -279,7 +302,8 @@ describe('the release workflow', () => {
     const verify = job('verify')
     expect(verify).toContain('git merge-base --is-ancestor HEAD origin/main')
     expect(verify).toMatch(/fetch-depth: 0/)
-    expect(job('build')).toMatch(/^ {4}needs: verify$/m)
+    expect(job('ui')).toMatch(/^ {4}needs: verify$/m)
+    expect(job('build')).toMatch(/^ {4}needs: \[verify, ui, compile\]$/m)
   })
 
   it('moves the feeds in one job at a time, and reads each back after uploading', () => {

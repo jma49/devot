@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { candidateRun } from '../../scripts/release/candidate'
+import { candidateArgs, candidateRun } from '../../scripts/release/candidate'
 import { versionFromTag } from '../../scripts/release/release'
 
 type Job = {
   if?: string
   needs?: string[]
   outputs?: Record<string, string>
-  steps: { uses?: string; with?: Record<string, string> }[]
+  steps: { id?: string; if?: string; run?: string; uses?: string; with?: Record<string, string> }[]
 }
 const release = parse(readFileSync('.github/workflows/release.yml', 'utf8')) as {
   on: { push: { tags: string[]; branches: string[]; paths: string[] } }
@@ -73,4 +73,39 @@ it('builds the candidate when a release pull request reaches main, and a tag onl
         'if [ "$TAG" != "$named" ]; then',
       ),
     }).toEqual({ workflow, checked: true })
+})
+
+it('looks for the candidate in the workflow it is asked about, the release workflow by default', () => {
+  expect(candidateArgs(['abc', 'app', 'sentry'])).toEqual({
+    workflow: 'release.yml',
+    sha: 'abc',
+    needed: ['app', 'sentry'],
+  })
+  expect(candidateArgs(['--workflow', 'app-store.yml', 'abc', 'archive'])).toEqual({
+    workflow: 'app-store.yml',
+    sha: 'abc',
+    needed: ['archive'],
+  })
+  expect(() => candidateArgs(['--workflow', '../x', 'abc'])).toThrow('E_RELEASE_CANDIDATE_USAGE')
+})
+
+it('archives the App Store candidate when a release pull request reaches main, and a tag only exports it', () => {
+  const store = parse(readFileSync('.github/workflows/app-store.yml', 'utf8')) as typeof release
+  expect(store.on.push).toEqual({ tags: ['v*'], branches: ['main'], paths: ['release-version'] })
+  expect(store.jobs['verify']!.outputs).toMatchObject({
+    candidate: '${{ steps.candidate.outputs.candidate }}',
+  })
+  const find = store.jobs['verify']!.steps.find((step) => step.id === 'candidate')
+  // A re-run of all jobs or a run by hand archives with a new build number, so an upload is not refused.
+  expect(find?.if).toBe("github.event_name == 'push' && github.run_attempt == 1")
+  expect(find?.run).toContain(
+    'candidate.ts --workflow app-store.yml "$(git rev-parse HEAD)" archive',
+  )
+  expect(store.jobs['build']!.if).toBe(
+    "${{ !cancelled() && !failure() && needs.verify.outputs.candidate == '' }}",
+  )
+  const download = store.jobs['export']!.steps.find((step) =>
+    step.uses?.startsWith('actions/download-artifact'),
+  )
+  expect(download?.with?.['run-id']).toBe('${{ needs.verify.outputs.candidate || github.run_id }}')
 })

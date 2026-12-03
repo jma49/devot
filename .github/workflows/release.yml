@@ -134,13 +134,53 @@ jobs:
         # shellcheck disable=SC2086 # SENTRY is one word or none.
         run: echo "candidate=$(node scripts/release/candidate.ts "$(git rev-parse HEAD)" app $SENTRY)" >> "$GITHUB_OUTPUT"
 
-  build:
+  # Each architecture of the universal app on its own runner, side by side: a release build of the
+  # app crate is one fat-LTO codegen unit, which took 15 to 17 minutes per architecture when the
+  # two ran one after the other in one job.
+  # The UI both architectures embed, built once: two builds give the scripts different names and
+  # debug IDs, and the sentry job uploads one set of source maps.
+  ui:
     needs: verify
     if: ${{ needs.verify.outputs.candidate == '' }}
-    # One universal app for Apple Silicon and Intel, built with the macOS 26 SDK for macOS 15 and
-    # later (minimumSystemVersion in tauri.conf.json).
+    runs-on: macos-26
+    timeout-minutes: 15
+    env:
+      TAG: ${{ needs.verify.outputs.tag }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+      - name: Set the version
+        run: node scripts/release/release.ts set-version "$TAG"
+      - name: Build the UI
+        env:
+          # What Tauri sets for a release build's beforeBuildCommand that the UI reads.
+          TAURI_ENV_PLATFORM: darwin
+          TAURI_ENV_DEBUG: 'false'
+          DEVOT_SENTRY_DSN: ${{ secrets.DEVOT_SENTRY_DSN }}
+          # The maps go here for the sentry job (scripts/sentry/ui.ts).
+          DEVOT_SENTRY_STAGE: ${{ vars.SENTRY_PROJECT != '' && format('{0}/sentry-stage', github.workspace) || '' }}
+        run: |
+          pnpm ui:release
+          mkdir handover
+          ditto -c -k dist handover/dist.zip
+          if [ -d sentry-stage ]; then ditto -c -k sentry-stage handover/sentry-stage.zip; fi
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: ui
+          path: handover/
+          if-no-files-found: error
+          retention-days: 1
+
+  compile:
+    needs: [verify, ui]
+    if: ${{ needs.verify.outputs.candidate == '' }}
     runs-on: macos-26
     timeout-minutes: 60
+    strategy:
+      matrix:
+        target: [aarch64-apple-darwin, x86_64-apple-darwin]
     env:
       TAG: ${{ needs.verify.outputs.tag }}
     steps:
@@ -154,13 +194,18 @@ jobs:
         run: node scripts/release/release.ts set-version "$TAG"
       - run: rustup toolchain install
         working-directory: src-tauri
-      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: rustup target add ${{ matrix.target }}
         working-directory: src-tauri
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           workspaces: src-tauri
           # A tag's cache is readable only by that tag, so saving it only crowds main's out.
           save-if: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: ui
+          path: ui-in
+      - run: ditto -x -k ui-in/dist.zip dist
       - name: Build
         env:
           # Without it the app keeps its data and keychain items under `.local` (data_folder.rs).
@@ -169,27 +214,94 @@ jobs:
           DEVOT_GROK_PLUGIN_ID: ${{ vars.DEVOT_GROK_PLUGIN_ID }}
           PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
           DEVOT_SENTRY_DSN: ${{ secrets.DEVOT_SENTRY_DSN }}
-          # The maps and the dSYM go here for the sentry job (scripts/sentry/ui.ts, debug-files.ts).
-          DEVOT_SENTRY_STAGE: ${{ vars.SENTRY_PROJECT != '' && format('{0}/sentry-stage', github.workspace) || '' }}
         run: |
           if [ -z "$PUBKEY" ]; then
             echo "::error::The updater key is not set up (see docs/releasing.md)."
             exit 1
           fi
-          # Only the app: the notarize job signs it with the Developer ID and
-          # makes the dmg and the updater bundle from it. The "-" identity
-          # signs ad hoc, which that job replaces. The public key turns the
-          # updater on; requireSignedVersion makes it refuse a bundle signed
-          # for another version than the feed announces.
+          # The binary only, embedding the ui job's dist/ (no beforeBuildCommand);
+          # the build job bundles both into one app. The "-" identity signs ad
+          # hoc, which the notarize job replaces. The public key turns the
+          # updater on; requireSignedVersion makes it refuse a bundle signed for
+          # another version than the feed announces.
+          config=$(jq -nc --arg key "$PUBKEY" '{
+            build: { beforeBuildCommand: null },
+            bundle: { macOS: { signingIdentity: "-" } },
+            plugins: { updater: { pubkey: $key, requireSignedVersion: true } }
+          }')
+          pnpm tauri build --no-bundle --target "${{ matrix.target }}" --config "$config"
+      - name: Hand over the binary
+        run: |
+          out=handover/${{ matrix.target }}
+          mkdir -p "$out"
+          release=src-tauri/target/${{ matrix.target }}/release
+          # An artifact drops the execute bit of a bare file; ditto keeps it.
+          ditto -c -k "$release/devot" "$out/devot.zip"
+          ditto -c -k --keepParent "$release/devot.dSYM" "$out/devot.dSYM.zip"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: binary-${{ matrix.target }}
+          path: handover/
+          if-no-files-found: error
+          retention-days: 1
+
+  # Joins the two architectures into the universal app and bundles it.
+  build:
+    needs: [verify, ui, compile]
+    if: ${{ needs.verify.outputs.candidate == '' }}
+    # One universal app for Apple Silicon and Intel, built with the macOS 26 SDK for macOS 15 and
+    # later (minimumSystemVersion in tauri.conf.json).
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      TAG: ${{ needs.verify.outputs.tag }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+      - name: Set the version
+        run: node scripts/release/release.ts set-version "$TAG"
+      # The bundler reads the crate's metadata with the repository's toolchain.
+      - run: rustup toolchain install
+        working-directory: src-tauri
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: binary-*
+          merge-multiple: true
+          path: handover-in
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: ui
+          path: ui-in
+      - name: Bundle
+        env:
+          DEVOT_RELEASE_BUILD: '1'
+          PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+          DEVOT_SENTRY_DSN: ${{ secrets.DEVOT_SENTRY_DSN }}
+          # The dSYMs go here for the sentry job (scripts/sentry/debug-files.ts).
+          DEVOT_SENTRY_STAGE: ${{ vars.SENTRY_PROJECT != '' && format('{0}/sentry-stage', github.workspace) || '' }}
+        run: |
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            release=src-tauri/target/$target/release
+            mkdir -p "$release"
+            ditto -x -k "handover-in/$target/devot.zip" "$release"
+            ditto -x -k "handover-in/$target/devot.dSYM.zip" "$release"
+          done
+          if [ -f ui-in/sentry-stage.zip ]; then ditto -x -k ui-in/sentry-stage.zip sentry-stage; fi
+          mkdir -p src-tauri/target/universal-apple-darwin/release
+          lipo -create -output src-tauri/target/universal-apple-darwin/release/devot \
+            src-tauri/target/aarch64-apple-darwin/release/devot src-tauri/target/x86_64-apple-darwin/release/devot
           config=$(jq -nc --arg key "$PUBKEY" '{
             bundle: { macOS: { signingIdentity: "-" } },
             plugins: { updater: { pubkey: $key, requireSignedVersion: true } }
           }')
-          pnpm tauri build --bundles app --target universal-apple-darwin --config "$config"
+          pnpm tauri bundle --bundles app --target universal-apple-darwin --config "$config"
       - name: Verify and hand over the app
         run: |
           app=src-tauri/target/universal-apple-darwin/release/bundle/macos/Devot.app
           codesign --verify --deep --strict "$app"
+          test -x "$app/Contents/MacOS/devot"
           archs=$(lipo -archs "$app/Contents/MacOS/devot")
           if ! sh scripts/release/universal-archs.sh "$archs"; then
             echo "::error::E_RELEASE_NOT_UNIVERSAL: the app holds $archs, not both arm64 and x86_64."
