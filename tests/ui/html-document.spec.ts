@@ -143,10 +143,13 @@ test('the open field leaves the selected text in view', async ({ page }) => {
   await heading.selectText()
   await page.getByRole('button', { name: 'Revise', exact: true }).click()
   await expect(page.getByRole('textbox', { name: 'How should it change?' })).toBeFocused()
-  const field = (await page.locator('.html-page-revise').boundingBox())!
-  const text = (await heading.boundingBox())!
-  const apart = field.y + field.height <= text.y || field.y >= text.y + text.height
-  expect(apart).toBe(true)
+  await expect
+    .poll(async () => {
+      const field = (await page.locator('.html-page-revise').boundingBox())!
+      const text = (await heading.boundingBox())!
+      return field.y + field.height <= text.y || field.y >= text.y + text.height
+    })
+    .toBe(true)
 })
 
 test('a redraw of the page takes away the Revise bar of the selection it replaced', async ({
@@ -172,4 +175,19 @@ test('a page that sets no background stays light, so its text is readable in dar
     'background-color',
     'rgb(255, 255, 255)',
   )
+})
+
+test('an open field keeps its request when the page redraws', async ({ page }) => {
+  await mode(page, 'Split').click()
+  await htmlDocument(page).getByRole('heading', { name: 'Quarterly plan' }).selectText()
+  await page.getByRole('button', { name: 'Revise', exact: true }).click()
+  const field = page.getByRole('textbox', { name: 'How should it change?' })
+  await field.fill('Call it the yearly plan')
+  await page
+    .getByRole('textbox', { name: 'Note body' })
+    .evaluate((body: HTMLElement) => body.focus())
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.keyboard.insertText('\n')
+  await expect(htmlDocument(page).locator('#ran')).toHaveText('script ran')
+  await expect(field).toHaveValue('Call it the yearly plan')
 })
