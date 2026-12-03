@@ -154,7 +154,8 @@ Every PR must test the logic it changes, which review checks.
   They are the only jobs that run the shipping app, so it is what catches a web view that fails to move between the tabs or a tab item without a name.
   A failed shard, the smoke shard included, uploads its result bundle as the `iphone-ui-xcresult-<shard>` artifact, with each audit issue's element and the screenshots.
   So does a shard whose test passed only on its retry: the failed attempt's screens and trees are the only evidence of the flake, and a green job dropped them.
-  A merge queue run runs it only when its changes reach `src-tauri/apple/`, `src-tauri/gen/apple/`, `src-tauri/src/native/ios/`, a `screens/` folder, `src/renderer/src/phone/` or the scripts that run it (`scripts/ci/changed-code.sh`); a pull request never runs it; a push to main runs it unless the push changes only documentation or the merge queue already tested its commit; a nightly or manual run always includes it.
+  A full run (above), and any run whose change detection fell back to running everything, includes it.
+  Otherwise a merge queue run runs it only when its changes reach `src-tauri/apple/`, `src-tauri/gen/apple/`, `src-tauri/src/native/ios/`, a `screens/` folder, `src/renderer/src/phone/` or the scripts that run it (`scripts/ci/changed-code.sh`); a pull request never runs it; and a push to main leaves it out when the push changes only documentation or the merge queue already tested its commit.
 - CI runs on every pull request, every push to main, or when started by hand.
   A pull request runs only the jobs its changed files need: `scripts/ci/changed-code.sh` says which paths need the web and the Rust jobs, `scripts/ci/ui-plan.ts` picks the UI specs (docs/development.md, Targeted UI CI) and `scripts/ci/vitest-plan.ts` the Vitest files (docs/development.md, Targeted unit tests).
   Lint, the type check, the generated-file checks, the builds and the test shards run in parallel jobs.
