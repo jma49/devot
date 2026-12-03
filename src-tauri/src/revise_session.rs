@@ -191,6 +191,29 @@ fn run(cli: &Path, session: &Session, bridge: &str, prompt: &str) -> Result<(), 
 }
 
 static FOUND: Mutex<Vec<(String, Instant, Option<Session>)>> = Mutex::new(Vec::new());
+/// Notes with a revision still running: a second one waits its turn, so two runs never write the note over each other.
+static RUNNING: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+struct Running(String);
+
+impl Running {
+    fn start(note_id: &str) -> Result<Self, &'static str> {
+        let mut running = RUNNING.lock().map_err(|_| "E_REVISE_SESSION_FAILED")?;
+        if running.iter().any(|id| id == note_id) {
+            return Err("E_REVISE_BUSY");
+        }
+        running.push(note_id.to_owned());
+        Ok(Self(note_id.to_owned()))
+    }
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        if let Ok(mut running) = RUNNING.lock() {
+            running.retain(|id| *id != self.0);
+        }
+    }
+}
 
 fn home() -> Result<PathBuf, &'static str> {
     std::env::home_dir()
@@ -245,6 +268,7 @@ pub async fn revise_session_send(note_id: String, prompt: String) -> Result<(), 
             return Err("E_REVISE_PROMPT");
         }
         let session = cached_session(&note_id)?.ok_or("E_REVISE_NO_SESSION")?;
+        let _running = Running::start(&note_id)?;
         let cli = claude_cli().ok_or("E_REVISE_NO_CLAUDE")?;
         let bridge = std::env::current_exe().map_err(|_| "E_REVISE_NO_APP")?;
         let bridge = bridge.to_str().ok_or("E_REVISE_NO_APP")?;
@@ -275,6 +299,14 @@ mod tests {
             .unwrap()
             .set_modified(at)
             .unwrap();
+    }
+
+    #[test]
+    fn a_note_takes_one_revision_at_a_time() {
+        let first = Running::start(NOTE).unwrap();
+        assert_eq!(Running::start(NOTE).err(), Some("E_REVISE_BUSY"));
+        drop(first);
+        assert!(Running::start(NOTE).is_ok());
     }
 
     #[test]
