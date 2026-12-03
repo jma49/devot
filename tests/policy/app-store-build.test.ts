@@ -239,11 +239,13 @@ describe('the App Store workflow', () => {
 
   it('signs, exports and uploads only for a tag, in the release environment', () => {
     expect(workflow).toMatch(
-      /^on:\n {2}push:\n {4}tags: \['v\*'\]\n {2}workflow_dispatch:\n {2}pull_request:\n/m,
+      /^on:\n {2}push:\n {4}tags: \['v\*'\]\n(?: {4}.*\n)* {2}workflow_dispatch:\n {2}pull_request:\n/m,
     )
     const exporting = job('export')
     expect(exporting).toMatch(/^ {4}needs: \[verify, build\]$/m)
-    expect(exporting).toMatch(/^ {4}if: github\.ref_type == 'tag'$/m)
+    expect(exporting).toMatch(
+      /^ {4}if: \$\{\{ !cancelled\(\) && !failure\(\) && github\.ref_type == 'tag' \}\}$/m,
+    )
     expect(exporting).toMatch(/^ {4}environment: release$/m)
     expect(job('verify')).toMatch(/^ {4}if: github\.ref_type == 'tag'$/m)
     expect(jobNames().filter((name) => /^ {4}environment:/m.test(job(name)))).toEqual(['export'])
