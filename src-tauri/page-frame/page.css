@@ -5,7 +5,11 @@ body {
   overflow: hidden;
 }
 
+/* A document that sets no background is shown on a light page, as a browser shows it, so its default dark text stays
+   readable in Devot's dark appearance. */
 iframe {
+  color-scheme: light;
+  background-color: Canvas;
   display: block;
   width: 100%;
   height: 100%;

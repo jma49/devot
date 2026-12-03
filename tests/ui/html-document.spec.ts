@@ -136,3 +136,40 @@ test('Revise hands the change to the Claude Code conversation that wrote the pag
   expect(sent[0]!.args.prompt).toMatch(/^Revise an HTML document in Devot/)
   expect(sent[0]!.args.prompt).toContain('> Quarterly plan')
 })
+
+test('the open field leaves the selected text in view', async ({ page }) => {
+  await mode(page, 'Page').click()
+  const heading = htmlDocument(page).getByRole('heading', { name: 'Quarterly plan' })
+  await heading.selectText()
+  await page.getByRole('button', { name: 'Revise', exact: true }).click()
+  await expect(page.getByRole('textbox', { name: 'How should it change?' })).toBeFocused()
+  const field = (await page.locator('.html-page-revise').boundingBox())!
+  const text = (await heading.boundingBox())!
+  const apart = field.y + field.height <= text.y || field.y >= text.y + text.height
+  expect(apart).toBe(true)
+})
+
+test('a redraw of the page takes away the Revise bar of the selection it replaced', async ({
+  page,
+}) => {
+  await mode(page, 'Split').click()
+  await htmlDocument(page).getByRole('heading', { name: 'Quarterly plan' }).selectText()
+  const revise = page.getByRole('button', { name: 'Revise', exact: true })
+  await expect(revise).toBeVisible()
+  await page.getByRole('textbox', { name: 'Note body' }).click()
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.keyboard.insertText('\n')
+  await expect(revise).toHaveCount(0)
+})
+
+test('a page that sets no background stays light, so its text is readable in dark appearance', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await mode(page, 'Page').click()
+  await expect(htmlDocument(page).locator('#ran')).toHaveText('script ran')
+  await expect(page.frameLocator('iframe.html-page-frame').locator('iframe')).toHaveCSS(
+    'background-color',
+    'rgb(255, 255, 255)',
+  )
+})
