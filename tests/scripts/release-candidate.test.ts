@@ -96,8 +96,8 @@ it('archives the App Store candidate when a release pull request reaches main, a
     candidate: '${{ steps.candidate.outputs.candidate }}',
   })
   const find = store.jobs['verify']!.steps.find((step) => step.id === 'candidate')
-  // A re-run of all jobs archives with a new build number, so a retried upload is not a duplicate.
-  expect(find?.if).toBe('github.run_attempt == 1')
+  // A re-run of all jobs or a run by hand archives with a new build number, so an upload is not refused.
+  expect(find?.if).toBe("github.event_name == 'push' && github.run_attempt == 1")
   expect(find?.run).toContain(
     'candidate.ts --workflow app-store.yml "$(git rev-parse HEAD)" archive',
   )

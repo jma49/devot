@@ -118,11 +118,12 @@ jobs:
 
       # Runs the dependencies' code (pnpm install, build scripts, build.rs) with a read-only token and
       # no secret but Sentry's DSN, which ships in the app anyway. The archive it hands over is unsigned.
-      # A re-run of all jobs archives afresh: its build number grows with the attempt, so it can
-      # upload after an earlier attempt's upload of the candidate went through.
+      # Only a tag push's first attempt takes the candidate. A re-run of all jobs, or a run started
+      # by hand on the tag, archives afresh with a newer build number, for when App Store Connect
+      # already has the candidate's build or a higher one of the same version.
       - name: Find the candidate archived on this commit
         id: candidate
-        if: github.run_attempt == 1
+        if: github.event_name == 'push' && github.run_attempt == 1
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: echo "candidate=$(node scripts/release/candidate.ts --workflow app-store.yml "$(git rev-parse HEAD)" archive)" >> "$GITHUB_OUTPUT"
