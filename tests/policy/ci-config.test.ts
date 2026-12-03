@@ -510,6 +510,11 @@ it('CI tests the StoreKit bridge and builds the iPhone app with it, and the Rust
   // Each job boots a simulator and builds the package before its first test, so two share the classes.
   // One job: each more spent six minutes of a macOS runner booting a simulator and building.
   expect(ci.jobs['ios-app']!.strategy).toBeUndefined()
+  // The build reuses Xcode's compilation cache from earlier runs.
+  expect(app).toContain('restore-keys: xcode-cas-screens-')
+  expect(app).toContain('DEVOT_COMPILATION_CACHE: ${{ runner.temp }}/xcode-cas')
+  const screens = read('scripts/ci/devot-screens-tests.sh')
+  expect(screens).toContain('COMPILATION_CACHE_CAS_PATH="$DEVOT_COMPILATION_CACHE"')
   // The release check builds the package twice more; pull requests leave it to the merge queue.
   const releaseCheck = ci.jobs['ios-app']!.steps.find(
     (step) => step.run === 'sh scripts/ci/devot-screens-release-check.sh',

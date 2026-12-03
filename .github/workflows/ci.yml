@@ -651,7 +651,28 @@ jobs:
           device=$(xcrun simctl list devices available --json | node scripts/ci/iphone-simulator.ts --os "$DEVOT_IOS")
           echo "DEVOT_SIMULATOR=$device" >> "$GITHUB_ENV"
           nohup xcrun simctl boot "$device" >>"$RUNNER_TEMP/simulator-boot.log" 2>&1 &
+      # Xcode's compilation cache (scripts/ci/devot-screens-tests.sh): main's runs save it, every run
+      # starts from the newest; a store past 2 GB starts over so it cannot grow without bound.
+      - id: xcode-cas
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/xcode-cas
+          key: xcode-cas-screens-${{ github.sha }}
+          restore-keys: xcode-cas-screens-
       - run: sh scripts/ci/devot-screens-tests.sh
+        env:
+          DEVOT_COMPILATION_CACHE: ${{ runner.temp }}/xcode-cas
+      - id: xcode-cas-size
+        if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request') }}
+        run: |
+          size=$(du -sm "$RUNNER_TEMP/xcode-cas" 2>/dev/null | cut -f1)
+          echo "Xcode compilation cache: ${size:-0} MB"
+          if [ -n "$size" ] && [ "$size" -le 2048 ]; then echo keep=true >> "$GITHUB_OUTPUT"; fi
+      - if: ${{ !cancelled() && steps.xcode-cas-size.outputs.keep == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/xcode-cas
+          key: ${{ steps.xcode-cas.outputs.cache-primary-key }}-${{ github.run_attempt }}
       # The spike harness is built into a debug app only (docs/specs/iphone-screens.md, Spikes).
       - if: github.event_name != 'pull_request'
         run: sh scripts/ci/devot-screens-release-check.sh
