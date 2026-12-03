@@ -142,7 +142,7 @@ test('the toolbar shows for a selection: one outlined box of named SF Symbol but
     ['Task List', 'checkmark.square'],
     ['Quote', 'text.quote'],
     ['Alert', 'megaphone'],
-    ['Edit with AI', 'sparkles'],
+    ['Revise', 'text.bubble'],
   ]
   await expect(toolbar(page).getByRole('button')).toHaveCount(names.length)
   for (const [name, symbol] of names) {
@@ -585,7 +585,7 @@ async function buttonRows(page: Page) {
   })
 }
 
-const GROUP_STARTS = ['Heading', 'Inline Code', 'Bulleted List', 'Edit with AI']
+const GROUP_STARTS = ['Heading', 'Inline Code', 'Bulleted List', 'Revise']
 
 test('a narrow editor wraps the toolbar onto more rows between its groups, every button shown, no sideways scroll', async ({
   page,
@@ -664,7 +664,7 @@ test('a tooltip of a button on the second row shows by its own row, inside the e
   await mode(page, 'Split').click()
   await selectWord(page, 12, 'note')
   await expect.poll(async () => (await buttonRows(page)).rows).toBeGreaterThan(1)
-  const ai = button(page, 'Edit with AI')
+  const ai = button(page, 'Revise')
   await ai.hover()
   const tip = page.getByRole('tooltip')
   await expect(tip).toBeVisible()

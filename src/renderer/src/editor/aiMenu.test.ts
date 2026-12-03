@@ -1,11 +1,13 @@
 import { EditorSelection, EditorState } from '@codemirror/state'
 import { describe, expect, it } from 'vitest'
 import { AI_EDIT_PRESETS } from '../../../core/aiEdit'
-import { AI_MENU, aiEditStart } from './aiMenu'
+import { aiEditStart, aiMenuEntries } from './aiMenu'
 
 describe('the AI menu', () => {
   it('offers every preset once, then a custom instruction', () => {
-    const choices = AI_MENU.flat().map((entry) => entry.action)
+    const choices = aiMenuEntries((choice) => choice)
+      .flat()
+      .map((entry) => entry.action)
     expect([...choices].sort()).toEqual([...AI_EDIT_PRESETS, 'prompt'].sort())
     expect(choices.at(-1)).toBe('prompt')
   })

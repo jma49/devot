@@ -38,6 +38,8 @@
     "allow-open-external",
     "allow-ai-generate",
     "allow-ai-stream",
+    "allow-revise-session-find",
+    "allow-revise-session-send",
     "allow-ai-stream-cancel",
     "allow-ai-settings-get",
     "allow-licence-get",

@@ -9,11 +9,12 @@ export interface SummaryFacts {
   backlinks: number
   words: number
   updatedAt: number
+  html?: boolean
 }
 
 /**
  * Task progress, properties and backlinks where the note has them, then the words; a note with none
- * of the first three says when it was last updated instead.
+ * of the first three says when it was last updated instead. An HTML document says so last.
  */
 export function summaryText(facts: SummaryFacts, locale: string, now: number): string {
   const parts: string[] = []
@@ -43,5 +44,6 @@ export function summaryText(facts: SummaryFacts, locale: string, now: number): s
     )
   }
   parts.push(countOf(facts.words, locale, 'noteInfo.wordsOne', 'noteInfo.wordsOther'))
+  if (facts.html) parts.push(t('noteInfo.summaryHtml'))
   return parts.join(t('noteInfo.summarySeparator'))
 }

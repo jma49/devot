@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-revise-session-send"
+description = "Enables the revise_session_send command without any pre-configured scope."
+commands.allow = ["revise_session_send"]
+
+[[permission]]
+identifier = "deny-revise-session-send"
+description = "Denies the revise_session_send command without any pre-configured scope."
+commands.deny = ["revise_session_send"]

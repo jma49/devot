@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
+import { isHtmlDocument } from '../../../core/htmlDocument'
 import type { EditorHandle } from '../editor/handle'
 import { PropertyEditor } from './PropertyEditor'
 import { createPortal } from 'react-dom'
@@ -213,6 +214,7 @@ export function NoteInfoSummary(props: NoteInfoSummaryProps) {
           backlinks: backlinks?.length ?? 0,
           words: facts.words,
           updatedAt: info.updatedAt,
+          html: isHtmlDocument(markdown),
         },
         locale,
         now,

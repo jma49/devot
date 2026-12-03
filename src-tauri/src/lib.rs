@@ -73,6 +73,8 @@ mod note_window;
 pub mod page_setup;
 mod pending;
 mod plugins;
+#[cfg(desktop)]
+mod revise_session;
 #[cfg(any(target_os = "ios", test))]
 mod screens;
 mod semantic;
@@ -295,6 +297,10 @@ pub fn run() {
             mcp_clients::settings_mcp_disconnect,
             #[cfg(desktop)]
             mcp_clients::settings_mcp_open_extension,
+            #[cfg(desktop)]
+            revise_session::revise_session_find,
+            #[cfg(desktop)]
+            revise_session::revise_session_send,
             #[cfg(desktop)]
             background::background_state,
             #[cfg(desktop)]

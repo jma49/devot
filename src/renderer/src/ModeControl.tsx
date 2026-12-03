@@ -16,15 +16,31 @@ const SEGMENT_MODES: { mode: Mode; icon: IconName; label: MessageKey; command: C
   { mode: 'preview', icon: 'mode.preview', label: 'mode.preview', command: 'view.preview' },
 ]
 
-export function ModeControl({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => void }) {
+/** An HTML document has no Write: its source, both, or its page. */
+const HTML_SEGMENT_MODES: typeof SEGMENT_MODES = [
+  { mode: 'edit', icon: 'mode.edit', label: 'mode.source', command: 'view.edit' },
+  { mode: 'split', icon: 'mode.split', label: 'mode.split', command: 'view.split' },
+  { mode: 'preview', icon: 'mode.preview', label: 'mode.page', command: 'view.preview' },
+]
+
+export function ModeControl({
+  mode,
+  htmlDocument = false,
+  onChange,
+}: {
+  mode: Mode
+  htmlDocument?: boolean
+  onChange: (mode: Mode) => void
+}) {
   const group = useRef<HTMLDivElement>(null)
+  const segments = htmlDocument ? HTML_SEGMENT_MODES : SEGMENT_MODES
   useSegmentSlide(
     group,
-    SEGMENT_MODES.findIndex((m) => m.mode === mode),
+    segments.findIndex((m) => m.mode === mode),
   )
   return (
     <div ref={group} className="segmented" role="group" aria-label={t('mode.label')}>
-      {SEGMENT_MODES.map((m) => (
+      {segments.map((m) => (
         <button
           key={m.mode}
           type="button"

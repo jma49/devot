@@ -52,11 +52,11 @@ export function AiEditSheet(props: {
   const [phase, setPhase] = useState<Phase>(
     locked
       ? { kind: 'failed', code: LICENCE_REQUIRED }
-      : start.choice === 'prompt'
+      : start.choice === 'prompt' && start.prompt === undefined
         ? { kind: 'prompt' }
         : { kind: 'asking', streamed: '' },
   )
-  const [prompt, setPrompt] = useState('')
+  const [prompt, setPrompt] = useState(start.prompt ?? '')
   const [rejected, setRejected] = useState<ReadonlySet<number>>(new Set())
   const [busy, setBusy] = useState(false)
   // Only the latest request's answer is shown; Discard, Escape, Retry, or unmounting cancels any earlier stream.
@@ -131,13 +131,20 @@ export function AiEditSheet(props: {
   )
   const again = () => ask(start.choice === 'prompt' ? { prompt } : { preset: start.choice })
 
-  // The pick in the menu was the user's request; asked once (React runs effects twice in development).
+  // The pick in the menu, or the instruction sent from the Revise field, was the user's request; asked once (React
+  // runs effects twice in development).
   const started = useRef(false)
   useEffect(() => {
-    if (started.current || start.choice === 'prompt' || locked) return
+    const given: AiEditAsk | null =
+      start.choice !== 'prompt'
+        ? { preset: start.choice }
+        : start.prompt === undefined
+          ? null
+          : { prompt: start.prompt }
+    if (started.current || locked || !given) return
     started.current = true
-    ask({ preset: start.choice })
-  }, [ask, start.choice, locked])
+    ask(given)
+  }, [ask, start.choice, start.prompt, locked])
 
   const close = () => {
     cancelActive()

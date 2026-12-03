@@ -3905,6 +3905,7 @@ div.card-placeholder {
 /* An HTML document's page takes the preview's place (htmlPage/HtmlPage.tsx); the document draws its own page. */
 .panes > .html-page {
   grid-area: 1 / -2 / 2 / -1;
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -3915,31 +3916,60 @@ div.card-placeholder {
   grid-area: 1 / -3 / 2 / -2;
 }
 
-.html-page-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--size-editor-keyline);
-  border-bottom: 1px solid var(--color-line-hairline);
-}
-
-.html-page-bar .caption {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.html-page-copy {
-  flex: none;
-}
-
 .html-page-frame {
   flex: 1;
   width: 100%;
   min-height: 0;
   border: 0;
   background: transparent;
+}
+
+/* The selection's Revise bar over the page: the editor's floating bar in the document, growing into the field (ReviseField). */
+.html-page-revise {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-height: var(--size-float-toolbar-height);
+  padding: var(--size-float-toolbar-end);
+  border-radius: var(--radius-floating-bar);
+  background: var(--glass-material-bg);
+  backdrop-filter: var(--glass-backdrop, none);
+  -webkit-backdrop-filter: var(--glass-backdrop, none);
+  box-shadow:
+    var(--glass-rim),
+    0 var(--shadow-float-bar-y) var(--shadow-float-bar-blur) var(--color-shadow-float-bar);
+  color: var(--color-text-secondary);
+  font-family: var(--font-family-ui);
+  animation: popover-in var(--motion-duration-popover) var(--motion-easing-move);
+}
+
+.html-page-revise[data-revising] {
+  display: block;
+}
+
+.html-page-revise-button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--size-float-button);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-capsule);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-body);
+}
+
+.html-page-revise-button:hover {
+  background-color: var(--color-fill-tool-hover);
+}
+
+.html-page-revise-button:focus-visible {
+  outline: var(--size-focus-ring) solid var(--color-focus-ring);
+  outline-offset: var(--size-focus-ring);
 }
 
 .panes > .inspector {

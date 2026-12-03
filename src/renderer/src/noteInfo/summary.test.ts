@@ -45,6 +45,12 @@ describe('the note summary', () => {
     )
   })
 
+  it('names an HTML document after its length', () => {
+    expect(summaryText(facts({ words: 59, html: true }), 'en', now)).toBe(
+      'Updated 5 min ago · 59 words · HTML page',
+    )
+  })
+
   it('writes the numbers for the locale', () => {
     expect(summaryText(facts({ words: 1284, properties: 1000 }), 'de', now)).toContain('1.284')
   })

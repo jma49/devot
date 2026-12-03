@@ -1,10 +1,8 @@
-// Edit with AI: the presets as a native menu, under the selection toolbar's AI button and as a submenu of the editor's
-// menu. Picking one hands the selection to the window, which asks for a proposal (AiEditSheet).
+// Edit with AI: the presets as a submenu of the editor's menu, and the selection toolbar's Revise field sent to the AI
+// provider. Either hands the selection to the window, which asks for a proposal (AiEditSheet).
 import type { EditorState } from '@codemirror/state'
-import type { EditorView } from '@codemirror/view'
-import { useCallback } from 'react'
 import type { AiEditPreset } from '../../../core/aiEdit'
-import { useContextMenu, type MenuEntry, type MenuGroups } from '../contextMenu'
+import type { MenuEntry } from '../contextMenu'
 import type { MessageKey } from '../i18n'
 
 export type AiEditChoice = AiEditPreset | 'prompt'
@@ -14,11 +12,11 @@ export interface AiEditStart {
   from: number
   text: string
   choice: AiEditChoice
+  /** With `choice` 'prompt': the instruction already given (the Revise field), asked at once. */
+  prompt?: string
 }
 
 export type StartAiEdit = (start: AiEditStart) => void
-
-export type ShowAiMenu = (view: EditorView, anchor: Element) => Promise<void>
 
 export const aiChoiceLabel = (choice: AiEditChoice): MessageKey => `aiEdit.preset.${choice}`
 
@@ -37,12 +35,6 @@ export function aiMenuEntries<A extends string, T>(
   )
 }
 
-export interface AiMenuTarget {
-  view: EditorView
-}
-
-export const AI_MENU: MenuGroups<AiEditChoice, AiMenuTarget> = aiMenuEntries((choice) => choice)
-
 /** The main selection, or null when it is empty or only white space. */
 export function aiEditSelection(state: EditorState): { from: number; text: string } | null {
   const { from, to } = state.selection.main
@@ -53,19 +45,4 @@ export function aiEditSelection(state: EditorState): { from: number; text: strin
 export function aiEditStart(state: EditorState, choice: AiEditChoice): AiEditStart | null {
   const selection = aiEditSelection(state)
   return selection && { ...selection, choice }
-}
-
-export function useAiMenu(start: (view: EditorView, choice: AiEditChoice) => void): ShowAiMenu {
-  const pick = useCallback(
-    (choice: AiEditChoice, target: AiMenuTarget) => start(target.view, choice),
-    [start],
-  )
-  const show = useContextMenu('aiEdit', AI_MENU, pick)
-  return useCallback(
-    (view: EditorView, anchor: Element) => {
-      const box = anchor.getBoundingClientRect()
-      return show({ view }, { x: box.left, y: box.bottom })
-    },
-    [show],
-  )
 }

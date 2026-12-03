@@ -42,7 +42,14 @@ function refs(overrides: Partial<NoteEditorRefs> = {}): NoteEditorRefs {
     suggestFailed: { current: undefined },
     alertMenu: { current: async () => undefined },
     aiEdit: { current: undefined },
-    aiMenu: { current: async () => {} },
+    reviser: {
+      current: {
+        routes: () => ['copy'],
+        findAgent: async () => false,
+        showRoutes: async () => {},
+        send: async () => {},
+      },
+    },
     imageHandlers: { current: { open: undefined, menu: undefined } },
     locked: { current: 'none' },
     countsReport: { current: undefined },

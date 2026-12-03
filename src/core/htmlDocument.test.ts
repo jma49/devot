@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  htmlHeadline,
-  htmlText,
-  isHtmlDocument,
-  revisionPrompt,
-  type PromptLabels,
-} from './htmlDocument'
+import { htmlHeadline, htmlText, isHtmlDocument } from './htmlDocument'
 
 const page = () => '<!doctype html>\n<html><head></head><body><p>Hi</p></body></html>'
 
@@ -27,34 +21,6 @@ describe('isHtmlDocument', () => {
   it('reads only the head of a long note', () => {
     expect(isHtmlDocument(`${' '.repeat(2000)}<!doctype html>`)).toBe(false)
     expect(isHtmlDocument(`<!doctype html>${'x'.repeat(5_000_000)}`)).toBe(true)
-  })
-})
-
-describe('revisionPrompt', () => {
-  const labels: PromptLabels = {
-    intro: (title, id) => `Revise "${title}" (${id})`,
-    selection: 'Change this part',
-    ask: 'Use update_note.',
-  }
-
-  it('names the note and quotes the selected part', () => {
-    expect(revisionPrompt({ id: 'id1', title: 'Plan' }, labels, ' Totals\nrow ')).toBe(
-      [
-        'Revise "Plan" (id1)',
-        '',
-        'Change this part:',
-        '> Totals',
-        '> row',
-        '',
-        'Use update_note.',
-      ].join('\n'),
-    )
-  })
-
-  it('leaves out a selection that is only white space', () => {
-    expect(revisionPrompt({ id: 'id1', title: 'Plan' }, labels, ' \n ')).toBe(
-      'Revise "Plan" (id1)\n\nUse update_note.',
-    )
   })
 })
 
