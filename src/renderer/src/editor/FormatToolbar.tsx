@@ -244,7 +244,9 @@ function createToolbar(
     dom.toggleAttribute('data-revising', on)
     layout = ''
     if (on) dom.toggleAttribute('data-wrapped', false)
-    fit({ left: 0, right: room })
+    const { rewrapped } = fit({ left: 0, right: room })
+    // The editor may have narrowed while the field was open: the buttons come back on the rows that fit now.
+    if (!on && rewrapped) render(view.state)
     view.requestMeasure()
   }
   let anchorX = 0
