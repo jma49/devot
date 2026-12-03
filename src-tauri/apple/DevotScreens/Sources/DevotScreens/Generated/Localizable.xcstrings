@@ -15148,23 +15148,6 @@
         }
       }
     },
-    "htmlPage.copyPromptTitle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copy a prompt that asks an agent to revise this page, with the part you selected"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "复制一段提示词，让 Agent 修改这个页面，附带你选中的部分"
-          }
-        }
-      }
-    },
     "htmlPage.label" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21795,6 +21778,23 @@
         }
       }
     },
+    "mode.page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "页面"
+          }
+        }
+      }
+    },
     "mode.preview" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21808,6 +21808,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "预览"
+          }
+        }
+      }
+    },
+    "mode.source" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "源码"
           }
         }
       }
@@ -22947,6 +22964,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "设定"
+          }
+        }
+      }
+    },
+    "noteInfo.summaryHtml" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML page"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML 页面"
           }
         }
       }

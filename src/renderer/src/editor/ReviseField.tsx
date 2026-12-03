@@ -1,22 +1,19 @@
 // The selection toolbar grown into a field (docs/specs/revising.md): the change asked for, a Send button and where the
-// request goes. Enter sends, Escape goes back to the buttons, and the selection stays as it was.
+// request goes. Enter sends, Escape goes back to the buttons, and the selection stays as it was. A note's toolbar and an
+// HTML page's bar both show it: its sheet is adopted by the root it is drawn in, the editor's shadow root or the document.
 import type { EditorView } from '@codemirror/view'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { errorCode } from '../../../core/errors'
 import { logFailure } from '../failure'
 import { t } from '../i18n'
 import { Icon } from '../icons/Icon'
 import { isImeKey } from '../ime'
-import { routeLabel, type ReviseRoute, type RouteMenuTarget } from '../revise'
+import { routeLabel, type ReviseRoute, type ShowRoutes } from '../revise'
 
 /** How the editor's owner revises a selection; `send` resolves once the request has gone its way. */
 export interface Reviser {
   routes: () => readonly ReviseRoute[]
-  showRoutes: (
-    anchor: Element,
-    target: RouteMenuTarget,
-    pick: (route: ReviseRoute) => void,
-  ) => Promise<void>
+  showRoutes: ShowRoutes
   send: (view: EditorView, route: ReviseRoute, request: string) => Promise<void>
 }
 
@@ -28,16 +25,50 @@ let lastRoute: ReviseRoute | undefined
 
 type State = { kind: 'typing' } | { kind: 'sending' } | { kind: 'copied' } | { kind: 'failed' }
 
+const fieldRadius = 'calc(var(--radius-floating-bar) - var(--size-float-toolbar-end))'
+
+const CSS = `
+@keyframes revise-in { from { opacity: 0 } }
+.revise { display: flex; flex-direction: column; gap: var(--space-2); animation: revise-in var(--motion-duration-fade) var(--motion-easing-standard); }
+.revise-row { display: flex; align-items: center; gap: var(--space-3); }
+.revise-input { flex: 1; min-width: 0; height: var(--size-float-button); box-sizing: border-box; margin: 0; padding: 0 var(--space-4); border: 0; border-radius: ${fieldRadius}; outline: none; background-color: var(--color-fill-control); color: var(--color-text-primary); font: inherit; font-size: var(--font-size-body); }
+.revise-input::placeholder { color: var(--color-text-tertiary); }
+.revise-input:focus-visible { box-shadow: inset 0 0 0 1px var(--color-focus-ring); }
+.revise-send { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: var(--size-float-button); height: var(--size-float-button); padding: 0; border: 0; border-radius: var(--radius-capsule); background-color: var(--color-accent-fill); color: var(--color-accent-on-fill); transition: background-color var(--motion-duration-color) var(--motion-easing-standard); }
+.revise-send:disabled { background-color: var(--color-fill-track); color: var(--color-text-tertiary); }
+.revise-send:focus-visible, .revise-route:focus-visible { outline: var(--size-focus-ring) solid var(--color-focus-ring); outline-offset: var(--size-focus-ring); }
+.revise-route { display: flex; align-self: flex-start; align-items: center; gap: var(--space-2); height: var(--size-menu-row); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-button); background-color: transparent; color: var(--color-text-secondary); font: inherit; font-size: var(--font-size-footnote); white-space: nowrap; }
+.revise-route:hover { background-color: var(--color-fill-tool-hover); }
+.revise-route[data-state="failed"] { color: var(--color-text-destructive); }
+.revise .icon { display: block; flex-shrink: 0; background-color: currentColor; }
+.revise .icon-svg { display: block; flex-shrink: 0; }
+.revise .icon-sm { width: var(--size-icon-sm); height: var(--size-icon-sm); }
+.revise .icon-xs { width: var(--space-5); height: var(--space-5); }
+`
+
+let sheet: CSSStyleSheet | undefined
+
+function adoptSheet(root: Node) {
+  if (!(root instanceof Document || root instanceof ShadowRoot)) return
+  if (!sheet) {
+    sheet = new CSSStyleSheet()
+    sheet.replaceSync(CSS)
+  }
+  if (!root.adoptedStyleSheets.includes(sheet))
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet]
+}
+
 export function ReviseField({
-  view,
-  reviser,
+  routes,
+  showRoutes,
+  send: sendRequest,
   onClose,
 }: {
-  view: EditorView
-  reviser: Reviser
+  routes: readonly ReviseRoute[]
+  showRoutes: ShowRoutes
+  send: (route: ReviseRoute, request: string) => Promise<void>
   onClose: () => void
 }) {
-  const routes = reviser.routes()
   const [route, setRoute] = useState<ReviseRoute>(
     lastRoute && routes.includes(lastRoute) ? lastRoute : (routes[0] ?? 'copy'),
   )
@@ -45,6 +76,9 @@ export function ReviseField({
   const [state, setState] = useState<State>({ kind: 'typing' })
   const field = useRef<HTMLInputElement>(null)
 
+  useLayoutEffect(() => {
+    if (field.current) adoptSheet(field.current.getRootNode())
+  }, [])
   useEffect(() => field.current?.focus(), [])
   useEffect(() => {
     if (state.kind !== 'copied') return
@@ -56,7 +90,7 @@ export function ReviseField({
     if (request.trim() === '' || state.kind === 'sending') return
     lastRoute = route
     setState({ kind: 'sending' })
-    reviser.send(view, route, request.trim()).then(
+    sendRequest(route, request.trim()).then(
       () => (route === 'copy' ? setState({ kind: 'copied' }) : onClose()),
       (e: unknown) => {
         logFailure(errorCode(e), 'W_REVISE_FAILED')
@@ -66,12 +100,10 @@ export function ReviseField({
   }
 
   const pickRoute = (anchor: HTMLElement) =>
-    void reviser
-      .showRoutes(anchor, { current: route, routes }, (picked) => {
-        setRoute(picked)
-        lastRoute = picked
-      })
-      .finally(() => field.current?.focus())
+    void showRoutes(anchor, { current: route, routes }, (picked) => {
+      setRoute(picked)
+      lastRoute = picked
+    }).finally(() => field.current?.focus())
 
   const status =
     state.kind === 'copied'
@@ -81,11 +113,11 @@ export function ReviseField({
         : t(routeLabel(route))
 
   return (
-    <div className="cm-revise" role="group" aria-label={t('revise.button')}>
-      <div className="cm-revise-row">
+    <div className="revise" role="group" aria-label={t('revise.button')}>
+      <div className="revise-row">
         <input
           ref={field}
-          className="cm-revise-input"
+          className="revise-input"
           type="text"
           enterKeyHint="send"
           aria-label={t('revise.field')}
@@ -109,7 +141,7 @@ export function ReviseField({
         />
         <button
           type="button"
-          className="cm-revise-send"
+          className="revise-send"
           aria-label={t('revise.send')}
           disabled={request.trim() === '' || state.kind === 'sending'}
           onMouseDown={(e) => e.preventDefault()}
@@ -120,7 +152,7 @@ export function ReviseField({
       </div>
       <button
         type="button"
-        className="cm-revise-route"
+        className="revise-route"
         aria-haspopup="menu"
         title={t('revise.routes')}
         data-state={state.kind}

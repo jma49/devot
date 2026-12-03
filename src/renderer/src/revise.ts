@@ -1,8 +1,9 @@
 // Revising a selected part of a note or an HTML document (docs/specs/revising.md): where the request can go, and the prompt
 // Copy as Prompt puts on the clipboard.
+import { useCallback, useRef } from 'react'
 import { revisionPrompt, type RevisionRequest } from '../../core/revision'
 import { writeClipboardText } from './clipboard'
-import type { MenuGroups } from './contextMenu'
+import { useContextMenu, type MenuGroups } from './contextMenu'
 import { format, t, type MessageKey } from './i18n'
 
 export type ReviseRoute = 'ai' | 'copy'
@@ -14,7 +15,7 @@ export interface RouteMenuTarget {
   routes: readonly ReviseRoute[]
 }
 
-export const ROUTE_MENU: MenuGroups<ReviseRoute, RouteMenuTarget> = [
+const ROUTE_MENU: MenuGroups<ReviseRoute, RouteMenuTarget> = [
   (['ai', 'copy'] as const).map((route) => ({
     action: route,
     label: routeLabel(route),
@@ -22,6 +23,26 @@ export const ROUTE_MENU: MenuGroups<ReviseRoute, RouteMenuTarget> = [
     checked: (target: RouteMenuTarget) => target.current === route,
   })),
 ]
+
+/** Opens the route menu under `anchor`; `pick` hears the route chosen. */
+export type ShowRoutes = (
+  anchor: Element,
+  target: RouteMenuTarget,
+  pick: (route: ReviseRoute) => void,
+) => Promise<void>
+
+export function useRouteMenu(): ShowRoutes {
+  const picked = useRef<((route: ReviseRoute) => void) | undefined>(undefined)
+  const show = useContextMenu('reviseRoute', ROUTE_MENU, (route) => picked.current?.(route))
+  return useCallback(
+    (anchor, target, pick) => {
+      picked.current = pick
+      const at = anchor.getBoundingClientRect()
+      return show(target, { x: at.left, y: at.bottom })
+    },
+    [show],
+  )
+}
 
 export function revisionText(ask: RevisionRequest, html: boolean): string {
   return revisionPrompt(ask, {

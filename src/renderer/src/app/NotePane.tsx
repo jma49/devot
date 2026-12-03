@@ -263,7 +263,7 @@ export function NotePane({
         </div>
         {selected && !inTrash && !multiIds ? (
           <>
-            <ModeControl mode={mode} onChange={setMode} />
+            <ModeControl mode={shown} htmlDocument={htmlDocument} onChange={setMode} />
             <button
               type="button"
               className="tool note-more"

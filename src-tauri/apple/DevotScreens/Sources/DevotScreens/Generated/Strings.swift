@@ -2162,6 +2162,14 @@ public enum L10n {
     text("mode.preview", "Preview")
   }
 
+  public static func modeSource() -> String {
+    text("mode.source", "Source")
+  }
+
+  public static func modePage() -> String {
+    text("mode.page", "Page")
+  }
+
   public static func modeFocus() -> String {
     text("mode.focus", "Focus Mode")
   }
@@ -2192,10 +2200,6 @@ public enum L10n {
 
   public static func htmlPageLabel() -> String {
     text("htmlPage.label", "HTML Document")
-  }
-
-  public static func htmlPageCopyPromptTitle() -> String {
-    text("htmlPage.copyPromptTitle", "Copy a prompt that asks an agent to revise this page, with the part you selected")
   }
 
   public static func reviseButton() -> String {
@@ -2376,6 +2380,10 @@ public enum L10n {
 
   public static func noteInfoSummarySeparator() -> String {
     text("noteInfo.summarySeparator", " · ")
+  }
+
+  public static func noteInfoSummaryHtml() -> String {
+    text("noteInfo.summaryHtml", "HTML page")
   }
 
   public static func noteInfoSummaryUpdated(time p0: String) -> String {

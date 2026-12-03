@@ -36,7 +36,6 @@ import {
   SEPARATOR_WIDTH,
   useFloatTip,
 } from './floating'
-import { fadeIn } from './motion'
 import { formatCommand, formatState, selectionHasLink, type ToolbarFormat } from './formats'
 import { openLinkDialog } from './LinkDialog'
 import { ReviseField, type Reviser } from './ReviseField'
@@ -112,7 +111,15 @@ function FormatToolbar(props: ToolbarProps) {
     revise(false)
     view.focus()
   }, [revise, view])
-  if (revising && reviser) return <ReviseField view={view} reviser={reviser} onClose={closeField} />
+  if (revising && reviser)
+    return (
+      <ReviseField
+        routes={reviser.routes()}
+        showRoutes={reviser.showRoutes}
+        send={(route, request) => reviser.send(view, route, request)}
+        onClose={closeField}
+      />
+    )
   return (
     <>
       <div
@@ -324,7 +331,6 @@ const formatKeys = registryKeys(() => {
 
 /** The field's width at most; never wider than the editor. */
 const REVISE_WIDTH = 400
-const fieldRadius = 'calc(var(--radius-floating-bar) - var(--size-float-toolbar-end))'
 
 const theme = EditorView.theme({
   '.cm-tooltip.cm-format-toolbar': {
@@ -353,88 +359,6 @@ const theme = EditorView.theme({
     display: 'block',
     width: '100%',
   },
-  '.cm-revise': {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 'var(--space-2)',
-    animation: fadeIn,
-  },
-  '.cm-revise-row': {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-3)',
-  },
-  '.cm-revise-input': {
-    flex: '1',
-    minWidth: '0',
-    height: 'var(--size-float-button)',
-    boxSizing: 'border-box',
-    margin: '0',
-    padding: '0 var(--space-4)',
-    border: '0',
-    borderRadius: fieldRadius,
-    outline: 'none',
-    backgroundColor: 'var(--color-fill-control)',
-    color: 'var(--color-text-primary)',
-    font: 'inherit',
-    fontSize: 'var(--font-size-body)',
-  },
-  '.cm-revise-input::placeholder': { color: 'var(--color-text-tertiary)' },
-  '.cm-revise-input:focus-visible': {
-    boxShadow: 'inset 0 0 0 1px var(--color-focus-ring)',
-  },
-  '.cm-revise-send': {
-    display: 'flex',
-    flexShrink: '0',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: 'var(--size-float-button)',
-    height: 'var(--size-float-button)',
-    padding: '0',
-    border: '0',
-    borderRadius: 'var(--radius-capsule)',
-    backgroundColor: 'var(--color-accent-fill)',
-    color: 'var(--color-accent-on-fill)',
-    transition: 'background-color var(--motion-duration-color) var(--motion-easing-standard)',
-  },
-  '.cm-revise-send:disabled': {
-    backgroundColor: 'var(--color-fill-track)',
-    color: 'var(--color-text-tertiary)',
-  },
-  '.cm-revise-send:focus-visible, .cm-revise-route:focus-visible': {
-    outline: '2px solid var(--color-focus-ring)',
-    outlineOffset: '1px',
-  },
-  '.cm-revise-route': {
-    display: 'flex',
-    alignSelf: 'flex-start',
-    alignItems: 'center',
-    gap: 'var(--space-2)',
-    height: 'var(--size-menu-row)',
-    padding: '0 var(--space-3)',
-    border: '0',
-    borderRadius: 'var(--radius-button)',
-    backgroundColor: 'transparent',
-    color: 'var(--color-text-secondary)',
-    font: 'inherit',
-    fontSize: 'var(--font-size-footnote)',
-    whiteSpace: 'nowrap',
-  },
-  '.cm-revise-route:hover': { backgroundColor: 'var(--color-fill-tool-hover)' },
-  '.cm-revise-route[data-state="failed"]': {
-    color: 'var(--color-text-destructive)',
-  },
-  '.cm-revise .icon': {
-    display: 'block',
-    flexShrink: '0',
-    backgroundColor: 'currentColor',
-  },
-  '.cm-revise .icon-svg': { display: 'block', flexShrink: '0' },
-  '.cm-revise .icon-sm': {
-    width: 'var(--size-icon-sm)',
-    height: 'var(--size-icon-sm)',
-  },
-  '.cm-revise .icon-xs': { width: 'var(--space-5)', height: 'var(--space-5)' },
   '.cm-format-toolbar .cm-float-separator[data-break]': {
     flexBasis: '100%',
     height: '0',

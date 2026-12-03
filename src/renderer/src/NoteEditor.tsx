@@ -33,7 +33,7 @@ import { systemMenus, systemMenusAvailable } from './editor/systemMenu'
 import type { Suggester } from '../../core/aiSuggest'
 import { aiEditStart, type AiEditChoice, type StartAiEdit } from './editor/aiMenu'
 import type { Reviser } from './editor/ReviseField'
-import { copyRevision, ROUTE_MENU, type ReviseRoute } from './revise'
+import { copyRevision, useRouteMenu } from './revise'
 import {
   earlyKeysKeptForAnother,
   replayEarlyKeys,
@@ -333,17 +333,10 @@ export function NoteEditor({
   const suggestions = useRef(suggester)
   const suggestFailed = useRef(onSuggestFailed)
   const revisedNote = useRef(noteId)
-  const routePicked = useRef<((route: ReviseRoute) => void) | undefined>(undefined)
-  const showRouteMenu = useContextMenu('reviseRoute', ROUTE_MENU, (route) =>
-    routePicked.current?.(route),
-  )
+  const showRoutes = useRouteMenu()
   const reviser = useRef<Reviser>({
     routes: () => (aiEdit.current ? ['ai', 'copy'] : ['copy']),
-    showRoutes: (anchor, target, pick) => {
-      routePicked.current = pick
-      const at = anchor.getBoundingClientRect()
-      return showRouteMenu(target, { x: at.left, y: at.bottom })
-    },
+    showRoutes,
     send: async (view, route, request) => {
       const start = aiEditStart(view.state, 'prompt')
       if (!start) throw new Error('E_REVISE_NO_SELECTION')
