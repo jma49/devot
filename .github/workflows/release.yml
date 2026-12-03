@@ -141,8 +141,44 @@ jobs:
   # Each architecture of the universal app on its own runner, side by side: a release build of the
   # app crate is one fat-LTO codegen unit, which took 15 to 17 minutes per architecture when the
   # two ran one after the other in one job.
-  compile:
+  # The UI both architectures embed, built once: two builds give the scripts different names and
+  # debug IDs, and the sentry job uploads one set of source maps.
+  ui:
     needs: verify
+    if: ${{ needs.verify.outputs.candidate == '' }}
+    runs-on: macos-26
+    timeout-minutes: 15
+    env:
+      TAG: ${{ needs.verify.outputs.tag }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+      - name: Set the version
+        run: node scripts/release/release.ts set-version "$TAG"
+      - name: Build the UI
+        env:
+          # What Tauri sets for a release build's beforeBuildCommand that the UI reads.
+          TAURI_ENV_PLATFORM: darwin
+          TAURI_ENV_DEBUG: 'false'
+          DEVOT_SENTRY_DSN: ${{ secrets.DEVOT_SENTRY_DSN }}
+          # The maps go here for the sentry job (scripts/sentry/ui.ts).
+          DEVOT_SENTRY_STAGE: ${{ vars.SENTRY_PROJECT != '' && format('{0}/sentry-stage', github.workspace) || '' }}
+        run: |
+          pnpm ui:release
+          mkdir handover
+          ditto -c -k dist handover/dist.zip
+          if [ -d sentry-stage ]; then ditto -c -k sentry-stage handover/sentry-stage.zip; fi
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: ui
+          path: handover/
+          if-no-files-found: error
+          retention-days: 1
+
+  compile:
+    needs: [verify, ui]
     if: ${{ needs.verify.outputs.candidate == '' }}
     runs-on: macos-26
     timeout-minutes: 60
@@ -169,6 +205,11 @@ jobs:
           workspaces: src-tauri
           # A tag's cache is readable only by that tag, so saving it only crowds main's out.
           save-if: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: ui
+          path: ui-in
+      - run: ditto -x -k ui-in/dist.zip dist
       - name: Build
         env:
           # Without it the app keeps its data and keychain items under `.local` (data_folder.rs).
@@ -177,18 +218,18 @@ jobs:
           DEVOT_GROK_PLUGIN_ID: ${{ vars.DEVOT_GROK_PLUGIN_ID }}
           PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
           DEVOT_SENTRY_DSN: ${{ secrets.DEVOT_SENTRY_DSN }}
-          # The maps go here for the sentry job (scripts/sentry/ui.ts); the dSYM is staged when bundling.
-          DEVOT_SENTRY_STAGE: ${{ vars.SENTRY_PROJECT != '' && format('{0}/sentry-stage', github.workspace) || '' }}
         run: |
           if [ -z "$PUBKEY" ]; then
             echo "::error::The updater key is not set up (see docs/releasing.md)."
             exit 1
           fi
-          # The binary only; the build job bundles both into one app. The "-"
-          # identity signs ad hoc, which the notarize job replaces. The public
-          # key turns the updater on; requireSignedVersion makes it refuse a
-          # bundle signed for another version than the feed announces.
+          # The binary only, embedding the ui job's dist/ (no beforeBuildCommand);
+          # the build job bundles both into one app. The "-" identity signs ad
+          # hoc, which the notarize job replaces. The public key turns the
+          # updater on; requireSignedVersion makes it refuse a bundle signed for
+          # another version than the feed announces.
           config=$(jq -nc --arg key "$PUBKEY" '{
+            build: { beforeBuildCommand: null },
             bundle: { macOS: { signingIdentity: "-" } },
             plugins: { updater: { pubkey: $key, requireSignedVersion: true } }
           }')
@@ -200,9 +241,6 @@ jobs:
           release=src-tauri/target/${{ matrix.target }}/release
           cp "$release/devot" "$out/"
           ditto -c -k --keepParent "$release/devot.dSYM" "$out/devot.dSYM.zip"
-          # Each runner builds the UI it embeds; the build job checks both are the same files.
-          (cd dist && find . -type f | LC_ALL=C sort | xargs shasum -a 256) > "$out/ui.sha256"
-          if [ -d sentry-stage ]; then ditto -c -k sentry-stage "$out/sentry-stage.zip"; fi
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: binary-${{ matrix.target }}
@@ -212,7 +250,7 @@ jobs:
 
   # Joins the two architectures into the universal app and bundles it.
   build:
-    needs: [verify, compile]
+    needs: [verify, ui, compile]
     if: ${{ needs.verify.outputs.candidate == '' }}
     # One universal app for Apple Silicon and Intel, built with the macOS 26 SDK for macOS 15 and
     # later (minimumSystemVersion in tauri.conf.json).
@@ -235,6 +273,10 @@ jobs:
           pattern: binary-*
           merge-multiple: true
           path: handover-in
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: ui
+          path: ui-in
       - name: Bundle
         env:
           DEVOT_RELEASE_BUILD: '1'
@@ -243,20 +285,13 @@ jobs:
           # The dSYMs go here for the sentry job (scripts/sentry/debug-files.ts).
           DEVOT_SENTRY_STAGE: ${{ vars.SENTRY_PROJECT != '' && format('{0}/sentry-stage', github.workspace) || '' }}
         run: |
-          arm=handover-in/aarch64-apple-darwin
-          intel=handover-in/x86_64-apple-darwin
-          if ! cmp -s "$arm/ui.sha256" "$intel/ui.sha256"; then
-            diff "$arm/ui.sha256" "$intel/ui.sha256" || true
-            echo "::error::E_RELEASE_UI_DIFFERS: the two architectures embed different UI builds."
-            exit 1
-          fi
           for target in aarch64-apple-darwin x86_64-apple-darwin; do
             release=src-tauri/target/$target/release
             mkdir -p "$release"
             cp "handover-in/$target/devot" "$release/devot"
             ditto -x -k "handover-in/$target/devot.dSYM.zip" "$release"
           done
-          if [ -f "$arm/sentry-stage.zip" ]; then ditto -x -k "$arm/sentry-stage.zip" sentry-stage; fi
+          if [ -f ui-in/sentry-stage.zip ]; then ditto -x -k ui-in/sentry-stage.zip sentry-stage; fi
           mkdir -p src-tauri/target/universal-apple-darwin/release
           lipo -create -output src-tauri/target/universal-apple-darwin/release/devot \
             src-tauri/target/aarch64-apple-darwin/release/devot src-tauri/target/x86_64-apple-darwin/release/devot

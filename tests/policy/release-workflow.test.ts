@@ -213,7 +213,8 @@ describe('the release workflow', () => {
     expect(sentry).toContain('--ignore-scripts "@sentry/cli@$version"')
     expect(sentry).toContain('node scripts/sentry/staged.ts --stage sentry-stage')
     // The build stages the maps and the dSYM in place of uploading them; the app ships neither.
-    expect(step('Build')).toMatch(/^\s+DEVOT_SENTRY_STAGE: .*sentry-stage/m)
+    expect(step('Build the UI')).toMatch(/^\s+DEVOT_SENTRY_STAGE: .*sentry-stage/m)
+    expect(step('Bundle')).toMatch(/^\s+DEVOT_SENTRY_STAGE: .*sentry-stage/m)
     expect(job('build')).toMatch(/name: sentry\n\s+path: sentry-stage\//)
     const staged = readFileSync('scripts/sentry/staged.ts', 'utf8')
     for (const [, from] of staged.matchAll(/^import .* from '([^']+)'$/gm)) {
@@ -273,8 +274,10 @@ describe('the release workflow', () => {
     expect(bundle).toContain(
       'lipo -create -output src-tauri/target/universal-apple-darwin/release/devot',
     )
-    // Both architectures must embed the same UI, whose source maps the sentry job uploads once.
-    expect(bundle).toContain('E_RELEASE_UI_DIFFERS')
+    // Both architectures embed the one UI build, whose source maps the sentry job uploads.
+    expect(job('compile')).toMatch(/^ {4}needs: \[verify, ui\]$/m)
+    expect(step('Build')).toContain('build: { beforeBuildCommand: null }')
+    expect(step('Build the UI')).toContain('pnpm ui:release')
     const verify = step('Verify and hand over the app')
     expect(verify).toContain(
       'app=src-tauri/target/universal-apple-darwin/release/bundle/macos/Devot.app',
@@ -296,8 +299,8 @@ describe('the release workflow', () => {
     const verify = job('verify')
     expect(verify).toContain('git merge-base --is-ancestor HEAD origin/main')
     expect(verify).toMatch(/fetch-depth: 0/)
-    expect(job('compile')).toMatch(/^ {4}needs: verify$/m)
-    expect(job('build')).toMatch(/^ {4}needs: \[verify, compile\]$/m)
+    expect(job('ui')).toMatch(/^ {4}needs: verify$/m)
+    expect(job('build')).toMatch(/^ {4}needs: \[verify, ui, compile\]$/m)
   })
 
   it('moves the feeds in one job at a time, and reads each back after uploading', () => {
