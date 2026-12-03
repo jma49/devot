@@ -16,15 +16,8 @@ log=$(mktemp)
 status=0
 # A test that fails once is run again, so a one-off stall on a loaded runner does not fail the job;
 # a test that fails twice does.
-# DEVOT_COMPILATION_CACHE names a folder CI keeps between runs: Xcode's compilation cache, keyed by
-# each compile's inputs, so a fresh checkout reuses what an earlier run compiled.
-set --
-if [ -n "${DEVOT_COMPILATION_CACHE:-}" ]; then
-  set -- COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH="$DEVOT_COMPILATION_CACHE"
-fi
 xcodebuild test -project DevotScreensTests.xcodeproj -scheme DevotScreensTests \
-  -destination "id=$device" -retry-tests-on-failure -test-iterations 2 "$@" >"$log" 2>&1 || status=$?
-grep -E "^Build (Succeeded|Failed)|compilation cache|cache hit" "$log" | tail -n 5 || true
+  -destination "id=$device" -retry-tests-on-failure -test-iterations 2 >"$log" 2>&1 || status=$?
 grep -E "^Test Case|error: |\*\* TEST|Executed [0-9]+ test" "$log" || tail -n 60 "$log"
 # A failed run with no failed test (an exit 65 after 409 passes) said why only in the rest of the log.
 [ "$status" -eq 0 ] || tail -n 80 "$log"

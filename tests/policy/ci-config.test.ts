@@ -517,11 +517,6 @@ it('CI tests the StoreKit bridge and builds the iPhone app with it, and the Rust
   )
   expect(plan).toContain('sh scripts/ci/changed-code.sh | simulators >> "$GITHUB_OUTPUT"')
   expect(plan).toMatch(/elif \[ "\$EVENT" = merge_group \][^\n]*\n\s+plan_base=\$QUEUE_BASE/)
-  // The build reuses Xcode's compilation cache from earlier runs.
-  expect(app).toContain('restore-keys: xcode-cas-screens-')
-  expect(app).toContain('DEVOT_COMPILATION_CACHE: ${{ runner.temp }}/xcode-cas')
-  const screens = read('scripts/ci/devot-screens-tests.sh')
-  expect(screens).toContain('COMPILATION_CACHE_CAS_PATH="$DEVOT_COMPILATION_CACHE"')
   // The release check builds the package twice more; pull requests leave it to the merge queue.
   const releaseCheck = ci.jobs['ios-app']!.steps.find(
     (step) => step.run === 'sh scripts/ci/devot-screens-release-check.sh',
