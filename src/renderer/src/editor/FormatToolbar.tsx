@@ -16,7 +16,7 @@ import {
   type Tooltip,
   type TooltipView,
 } from '@codemirror/view'
-import { Fragment, useCallback, useState } from 'react'
+import { Fragment, Suspense, useCallback, useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { t } from '../i18n'
@@ -38,7 +38,8 @@ import {
 } from './floating'
 import { formatCommand, formatState, selectionHasLink, type ToolbarFormat } from './formats'
 import { openLinkDialog } from './LinkDialog'
-import { ReviseField, type Reviser } from './ReviseField'
+import { preloadReviseField, ReviseField } from './lazyReviseField'
+import type { Reviser } from './ReviseField'
 import { TOOLBAR_GROUPS, toolbarTip } from './toolbarButtons'
 import { anchorRect, notchOffset } from './toolbarPlacement'
 import { breaksBefore, planRows } from './toolbarRows'
@@ -111,15 +112,20 @@ function FormatToolbar(props: ToolbarProps) {
     revise(false)
     view.focus()
   }, [revise, view])
+  useEffect(() => {
+    if (reviser) preloadReviseField()
+  }, [reviser])
   if (revising && reviser)
     return (
-      <ReviseField
-        routes={reviser.routes()}
-        findAgent={reviser.findAgent}
-        showRoutes={reviser.showRoutes}
-        send={(route, request) => reviser.send(view, route, request)}
-        onClose={closeField}
-      />
+      <Suspense fallback={null}>
+        <ReviseField
+          routes={reviser.routes()}
+          findAgent={reviser.findAgent}
+          showRoutes={reviser.showRoutes}
+          send={(route, request) => reviser.send(view, route, request)}
+          onClose={closeField}
+        />
+      </Suspense>
     )
   return (
     <>

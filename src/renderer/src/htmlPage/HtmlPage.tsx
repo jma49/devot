@@ -1,8 +1,8 @@
 // An HTML document's page (docs/specs/html-documents.md): Rust's page on `devot-plugin://localhost/__page/` in a sandboxed frame,
 // an opaque origin, which shows the note's text in a frame of its own under a policy without network. The text goes over a port
 // handed to that page once; the text the reader selects, and its box, come back over it and bring up the Revise bar.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ReviseField } from '../editor/ReviseField'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { preloadReviseField, ReviseField } from '../editor/lazyReviseField'
 import { t } from '../i18n'
 import { Icon } from '../icons/Icon'
 import {
@@ -73,7 +73,10 @@ export function HtmlPage({
         if (selected.trim() === '' || !isBox(data.box)) {
           setSelection(null)
           setRevising(false)
-        } else setSelection({ text: selected, box: data.box })
+        } else {
+          preloadReviseField()
+          setSelection({ text: selected, box: data.box })
+        }
       }
       element.contentWindow?.postMessage({ devot: 1, kind: 'connect' }, '*', [channel.port2])
       send()
@@ -139,13 +142,15 @@ export function HtmlPage({
       {selection ? (
         <div ref={bar} className="html-page-revise" data-revising={revising ? '' : undefined}>
           {revising ? (
-            <ReviseField
-              routes={ROUTES}
-              findAgent={findAgent}
-              showRoutes={showRoutes}
-              send={send}
-              onClose={() => setRevising(false)}
-            />
+            <Suspense fallback={null}>
+              <ReviseField
+                routes={ROUTES}
+                findAgent={findAgent}
+                showRoutes={showRoutes}
+                send={send}
+                onClose={() => setRevising(false)}
+              />
+            </Suspense>
           ) : (
             <button
               type="button"
