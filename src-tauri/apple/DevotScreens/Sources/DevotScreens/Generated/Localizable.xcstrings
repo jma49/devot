@@ -18718,6 +18718,23 @@
         }
       }
     },
+    "integrations.grokUnavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This build of Devot cannot connect Grok Bot. Install the Devot release, then connect again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个 Devot 构建不能连接 Grok Bot。请安装 Devot 正式版后再连接。"
+          }
+        }
+      }
+    },
     "integrations.grokWaitingOne" : {
       "extractionState" : "manual",
       "localizations" : {

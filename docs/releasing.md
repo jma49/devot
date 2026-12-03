@@ -325,4 +325,7 @@ test -s "$app/Contents/Resources/Assets.car"
 plutil -extract CFBundleIconName raw "$app/Contents/Info.plist"
 ```
 
+Without `DEVOT_GROK_ORIGIN` a local build cannot connect Grok Bot: it ignores `devot://grok` links and its Settings says so.
+For a QA build that should, put `DEVOT_GROK_ORIGIN=https://grok.devot.online` before the build command, as the release workflow does.
+
 `CI=true` makes the dmg step skip arranging the disk image window through Finder, which otherwise needs Automation access and can hang. Set a version with `node scripts/release/release.ts set-version <tag>` first if the build should carry one (a local change; do not commit it).

@@ -25,6 +25,8 @@ export const messages = {
     'Allow Grok Bot to add articles to this notebook. Devot’s gateway seals each article so only this Mac can read it, and keeps it until this Mac collects it, for at most seven days. Grok cannot read, edit or delete existing notes.',
   'integrations.grokIdle':
     'Add Devot in Grok Bot, then authorize it on this Mac. Articles wait, encrypted, until Devot is open on this Mac.',
+  'integrations.grokUnavailable':
+    'This build of Devot cannot connect Grok Bot. Install the Devot release, then connect again.',
   'integrations.grokAllow': 'Allow',
   'integrations.grokPairing': 'Finish authorizing in your browser.',
   'integrations.grokChoose': 'Choose a notebook',

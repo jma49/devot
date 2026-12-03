@@ -8,6 +8,7 @@ import { ProductMark } from '../icons/ProductMark'
 
 type Status =
   | null
+  | { kind: 'unavailable' }
   | { kind: 'idle'; listing: string | null }
   | { kind: 'offer'; revision: string; books: { id: string; name: string }[] }
   | {
@@ -168,6 +169,8 @@ export function GrokSection({ onReviewAccess }: { onReviewAccess: () => void }) 
           </>
         ) : status?.kind === 'revoking' ? (
           <span role="status">{t('integrations.grokRevoking')}</span>
+        ) : status?.kind === 'unavailable' ? (
+          <span className="setting-description">{t('integrations.grokUnavailable')}</span>
         ) : status?.kind === 'idle' ? (
           <>
             <span className="setting-description">{t('integrations.grokIdle')}</span>
