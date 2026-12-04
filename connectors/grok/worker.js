@@ -12,7 +12,7 @@ const minute = 60_000
 const month = 30 * 24 * 60 * minute
 const cookie = '__Host-devot-grok'
 const pairing = 5 * minute
-// Ten a minute per address (wrangler.toml) for five minutes is about 50 at once (the limit counts approximately, per location), so this takes hundreds of addresses to fill.
+// Room for many addresses at once: each is limited to about ten a minute (wrangler.toml; the limit counts approximately, per location).
 const pendingLimit = 16_384
 // Sealed articles wait this long for their Mac, and a Mac holds at most this many.
 const kept = 7 * 24 * 60 * minute
