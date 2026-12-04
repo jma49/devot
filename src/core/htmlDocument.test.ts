@@ -78,8 +78,8 @@ describe('htmlReadableText', () => {
 
   it('reads a < that starts no tag as text and a script only to its own end tag', () => {
     const html =
-      '<!doctype html><body><p>1 < 2</p><script>const tag = "</scripture>"; const noise = 1</script><p>Visible</p>'
-    expect(htmlReadableText(html)).toBe('1 < 2 Visible')
+      '<!doctype html><body><p>1 < 2</p><head-line>kept</head-line><script>const tag = "</scripture>"; const noise = 1</script><p>Visible</p>'
+    expect(htmlReadableText(html)).toBe('1 < 2 kept Visible')
   })
 
   it('reads a page of unclosed tags in one pass', (context) => {

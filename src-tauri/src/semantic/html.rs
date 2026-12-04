@@ -77,7 +77,7 @@ fn element_end(page: &str, lower: &str, name: &str, from: usize) -> usize {
     while let Some(found) = lower[at..].find(&close) {
         let closing = at + found;
         at = closing + close.len();
-        if !lower[at..].starts_with(|next: char| next.is_ascii_alphanumeric()) {
+        if !lower[at..].starts_with(|next: char| next.is_ascii_alphanumeric() || next == '-') {
             return tag_end(page, closing);
         }
     }
@@ -97,7 +97,7 @@ pub(crate) fn html_text(page: &str) -> Option<String> {
             lower[at + 5..]
                 .chars()
                 .next()
-                .is_some_and(|c| !c.is_ascii_alphanumeric())
+                .is_some_and(|c| !c.is_ascii_alphanumeric() && c != '-')
         })
         .map_or(0, |(at, _)| tag_end(page, at));
     let mut out = String::new();
@@ -122,7 +122,7 @@ pub(crate) fn html_text(page: &str) -> Option<String> {
             let name: String = lower[at + 1..]
                 .trim_start_matches('/')
                 .chars()
-                .take_while(char::is_ascii_alphanumeric)
+                .take_while(|&c| c.is_ascii_alphanumeric() || c == '-')
                 .collect();
             if !INLINE.contains(&name.as_str()) {
                 out.push(' ');
@@ -185,10 +185,10 @@ mod tests {
     fn inline_markup_keeps_a_word_whole_and_a_quoted_angle_bracket_stays_in_its_tag() {
         let page = "<!doctype html><body><p title=\"a > b\">data<strong class='x>y'>base</strong></p>\
             <p>next<br>line &&&& <a href=\"#\">link</a>ed, 1 < 2</p>\
-            <script>const tag = \"</scripture>\"; const noise = 1</script><p>end</p>";
+            <script>const tag = \"</scripture>\"; const noise = 1</script><head-line>kept</head-line><p>end</p>";
         assert_eq!(
             html_text(page).as_deref(),
-            Some("database next line &&&& linked, 1 < 2 end")
+            Some("database next line &&&& linked, 1 < 2 kept end")
         );
     }
 }

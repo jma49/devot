@@ -13,7 +13,7 @@ export function isHtmlDocument(text: string): boolean {
 const SCAN_CHARS = 20_000
 /** A self-contained page may carry a long head of styles and scripts: the body is looked for this far in. */
 const BODY_SCAN_CHARS = 500_000
-const BODY = /<body(?![a-z0-9])/i
+const BODY = /<body(?![a-z0-9-])/i
 // Markup inside a word (`data<b>base</b>`) leaves it one word; any other tag ends it.
 const INLINE = new Set(
   'a abbr b bdi bdo cite code del dfn em font i ins kbd mark q s samp small span strong sub sup time u var wbr'.split(
@@ -21,7 +21,7 @@ const INLINE = new Set(
   ),
 )
 const HIDDEN = new Set(['script', 'style', 'template', 'head', 'svg', 'noscript'])
-const TAG_NAME = /^<\/?([a-z][a-z0-9]*)/i
+const TAG_NAME = /^<\/?([a-z][a-z0-9-]*)/i
 const TITLE = /<title\b[^>]*>([\s\S]*?)<\/title\s*>/i
 const H1 = /<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i
 const ENTITIES: Record<string, string> = {
@@ -69,7 +69,7 @@ function withoutMarkup(html: string): string {
       if (!INLINE.has(name)) parts.push(' ')
       at = tagEnd(html, open)
       if (HIDDEN.has(name) && html[open + 1] !== '/') {
-        const close = new RegExp(`</${name}(?![a-z0-9])`, 'gi')
+        const close = new RegExp(`</${name}(?![a-z0-9-])`, 'gi')
         close.lastIndex = at
         const found = close.exec(html)
         at = found ? tagEnd(html, found.index) : html.length
