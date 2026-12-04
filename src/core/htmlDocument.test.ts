@@ -34,6 +34,19 @@ describe('htmlHeadline', () => {
     )
     expect(htmlHeadline('<!doctype html><p>No heading</p>')).toBe('')
   })
+
+  it('finds the first h1 after a head longer than the scan', () => {
+    const head = `<head><style>${'p{margin:0}'.repeat(4000)}</style></head>`
+    expect(htmlHeadline(`<!doctype html><html>${head}<body><h1>Plan</h1></body></html>`)).toBe(
+      'Plan',
+    )
+  })
+
+  it('never makes half a surrogate pair from a character reference', () => {
+    expect(htmlHeadline('<!doctype html><title>a&#xD800;b&#57343;c&#x1F600;</title>')).toBe(
+      'a&#xD800;b&#57343;c\u{1F600}',
+    )
+  })
 })
 
 describe('htmlText', () => {
@@ -41,5 +54,16 @@ describe('htmlText', () => {
     const html =
       '<!doctype html><html><head><title>T</title><style>p{}</style></head><body><script>x()</script><h1>Plan</h1><!-- note --><p>A&nbsp;&lt;B&gt; &#x4e2d;</p></body></html>'
     expect(htmlText(html)).toBe('Plan A <B> \u4e2d')
+  })
+
+  it('starts at the body, however long the head is', () => {
+    const head = `<head><title>T</title><style>${'p{margin:0}'.repeat(4000)}</style></head>`
+    expect(htmlText(`<!doctype html><html>${head}<body><p>Shown</p></body></html>`)).toBe('Shown')
+  })
+
+  it('shows nothing of a script or style the scan cuts off', () => {
+    const html = `<!doctype html><p>Shown</p><script>${'let a = 1;'.repeat(4000)}</script>`
+    expect(htmlText(html)).toBe('Shown')
+    expect(htmlText(`<!doctype html><style>${'p{margin:0}'.repeat(4000)}</style>`)).toBe('')
   })
 })

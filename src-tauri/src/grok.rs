@@ -456,6 +456,8 @@ fn receipt(
             match create() {
                 Ok(id) => ("saved", id),
                 Err(code) => {
+                    // These say the article was not saved, so the next pull may save it; any other
+                    // failure may have saved it, and is recovered by its marker instead.
                     if matches!(
                         code.as_str(),
                         "E_HTTP_READ_ONLY"
@@ -464,6 +466,8 @@ fn receipt(
                             | "E_MCP_ACCESS_OFF"
                             | "E_BOOK_NOT_FOUND"
                             | "E_HTTP_API_UNAVAILABLE"
+                            | "E_CORE_NOT_READY"
+                            | "E_STORAGE_BUSY"
                     ) {
                         db.execute(
                             "DELETE FROM receipts WHERE book=?1 AND key=?2",
@@ -720,6 +724,23 @@ mod tests {
             "saved"
         );
     }
+
+    #[test]
+    fn a_busy_store_or_a_core_still_starting_allows_the_write_on_the_next_pull() {
+        for code in ["E_STORAGE_BUSY", "E_CORE_NOT_READY"] {
+            let dir = tempfile::tempdir().unwrap();
+            let db = Connection::open(dir.path().join("receipts.sqlite")).unwrap();
+            assert_eq!(
+                receipt(&db, "a", "key", || panic!(), || Err(code.into())).unwrap_err(),
+                code
+            );
+            assert_eq!(
+                receipt(&db, "a", "key", || panic!(), || Ok("new".into())).unwrap()["status"],
+                "saved"
+            );
+        }
+    }
+
     #[test]
     fn ambiguous_write_recovers_without_replaying_even_after_restart() {
         let dir = tempfile::tempdir().unwrap();

@@ -8,6 +8,7 @@ The page's policy sits with the others in [security.md](security.md), and AI too
   Only the first 1,024 characters are read, so the check costs the same for any length of note.
 - **Making one:** an agent writes a whole self-contained page with `create_note` or `update_note`; typing or pasting a page into a note makes one too.
 - **Its name:** an untitled document is listed by its `<title>`, else its first `<h1>`, as plain text (`htmlHeadline`), never by its doctype; the list's excerpt is the text the page shows, without its head, scripts or styles (`htmlText`).
+  The heading and the excerpt are read from the start of the `<body>`, looked for in the first 500,000 characters, so a long head of styles and scripts hides neither; a script or style the 20,000 characters read cut off shows nothing, and a character reference to half a surrogate pair stays as written.
 - **Views** (`shownMode` in `src/renderer/src/viewModes.ts`): the mode control offers Source, Split and Page (`ModeControl.tsx`); Page, and Write reached by its command, show the page, Source shows its text in the editor, Split shows both.
   The note summary ends with HTML page (`summaryText`), so the type shows in the meta line rather than on a control.
   The window watches the text's first characters again once typing pauses (`useHtmlDocument`, 300 ms), so a keystroke never reads the whole text for it.
