@@ -342,7 +342,11 @@ test('Clients has one row per client with its state, and only the buttons that s
       const { width, right } = el.getBoundingClientRect()
       return [backgroundColor, color, width, right]
     })
-  expect(await look(desktop)).toEqual(await look(codex))
+  await expect.poll(async () => (await look(desktop)).join()).toBe((await look(codex)).join())
+  // The extension turns on Allow AI Tools, so a connected Claude Desktop is not offered it.
+  await expect(
+    (await byHand(page)).getByRole('button', { name: 'Install Extension' }),
+  ).toBeVisible()
   await expect(codex.locator('.client-state-dot')).toHaveAttribute('data-state', 'connected')
 })
 
@@ -536,6 +540,27 @@ test('Install Extension opens the bundle, and says when it cannot', async ({ pag
     'The extension could not be opened.',
   )
   expect(await calls(page, 'settings_mcp_open_extension')).toHaveLength(1)
+})
+
+test('a connected Claude Desktop is not offered the extension, which would turn AI Tools back on', async ({
+  page,
+}) => {
+  await page.addInitScript(
+    (setup) => {
+      const w = window
+      w.devotIpcMocks = {
+        settings_mcp_setup: setup,
+        settings_ai_access_summary: { notebooks: 3, allowed: 1 },
+      }
+    },
+    setupWith({ claudeDesktop: 'connected' }),
+  )
+  await openSettings(page, 'Integrations')
+  const configs = await byHand(page)
+  await expect(
+    configs.getByRole('button', { name: 'Copy the Claude Desktop configuration' }),
+  ).toBeVisible()
+  await expect(configs.getByRole('button', { name: 'Install Extension' })).toHaveCount(0)
 })
 
 test('Connecting with no notebook allowed opens nothing more, and the notice stays', async ({

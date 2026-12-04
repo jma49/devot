@@ -103,8 +103,11 @@ const CONNECT_LABEL: Readonly<Record<McpConnectionState, MessageKey | null>> = {
 function HandSetup(props: {
   setup: McpSetup
   copy: (title: MessageKey, text: string) => void
-  /** Claude Desktop's other way in: Devot's extension bundle, opened in Claude Desktop. */
-  installExtension: { disabled: boolean; open: () => void }
+  /**
+   * Claude Desktop's other way in: Devot's extension bundle, opened in Claude Desktop.
+   * Opening it turns on Allow AI Tools, so it is offered only while Claude Desktop is not connected.
+   */
+  installExtension: { disabled: boolean; open: () => void } | null
 }) {
   const ids = useId()
   const [open, setOpen] = useState(false)
@@ -144,7 +147,7 @@ function HandSetup(props: {
                   >
                     {t('integrations.copy')}
                   </button>
-                  {client.id === 'claude-desktop' ? (
+                  {client.id === 'claude-desktop' && props.installExtension ? (
                     <button
                       type="button"
                       className="button"
@@ -478,7 +481,13 @@ export function IntegrationsSection() {
           <HandSetup
             setup={setup}
             copy={copy}
-            installExtension={{ disabled: !canWrite || busy, open: openExtension }}
+            installExtension={
+              setup.clients.some(
+                (status) => status.client === 'claudeDesktop' && status.state === 'notConnected',
+              )
+                ? { disabled: !canWrite || busy, open: openExtension }
+                : null
+            }
           />
           {summary?.allowed === 0 &&
           summary.notebooks > 0 &&
