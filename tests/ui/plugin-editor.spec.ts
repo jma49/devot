@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { expect, openApp, test } from './fixtures'
 import { pluginFrame, servePlugins, testPlugin } from './plugins'
 
-// The editor calls of API v2 (ADR 0023): a command reads the selection and writes in its place as one undo step, the slash
+// The editor calls of API v2: a command reads the selection and writes in its place as one undo step, the slash
 // menu lists a plugin's commands, and a plugin with notes.read hears which note opens.
 
 const body = (page: Page) => page.getByRole('textbox', { name: 'Note body' })

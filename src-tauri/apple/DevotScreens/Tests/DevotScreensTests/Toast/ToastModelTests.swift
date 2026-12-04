@@ -2,7 +2,7 @@ import XCTest
 
 @testable import DevotScreens
 
-/// When a dragged toast goes and how fast (design/motion.md, Undo toast).
+/// When a dragged toast goes and how fast.
 final class ToastModelTests: XCTestCase {
     private let width: CGFloat = 300
 

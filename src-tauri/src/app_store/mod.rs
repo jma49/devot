@@ -1,5 +1,4 @@
-//! The App Store as Rust sees it (docs/adr/0014-iphone-sold-on-the-app-store-with-the-licence-kept.md,
-//! The native bridge): the two products, a purchase, Restore Purchases, the current entitlements,
+//! The App Store as Rust sees it: the two products, a purchase, Restore Purchases, the current entitlements,
 //! StoreKit's transaction updates, finishing a transaction and a refund request. On iOS it is StoreKit 2 through the
 //! Swift package `src-tauri/apple/DevotStore` (`storekit`); everywhere else it is `FakeAppStore`.
 //! Nothing here decides what unlocks the app: that is the entitlement rules' job

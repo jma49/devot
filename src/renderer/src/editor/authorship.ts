@@ -1,4 +1,4 @@
-// View > Show Authorship (ADR 0007): a mark beside the lines agents wrote, read from the editor
+// View > Show Authorship: a mark beside the lines agents wrote, read from the editor
 // replica's own Yjs document, which holds the records. The text is attributed once per change to
 // the document, not per line drawn, and only the marks in the viewport are drawn. The marks are
 // buttons outside CodeMirror's gutters, which are hidden from assistive technology, so each can

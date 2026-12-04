@@ -1,4 +1,4 @@
-// The page between the main window and a plugin's page (ADR 0005). Its policy lets its one frame load the plugin's page only, so
+// The page between the main window and a plugin's page. Its policy lets its one frame load the plugin's page only, so
 // the plugin can never navigate. It passes on the port the main window hands it, once, and does nothing else.
 'use strict'
 ;(() => {

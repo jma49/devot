@@ -25,7 +25,7 @@ final class HapticRecorder {
     func clear() { log = [] }
 }
 
-/// design/motion.md, Haptics: which generator plays for which event, and that each is made ready
+/// Haptics: which generator plays for which event, and that each is made ready
 /// before it fires.
 @MainActor
 final class HapticsTests: XCTestCase {

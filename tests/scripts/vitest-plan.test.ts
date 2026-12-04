@@ -47,7 +47,7 @@ describe('fullReason', () => {
     'plugin-kit/src/main.ts',
     'plugins/enex/source.ts',
     'docs/development.md',
-    'design/layout.md',
+    'docs/releasing.md',
     'README.md',
   ])('targets the tests that reach %s', (file) => {
     expect(fullReason([file], always)).toBeUndefined()

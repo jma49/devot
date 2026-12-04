@@ -348,7 +348,7 @@ pub struct ActivityData {
     pub revisions: Vec<ActivityRevision>,
 }
 
-/// A note's row of the agent_writes index (docs/adr/0007-authorship-by-yjs-item-ids.md), as the
+/// A note's row of the agent_writes index, as the
 /// core derives it from the authorship records in the note's Yjs state.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

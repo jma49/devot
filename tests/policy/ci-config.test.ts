@@ -265,7 +265,7 @@ it('CI compiles the app for macOS and iOS and the Rust gate waits for it', () =>
   expect(compat.jobs['mac-compat']!['runs-on']).toBe(`macos-${minimum.split('.')[0]}-intel`)
   expect(compat.jobs['mac-compat']!.env).toEqual({ MACOSX_DEPLOYMENT_TARGET: minimum })
   expect(parsed['mac-compat']!.needs).toEqual(['changes', 'iphone-build'])
-  // The oldest macOS and the other architecture run in full runs only (docs/specs/quality.md, CI).
+  // The oldest macOS and the other architecture run in full runs only.
   expect(parsed['mac-compat']!.if).toBe(
     `${parsed['ios-check']!.if!.slice(0, -3)} && needs.changes.outputs.full == 'true' }}`,
   )
@@ -606,7 +606,7 @@ it('changed-code.sh runs the iPhone UI test for the native screens, the phone pa
     'src-tauri/src/lib.rs',
     'src-tauri/src/native/macos/window.rs',
     'src/renderer/src/App.tsx',
-    'docs/specs/iphone-screens.md',
+    'docs/plugins.md',
   ]) {
     expect({ path, iphoneUi: iphoneUi([path]) }).toEqual({ path, iphoneUi: false })
   }
@@ -702,7 +702,7 @@ const jobSteps = (name: string) =>
 
 it('documentation-only pull requests still run the format check and the tests that read the docs', () => {
   // README.md, CLAUDE.md, the design notes and the README images are read by policy and token tests.
-  for (const file of ['README.md', 'CLAUDE.md', 'design/layout.md', 'docs/images/x.png']) {
+  for (const file of ['README.md', 'CLAUDE.md', 'docs/releasing.md', 'docs/images/x.png']) {
     expect(docsOnly([file])).toBe(true)
   }
   const lint = jobSteps('lint')
@@ -1112,16 +1112,16 @@ function docsOnly(files: string[]): boolean {
 
 it('changed-code.sh needs no build for documentation and the icon sources', () => {
   expect(
-    changedCode(['docs/architecture.md', 'docs/specs/ai.md', 'README.md', 'docs/adr/0001.md']),
+    changedCode(['docs/development.md', 'docs/plugins.md', 'README.md', 'docs/licensing.md']),
   ).toBe('web=false rust=false')
   expect(
-    docsOnly(['docs/architecture.md', 'docs/specs/ai.md', 'README.md', 'docs/adr/0001.md']),
+    docsOnly(['docs/development.md', 'docs/plugins.md', 'README.md', 'docs/licensing.md']),
   ).toBe(true)
   expect(changedCode(['docs/images/flow.png'])).toBe('web=false rust=false')
-  expect(changedCode(['design/app-icon/source.svg', 'design/README.md'])).toBe(
+  expect(changedCode(['design/app-icon/source.svg', 'docs/seo/README.md'])).toBe(
     'web=false rust=false',
   )
-  expect(docsOnly(['design/app-icon/source.svg', 'design/README.md'])).toBe(false)
+  expect(docsOnly(['design/app-icon/source.svg', 'docs/seo/README.md'])).toBe(false)
 })
 
 it('changed-code.sh runs both jobs for the bundled welcome Markdown, which the UI tests render', () => {
@@ -1183,7 +1183,7 @@ it('changed-code.sh runs the UI tests for tauri.conf.json, whose CSP they serve'
 })
 
 it('changed-code.sh runs both jobs when anything else changes', () => {
-  expect(changedCode(['docs/architecture.md', 'src/core/x.ts'])).toBe('web=true rust=true')
+  expect(changedCode(['docs/development.md', 'src/core/x.ts'])).toBe('web=true rust=true')
   expect(changedCode(['src-tauri/src/lib.rs', 'src/renderer/src/App.tsx'])).toBe(
     'web=true rust=true',
   )
@@ -1268,13 +1268,13 @@ it('the pre-push hook runs the Rust step only for pushes that change Rust or Car
     pushedBy('rust', [
       'src-tauri/icons/icon.png',
       'design/app-icon/source.svg',
-      'docs/architecture.md',
+      'docs/development.md',
     ]),
   ).toEqual([])
 })
 
 it('the pre-push hook runs the policy tests for pushes of docs and images, which they read', () => {
-  const docs = ['README.md', 'CLAUDE.md', 'design/layout.md', 'docs/images/x.png', 'docs/x.webp']
+  const docs = ['README.md', 'CLAUDE.md', 'docs/releasing.md', 'docs/images/x.png', 'docs/x.webp']
   expect(pushedBy('policy-tests', docs)).toEqual(docs)
   const push = lefthook.slice(lefthook.indexOf('- name: policy-tests'))
   expect(push).toContain("run: sh scripts/run-if-pushing-commits.sh 'pnpm test:policy'")
@@ -1288,7 +1288,7 @@ it('the pre-push hook runs the type check and unit tests for code and config, no
   for (const name of ['typecheck', 'unit-tests']) {
     expect(pushedBy(name, code)).toEqual(code)
     expect(
-      pushedBy(name, ['docs/architecture.md', 'docs/specs/ai.md', 'src-tauri/icons/icon.png']),
+      pushedBy(name, ['docs/development.md', 'docs/plugins.md', 'src-tauri/icons/icon.png']),
     ).toEqual([])
   }
 })

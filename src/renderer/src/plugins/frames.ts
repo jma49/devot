@@ -1,4 +1,4 @@
-// A plugin's frame in the main window (ADR 0005): `<iframe sandbox="allow-scripts">` on Rust's `devot-plugin://` scheme, an opaque
+// A plugin's frame in the main window: `<iframe sandbox="allow-scripts">` on Rust's `devot-plugin://` scheme, an opaque
 // origin. Its page (Devot's container, src-tauri/plugin-frame/) frames the plugin's own page; the port handed in here goes on to it.
 import type { InstalledPlugin } from '../../../core/plugins'
 import type { Connection } from './host'

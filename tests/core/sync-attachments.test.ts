@@ -1,4 +1,4 @@
-// Attachments sync as records (docs/adr/0003-sync-attachments-as-records.md): two devices on the
+// Attachments sync as records: two devices on the
 // Node relay, each running the core's services and the sync engine on its own better-sqlite3
 // database, as the app does with Rust's storage and transport.
 import { afterEach, describe, expect, it, vi } from 'vitest'

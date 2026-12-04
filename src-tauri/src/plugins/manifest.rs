@@ -1,11 +1,11 @@
-//! A plugin's manifest (`devot-plugin.json`, ADR 0005), checked by the rules the page checks it by again
+//! A plugin's manifest (`devot-plugin.json`), checked by the rules the page checks it by again
 //! (`src/core/plugins/manifest.ts`); both run the cases in `tests/fixtures/plugins/manifests.json`.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 pub const FILE: &str = "devot-plugin.json";
-/// The newest plugin API this build speaks; a later one only adds, so an older plugin still runs (ADR 0020).
+/// The newest plugin API this build speaks; a later one only adds, so an older plugin still runs.
 pub const API_VERSION: u64 = 3;
 pub const MAX_IMPORT_FILE_BYTES: u64 = 100 * 1024 * 1024;
 /// The oldest plugin API still run, kept at least 12 months after the next ships.
@@ -80,7 +80,7 @@ pub struct Renderer {
     pub id: String,
     pub language: String,
     pub output: RendererOutput,
-    /// The page offers to edit the block in the plugin (ADR 0029); only a drawing may be.
+    /// The page offers to edit the block in the plugin; only a drawing may be.
     pub editable: bool,
 }
 

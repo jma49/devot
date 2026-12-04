@@ -4,7 +4,7 @@ import UIKit
 
 /// The Share Extension's sheet: a title and the text, with Post and Cancel. Post leaves the share
 /// in the inbox for the app, which makes the note the next time it is in front; the extension
-/// never opens the database or a key (docs/specs/share-extension.md).
+/// never opens the database or a key.
 open class ShareComposeController: UIViewController {
     private let form = ShareFormController()
     private var content = ShareContent()

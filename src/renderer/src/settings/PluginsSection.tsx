@@ -277,7 +277,7 @@ function OfferButton(props: {
   }
 }
 
-/** The official plugin index (ADR 0025): a pick fetches the plugin and shows the same review as a package the user picks. */
+/** The official plugin index: a pick fetches the plugin and shows the same review as a package the user picks. */
 function OfficialPlugins(props: {
   onStaged: (staged: StagedPlugin) => void
   onFailure: (code: string) => void

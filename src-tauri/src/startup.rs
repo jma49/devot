@@ -315,7 +315,7 @@ mod tests {
     /// Holds the folder named by DEVOT_FOLDER_HOLDER, says so on stdout, and
     /// waits to be ended. Run by the test below as another process.
     #[test]
-    #[ignore]
+    #[ignore = "run by another_process_on_the_folder_refuses_this_one_until_it_dies as a child process"]
     fn folder_holder_child() {
         let Ok(dir) = std::env::var("DEVOT_FOLDER_HOLDER") else {
             return;

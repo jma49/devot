@@ -1,6 +1,6 @@
 import Foundation
 
-/// The Search tab's query, scope and results (docs/specs/iphone-screens.md, Search). Typing searches
+/// The Search tab's query, scope and results. Typing searches
 /// once it pauses; a scope, a recent search or a suggestion searches at once; results replace the
 /// list when they arrive, and an answer to an older search is dropped.
 @MainActor

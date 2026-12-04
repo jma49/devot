@@ -1,4 +1,4 @@
-//! Third-party plugins (ADR 0005): installed from a folder or `.zip` archive the user picks into `<app data>/plugins/<id>/`,
+//! Third-party plugins: installed from a folder or `.zip` archive the user picks into `<app data>/plugins/<id>/`,
 //! with `<app data>/plugins.json` recording which are on and the permissions the user approved. Rust serves an enabled
 //! plugin's files on `devot-plugin://` (`serve`), builds its menu items (`menu`) and shows the panels for its import and export
 //! formats; the main window runs it in a sandboxed frame. Official plugins also install from the index on devot.online
@@ -65,7 +65,7 @@ pub struct ThemeRef {
     pub theme: String,
 }
 
-/// The plugin theme drawn over each appearance's theme in Settings > Appearance (ADR 0026).
+/// The plugin theme drawn over each appearance's theme in Settings > Appearance.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Chosen {
     pub light: Option<ThemeRef>,

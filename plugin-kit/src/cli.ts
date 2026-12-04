@@ -1,4 +1,4 @@
-// `devot-plugin`: start a plugin, check it by Devot's rules, and pack it for installing (ADR 0024).
+// `devot-plugin`: start a plugin, check it by Devot's rules, and pack it for installing.
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { PackageError, readPackage } from './package'

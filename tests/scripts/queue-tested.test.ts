@@ -33,7 +33,7 @@ it('takes the newest merge queue run of this commit whose gates passed', () => {
 
 it('lets main rebuild when a change could alter a cache key, so main saves the new caches', () => {
   // Only main saves the caches every run restores; a merge queue run's caches stay on its own ref.
-  expect(touchesCacheInputs(['src/core/notes.ts', 'docs/specs/quality.md'])).toBe(false)
+  expect(touchesCacheInputs(['src/core/notes.ts', 'docs/plugins.md'])).toBe(false)
   for (const file of [
     'src-tauri/Cargo.toml',
     'src-tauri/Cargo.lock',

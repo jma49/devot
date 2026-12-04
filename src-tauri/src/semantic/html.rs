@@ -1,4 +1,4 @@
-//! The text an HTML document's page shows (docs/specs/html-documents.md), as `htmlReadableText`
+//! The text an HTML document's page shows, as `htmlReadableText`
 //! in `src/core/htmlDocument.ts` reads it: passages are made of what a reader sees, never of
 //! markup, styles or scripts.
 

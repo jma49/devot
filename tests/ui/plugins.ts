@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import type { Frame, Page } from '@playwright/test'
 
-// Plugins in the UI tests (ADR 0005). The test server answers `/__devot-plugins/<id>/…` as Rust answers `devot-plugin://`
+// Plugins in the UI tests. The test server answers `/__devot-plugins/<id>/…` as Rust answers `devot-plugin://`
 // (src-tauri/src/plugins/serve.rs): the same container and plugin pages from src-tauri/plugin-frame/, under the same policies in
 // the page and in its header, and only for an enabled plugin. `plugins_list` lists them as Rust would.
 

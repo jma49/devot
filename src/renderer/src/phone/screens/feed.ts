@@ -11,7 +11,7 @@ export { externalChangesReported, type LibraryNotice }
 /**
  * `storage` that also reports, a moment after they complete, the writes a note save does not: a
  * note's tags and its purge as note changes, and notebooks, tags and saved searches as one notice
- * each (docs/specs/iphone-screens.md, Keeping lists fresh).
+ * each.
  */
 export function reportingListWrites(storage: WireStorage): WireStorage {
   let notes: Set<string> | undefined

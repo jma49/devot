@@ -1,5 +1,5 @@
 // The engine's view of where the vault's records live: a relay today, and the owner's iCloud
-// (docs/adr/0015-sync-through-icloud-with-devots-own-encryption.md). In the app Rust holds the
+//. In the app Rust holds the
 // socket, the device token and the vault key, and seals and opens records (no key ever reaches the
 // web view); the core hands it plaintext and gets plaintext back. Tests run a transport of their
 // own against the Node relay, and a fake one with cursors and tags that are not numbers.

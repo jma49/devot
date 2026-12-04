@@ -22,8 +22,7 @@ func page(_ rows: [NoteRow], total: Int? = nil) -> Outcome {
     return .ok(.object(["rows": .array(rows), "total": .number(Double(total ?? rows.count))]))
 }
 
-/// The list's feed: Rust's rows in, the list's sections and what to redraw out
-/// (docs/specs/iphone-screens.md, List feed).
+/// The list's feed: Rust's rows in, the list's sections and what to redraw out.
 @MainActor
 final class NoteListDataSourceTests: XCTestCase {
     private var bridge: FakeBridge!

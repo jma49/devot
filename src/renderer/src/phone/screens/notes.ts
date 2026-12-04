@@ -8,7 +8,7 @@ import { previewNote } from '../../preview/Preview'
 import { statsOf } from '../noteStats'
 import type { ScreensHandlers } from './ops'
 
-/** What Note Info and the tags picker ask of the core (docs/specs/iphone-screens.md, Operations). */
+/** What Note Info and the tags picker ask of the core. */
 export interface NotesCore {
   readonly read: (id: string) => Promise<{ title: string; bodyMd: string }>
   readonly noteCounts: (markdown: string) => Promise<NoteCounts> | NoteCounts

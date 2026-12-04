@@ -7,7 +7,7 @@ public enum Tab: String, CaseIterable, Codable, CodingKeyRepresentable, Sendable
     case search
 }
 
-/// A screen above a tab's root, named by kind and IDs only (docs/specs/iphone-screens.md, Routes).
+/// A screen above a tab's root, named by kind and IDs only.
 enum ScreenRoute: Codable, Equatable, Sendable {
     /// A note list the Library opened, the Templates among them.
     case list(ListView, StatusFilter)

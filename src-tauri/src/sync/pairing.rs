@@ -1,4 +1,4 @@
-//! Device pairing (docs/adr/0008-sync-device-pairing.md). A pairing code is `version (1) || secret
+//! Device pairing. A pairing code is `version (1) || secret
 //! (16) || checksum (3)` in Crockford base32: 32 characters in groups of four. From the secret both
 //! devices derive the pairing ID the relay files the pairing under, and a key the relay never
 //! sees, which seals the offer (the vault) and the joining device's confirmation.

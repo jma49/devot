@@ -1,9 +1,9 @@
-// Drawings of plugins' SVG preview renderers (ADR 0027). The plugin draws in its sandboxed frame and answers SVG
+// Drawings of plugins' SVG preview renderers. The plugin draws in its sandboxed frame and answers SVG
 // markup; the page rebuilds it from a fixed list of SVG elements, without scripts, handlers, links or anything that
 // would fetch, into a shadow root of its own, so the drawing's stylesheet styles the drawing and nothing else.
 // The host is laid out with `contain: paint`, so nothing in the drawing can be drawn outside its box.
 // The main window keeps each drawing it shows with the note, and a window without the plugin shows the kept one, rebuilt
-// the same way (ADR 0030).
+// the same way.
 import {
   KEPT_DRAWING_ISLAND,
   PLUGIN_ISLAND,
@@ -79,7 +79,7 @@ export type DrawPluginBlock = (
   theme: DrawingTheme,
 ) => Promise<string | null>
 
-/** Keeps a drawing the page rebuilt, with the block it was drawn from (ADR 0030). */
+/** Keeps a drawing the page rebuilt, with the block it was drawn from. */
 export type KeepPluginDrawing = (
   noteId: string,
   drawing: { key: string; content: string; appearance: IslandContext['appearance']; svg: string },
@@ -94,7 +94,7 @@ let revision = ''
 /**
  * The main window hands its plugin host over here; other windows have none and show the block as code.
  * Drawings are kept by `renderers`, so a plugin updated to another version draws again. Blocks of the renderers in
- * `editable` get an Edit button (ADR 0029).
+ * `editable` get an Edit button.
  */
 export function setPluginDrawer(
   draw: DrawPluginBlock | undefined,

@@ -1,4 +1,4 @@
-// The page between the main window and an HTML document (docs/specs/html-documents.md). Its one frame is sandboxed (an opaque
+// The page between the main window and an HTML document. Its one frame is sandboxed (an opaque
 // origin) and shows the document as `srcdoc`, which inherits this page's policy: the document's own scripts and styles run, it
 // loads nothing from the network but https images, and it cannot navigate. The main window hands in a port once and sends the
 // text over it; the only thing that goes back is the text the reader selects and where it is.

@@ -77,7 +77,7 @@ describe('the entitlements', () => {
     expect(entitlements(IOS)).toEqual({ 'aps-environment': 'development', ...ICLOUD, ...APP_GROUP })
   })
 
-  // The Share Extension's inbox (docs/specs/share-extension.md) is the one thing the two share.
+  // The Share Extension's inbox is the one thing the two share.
   it('give the extensions the App Group alone, and the app the App Group in every build', () => {
     expect(entitlements(SHARE)).toEqual(APP_GROUP)
     expect(entitlements(INTENTS)).toEqual(APP_GROUP)
@@ -121,7 +121,7 @@ describe('the entitlements', () => {
 })
 
 describe("the iPhone app's iCloud switch", () => {
-  // B3 reads the container from Info.plist to tell a build that may touch CloudKit (ADR 0015).
+  // B3 reads the container from Info.plist to tell a build that may touch CloudKit.
   it('gives the build its entitlements and the container in Info.plist only with DEVOT_ICLOUD=YES', () => {
     expect(readFileSync(`${APPLE}/devot_iOS/Info.plist`, 'utf8')).toMatch(
       /<key>DevotCloudKitContainer<\/key>\n\t<string>\$\(DEVOT_CLOUDKIT_CONTAINER\)<\/string>/,

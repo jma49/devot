@@ -13,7 +13,7 @@
 #   APPLE_PROVISIONING_PROFILE_SHARE         base64 of the Share Extension's App Store profile
 #   APPLE_PROVISIONING_PROFILE_INTENTS       base64 of the Shortcuts extension's App Store profile
 #   APPLE_PROVISIONING_PROFILE_WIDGET        base64 of the widget extension's App Store profile
-#                                            (each when the app holds it: docs/specs/share-extension.md)
+#                                            (each when the app holds it)
 #   APPLE_API_KEY_P8, APPLE_API_KEY_ID, APPLE_API_ISSUER_ID  the App Store Connect API key (--upload)
 #
 # The certificate goes into a keychain made for the run, which is on the user's search list only

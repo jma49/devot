@@ -1,5 +1,4 @@
-//! The licence that unlocks editing, sync and AI (docs/adr/0006-source-available-and-sold-once.md,
-//! The licence): a signed key checked offline against the public keys the build holds, kept in the
+//! The licence that unlocks editing, sync and AI: a signed key checked offline against the public keys the build holds, kept in the
 //! keychain. Its state is none, valid, revoked (in the last verified revocation list) or invalid
 //! (with its code). A valid licence unlocks every version.
 //! Without one, a 30-day trial (`trial`) unlocks the same; once it is over, notes are read-only

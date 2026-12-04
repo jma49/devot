@@ -1,4 +1,4 @@
-//! A Devot record as a `DevotRecord` (ADR 0015, Record): `version` (a counter, since a change tag
+//! A Devot record as a `DevotRecord`: `version` (a counter, since a change tag
 //! is not one), `kind`, `chunkCount`, and the sealed chunks either `inline` (one chunk of at most
 //! [`INLINE_MAX`]) or as the assets `chunk0` to `chunk15`. Every data field is written on each
 //! save, the unused ones as null, so a record that shrank keeps no chunk of an older version.

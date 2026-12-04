@@ -1,4 +1,4 @@
-//! Finds the running Devot, or starts it in the background when the owner allows that (ADR 0012).
+//! Finds the running Devot, or starts it in the background when the owner allows that.
 //! Only a tool call comes here: a client that merely starts its MCP servers starts nothing.
 
 use std::os::unix::fs::{FileTypeExt, MetadataExt};

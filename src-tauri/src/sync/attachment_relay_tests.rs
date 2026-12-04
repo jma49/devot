@@ -1,4 +1,4 @@
-//! Attachments (docs/adr/0003-sync-attachments-as-records.md) through the service and the client
+//! Attachments through the service and the client
 //! against the Node relay: a multi-chunk image, and what Rust refuses on the way in and out.
 
 use std::sync::Arc;

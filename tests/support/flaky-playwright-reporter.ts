@@ -21,7 +21,7 @@ export default class FlakyPlaywrightReporter implements Reporter {
     this.failedOutsideTests = true
   }
 
-  /** A run whose only failures are quarantined tests passes (docs/specs/quality.md, Flaky tests). */
+  /** A run whose only failures are quarantined tests passes. */
   async onEnd(result: FullResult): Promise<{ status: FullResult['status'] } | undefined> {
     let failedOutsideQuarantine = this.failedOutsideTests
     let quarantined = 0

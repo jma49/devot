@@ -3,7 +3,7 @@ import XCTest
 
 @testable import DevotScreens
 
-/// design/motion.md, Sheets: the editor's pickers stand at medium and large with a grabber and a
+/// Sheets: the editor's pickers stand at medium and large with a grabber and a
 /// close item, and write only when a row is picked.
 @MainActor
 final class PickerSheetTests: XCTestCase {

@@ -13,12 +13,12 @@ use crate::native::guarded;
 /// Paces page rendering updates near 60 fps by default, even on 120 Hz displays.
 const SIXTY_FPS_FEATURE: &str = "PreferPageRenderingUpdatesNear60FPSEnabled";
 /// WebRTC, which no content security policy governs: off, so a plugin's frame cannot reach the
-/// network through it (ADR 0005).
+/// network through it.
 const PEER_CONNECTION_FEATURE: &str = "PeerConnectionEnabled";
 /// A preconnect hint opens a DNS lookup, TCP and TLS the instant the link is inserted, outside any
 /// content security policy and before the runtime guard's observer can remove it.
 const PRECONNECT_FEATURE: &str = "LinkPreconnect";
-/// Resource hints reach the network outside any policy (ADR 0005). Off on every main window, so a
+/// Resource hints reach the network outside any policy. Off on every main window, so a
 /// hint the runtime guard has not yet removed starts no connection. Any WebKit does not offer is
 /// skipped; only preconnect, which connects synchronously, must be present.
 const RESOURCE_HINT_FEATURES: &[&str] = &[

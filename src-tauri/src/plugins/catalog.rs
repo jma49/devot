@@ -1,4 +1,4 @@
-//! The official plugin index (ADR 0025), which devot.online serves at [`INDEX_URL`]: Settings > Plugins lists it and
+//! The official plugin index, which devot.online serves at [`INDEX_URL`]: Settings > Plugins lists it and
 //! installs or updates a plugin from it through the same review as an archive the user picks.
 //! Archives come only from that site, and each must have the size and SHA-256 its listing gives before it is read.
 //! An entry the app cannot read is left out, so a later index can list what this build does not know.

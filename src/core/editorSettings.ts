@@ -89,7 +89,7 @@ export interface EditorSettings {
   activityStrip: boolean
   /** View > Show History Bar: the open note's versions along the editor's bottom edge. */
   historyBar: boolean
-  /** View > Show Authorship: marks beside the text agents wrote (ADR 0007). */
+  /** View > Show Authorship: marks beside the text agents wrote. */
   authorship: boolean
   /** View > Show Outline: the note's headings in a column at the editor's right edge. */
   outline: boolean

@@ -1,5 +1,4 @@
-//! The App Store purchases an App Store build holds (docs/adr/0014-iphone-sold-on-the-app-store-with-the-licence-kept.md,
-//! What unlocks the iPhone). StoreKit verified every transaction here; these rules then decide
+//! The App Store purchases an App Store build holds. StoreKit verified every transaction here; these rules then decide
 //! which of them count. The current entitlements, read at launch and on Restore Purchases, replace
 //! what is held: StoreKit leaves revoked transactions out of them, so one missing is revoked.
 //! Transaction updates change it while the app runs.

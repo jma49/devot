@@ -1,4 +1,4 @@
-// A plugin's theme file (ADR 0026), checked by the rules Rust checks it by (`theme_colors`, src-tauri/src/plugins/package.rs).
+// A plugin's theme file, checked by the rules Rust checks it by (`theme_colors`, src-tauri/src/plugins/package.rs).
 export const THEME_LIMITS = { bytes: 64 * 1024, colors: 2048 }
 const KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const KEY_MAX = 64

@@ -1,6 +1,5 @@
 //! Sync's keys, record encryption, pairing and the relay's client
-//! (docs/adr/0002-sync-latest-state-per-record.md, Records; docs/adr/0004-sync-without-accounts.md;
-//! docs/adr/0008-sync-device-pairing.md). A vault is a random ID and a 256-bit key, kept in the
+//!. A vault is a random ID and a 256-bit key, kept in the
 //! keychain only; records are sealed here with AES-256-GCM in chunks a relay row can hold. The core
 //! hands plaintext to Rust and gets plaintext back. No key, derived secret or device token ever
 //! leaves Rust through a command; the page sees a pairing code while it is shown, and the recovery

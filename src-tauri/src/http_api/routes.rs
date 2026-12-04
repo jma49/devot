@@ -96,7 +96,7 @@ pub struct Call {
     pub client: Option<Client>,
 }
 
-/// An MCP client as ADR 0007 records it: the name it gave in `initialize`, only ever shown, and one
+/// An MCP client as authorship records it: the name it gave in `initialize`, only ever shown, and one
 /// session for one run of the bridge.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Client {

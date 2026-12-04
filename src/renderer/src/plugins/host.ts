@@ -1,4 +1,4 @@
-// The main window's side of the plugin protocol (ADR 0005). Each plugin has a session bound to the port of the frame the host
+// The main window's side of the plugin protocol. Each plugin has a session bound to the port of the frame the host
 // made for it, so a message is always that plugin's, whatever it says. Every call is checked (core/plugins/protocol.ts) before
 // the host acts; failures are logged with the plugin's ID and a code, never content.
 import {
@@ -77,7 +77,7 @@ export interface PluginNoteSummary {
   notebook: string | null
   createdAt: number
   updatedAt: number
-  /** Tag names (ADR 0028). */
+  /** Tag names. */
   tags: string[]
   status: NoteStatus
   pinned: boolean
@@ -88,7 +88,7 @@ export interface PluginNote {
   title: string
   notebook: string | null
   markdown: string
-  /** The front matter as JSON values (ADR 0028). */
+  /** The front matter as JSON values. */
   properties: Record<string, unknown>
 }
 
@@ -106,7 +106,7 @@ export interface PluginHost {
   /** Starts the enabled plugins not running yet, and stops those gone, turned off or changed. */
   load(plugins: readonly InstalledPlugin[]): void
   run(plugin: string, command: string): Promise<void>
-  /** A drawing renderer (ADR 0027) is also told the theme it draws for. */
+  /** A drawing renderer is also told the theme it draws for. */
   render(
     plugin: string,
     renderer: string,
@@ -114,7 +114,7 @@ export interface PluginHost {
     theme?: DrawingTheme,
   ): Promise<string | null>
   /**
-   * Asks the plugin for a drawn block's new text (ADR 0029), the plugin active meanwhile; null when the user closes its
+   * Asks the plugin for a drawn block's new text, the plugin active meanwhile; null when the user closes its
    * panel or the plugin declines.
    */
   edit(plugin: string, renderer: string, source: string): Promise<string | null>

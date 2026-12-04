@@ -58,8 +58,7 @@ export function purchaseHeading(licence: LicenceSnapshot, gate: boolean): string
 }
 
 /**
- * The welcome and purchase sheet's contents (docs/adr/0014-iphone-sold-on-the-app-store-with-the-licence-kept.md,
- * What the iPhone shows): what Devot Pro unlocks and what stays free, one main action (the
+ * The welcome and purchase sheet's contents: what Devot Pro unlocks and what stays free, one main action (the
  * trial while it is available, otherwise Devot Pro at StoreKit's price), and the account links.
  * It names no other price and links nowhere: StoreKit's own sheets take the payment.
  */

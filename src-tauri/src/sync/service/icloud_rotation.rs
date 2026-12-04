@@ -1,4 +1,4 @@
-//! Rotating an iCloud vault's key (docs/adr/0017-sync-key-rotation.md, On iCloud). The rotating
+//! Rotating an iCloud vault's key. The rotating
 //! device makes the successor's zone and epoch, names the successor to the old key's holders in
 //! zone `devot`, moves `current` to it against the `current` that named the old vault, leaves it in
 //! the handover item, switches, and deletes what is left of the old vault. Each step is kept before

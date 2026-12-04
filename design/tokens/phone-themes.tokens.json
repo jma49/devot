@@ -1,5 +1,5 @@
 {
-  "$description": "The iPhone's theme treatment (design/phone.md, Themes): each gradient theme tints the phone's surfaces, text and accent toward its hue and paints a glow at the top of each root screen; Ivory takes only a faint paper glow. iPhone-local: the Mac's themes do not read these.",
+  "$description": "The iPhone's theme treatment: each gradient theme tints the phone's surfaces, text and accent toward its hue and paints a glow at the top of each root screen; Ivory takes only a faint paper glow. iPhone-local: the Mac's themes do not read these.",
   "phone-theme": {
     "$type": "color",
     "dawn": {

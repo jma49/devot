@@ -1,4 +1,4 @@
-// Every write to a note body keeps the note's Yjs lineage (ADR 0002, risk 1): two devices holding the same note each write to it through one
+// Every write to a note body keeps the note's Yjs lineage: two devices holding the same note each write to it through one
 // path, and merging both states shows each change once, where it was made. A write that rebuilt the document from text, or replaced more
 // than it changed, would duplicate the other device's text or move it.
 import { describe, expect, it } from 'vitest'

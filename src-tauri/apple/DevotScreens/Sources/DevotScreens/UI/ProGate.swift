@@ -63,8 +63,7 @@ enum LockSurface: Equatable {
     }
 }
 
-/// The one gate every write the native screens start goes through (docs/specs/iphone-screens.md,
-/// The gate). It decides from the licence snapshot alone, never by trying the write and never
+/// The one gate every write the native screens start goes through. It decides from the licence snapshot alone, never by trying the write and never
 /// waiting on the bridge. The snapshot is only the UI's guess: Rust refuses every locked write.
 @MainActor
 final class ProGate {

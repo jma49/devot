@@ -390,7 +390,7 @@ function pluginHalf(
 
 /**
  * Every theme as a card with its Light Mode and Dark Mode swatches: the built-in ones, then one per plugin that adds
- * themes (ADR 0026). A swatch chooses its theme for its appearance, the card's name for both; a plugin theme replaces
+ * themes. A swatch chooses its theme for its appearance, the card's name for both; a plugin theme replaces
  * the appearance's built-in theme, so choosing one sets that appearance back to Default.
  */
 function ThemeGallery({

@@ -1,4 +1,4 @@
-// Plugin commands the slash menu lists (ADR 0023), set by the window's plugin host as the plugins change.
+// Plugin commands the slash menu lists, set by the window's plugin host as the plugins change.
 
 export interface SlashPluginCommand {
   plugin: string

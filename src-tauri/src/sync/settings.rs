@@ -49,7 +49,7 @@ pub(crate) struct SyncSettings {
     /// there: Settings names them, so the owner knows which still have to follow.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unseen: Option<Unseen>,
-    /// A rotation this device started and has not switched yet (docs/adr/0017-sync-key-rotation.md).
+    /// A rotation this device started and has not switched yet.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rotating: Option<Rotation>,
     /// A vault this device found retired, with its successor: the one vault a join may put in its

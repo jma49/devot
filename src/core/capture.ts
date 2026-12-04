@@ -50,7 +50,7 @@ export interface SharedImage {
   data: Uint8Array
 }
 
-/** What the iPhone's Share Extension left in its inbox (docs/specs/share-extension.md). */
+/** What the iPhone's Share Extension left in its inbox. */
 export interface SharedNote {
   title: string
   text: string

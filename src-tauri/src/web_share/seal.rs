@@ -1,4 +1,4 @@
-//! The sealed page (docs/specs/share-on-web.md): `DVS1`, a random nonce, then the page's JSON under
+//! The sealed page: `DVS1`, a random nonce, then the page's JSON under
 //! AES-256-GCM with `DVS1` as associated data. Pure, so the vectors the viewer runs check it too.
 
 use aes_gcm::aead::AeadInOut;

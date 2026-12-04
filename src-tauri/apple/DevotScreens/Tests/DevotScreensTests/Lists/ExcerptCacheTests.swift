@@ -2,8 +2,7 @@ import XCTest
 
 @testable import DevotScreens
 
-/// Excerpts for the rows on screen, from the core through the page (docs/specs/iphone-screens.md,
-/// Excerpt cache).
+/// Excerpts for the rows on screen, from the core through the page.
 @MainActor
 final class ExcerptCacheTests: XCTestCase {
     private var bridge: FakeBridge!

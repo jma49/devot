@@ -1,4 +1,4 @@
-// Pop-ups close with motion (design/README.md, "Motion"): menus and tooltips
+// Pop-ups close with motion: menus and tooltips
 // shrink toward their notch or anchor as they fade, floating bars and
 // completion lists only fade. The pop-up itself goes at once, so focus, keys
 // and the accessibility tree move on without waiting; a copy of it stays in

@@ -1,7 +1,6 @@
 import type { QuotaCaps, QuotaLimit } from '../../src/core/sync/protocol.ts'
 
-// The self-imposed cap (docs/adr/0002-sync-latest-state-per-record.md, Staying inside the Workers
-// Free plan; docs/sync-relay.md, Quota): pushes stop at 80% of every Workers Free limit the relay
+// The self-imposed cap: pushes stop at 80% of every Workers Free limit the relay
 // can count. Read the limits again before each release.
 
 export const FREE_PLAN: QuotaCaps = {
@@ -14,7 +13,7 @@ export const FREE_PLAN: QuotaCaps = {
 }
 
 export const QUOTA_SHARE = 0.8
-/** Attachments may take this much of the stored bytes (docs/adr/0003-sync-attachments-as-records.md). */
+/** Attachments may take this much of the stored bytes. */
 export const FILE_SHARE_BYTES = 3_000_000_000
 export const MESSAGES_PER_REQUEST = 20
 

@@ -1,4 +1,4 @@
-//! `devot-plugin://localhost/<id>/…` (ADR 0005): an enabled plugin's container page, its page and its files, each under a policy
+//! `devot-plugin://localhost/<id>/…`: an enabled plugin's container page, its page and its files, each under a policy
 //! of its own. The pages and Devot's scripts for them are in `src-tauri/plugin-frame/`, which the UI tests serve the same way.
 
 use super::{Plugins, manifest};
@@ -20,7 +20,7 @@ const PAGE_HTML: &str = include_str!("../../page-frame/page.html");
 const PAGE_CSP: &str = include_str!("../../page-frame/page.csp");
 const PAGE_JS: &str = include_str!("../../page-frame/page.js");
 const PAGE_CSS: &str = include_str!("../../page-frame/page.css");
-/// HTML documents' page (docs/specs/html-documents.md), on this scheme because its policy is its own; `__page` is no plugin ID.
+/// HTML documents' page, on this scheme because its policy is its own; `__page` is no plugin ID.
 const PAGE_PATH: &str = "/__page/";
 /// Plugin files are never pages.
 const FILE_CSP: &str = "default-src 'none'";

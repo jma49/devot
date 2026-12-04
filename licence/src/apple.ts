@@ -1,6 +1,5 @@
 /**
- * Apple's signed App Store data (docs/adr/0014-iphone-sold-on-the-app-store-with-the-licence-kept.md,
- * The licence exchange, step 2): a JWS signed ES256 by the leaf of an `x5c` chain of three
+ * Apple's signed App Store data: a JWS signed ES256 by the leaf of an `x5c` chain of three
  * certificates that ends in Apple Root CA - G3, held here. Nothing in the JWS is trusted until the
  * chain and the signature check out.
  */

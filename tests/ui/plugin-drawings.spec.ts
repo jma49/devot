@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { expect, openApp, test } from './fixtures'
 import { pluginFrame, servePlugins, testPlugin } from './plugins'
 
-// A preview renderer that answers SVG (ADR 0027): the page asks the plugin with the theme on screen, and draws what it
+// A preview renderer that answers SVG: the page asks the plugin with the theme on screen, and draws what it
 // answers in a box of its own, without scripts and without styles that reach the page. Rust is faked in the page.
 
 const DRAWS = `
@@ -128,9 +128,7 @@ test('draws a block as the plugin’s SVG, for the theme on screen, kept inside 
   expect(await page.evaluate(() => (globalThis as { drawn?: number }).drawn)).toBeUndefined()
 })
 
-test('keeps the drawing it shows with the note, as the page rebuilt it (ADR 0030)', async ({
-  page,
-}) => {
+test('keeps the drawing it shows with the note, as the page rebuilt it', async ({ page }) => {
   const preview = await previewOf(page, '```dot\na -> b\n```\n')
   await expect(preview.locator('.plugin-drawing text')).toHaveText('light a -> b')
   await expect

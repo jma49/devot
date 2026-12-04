@@ -1,6 +1,6 @@
 import Foundation
 
-/// The screens a launch rebuilds (docs/specs/iphone-screens.md, Restoration): the selected tab,
+/// The screens a launch rebuilds: the selected tab,
 /// each kept tab's stack, the first note a list showed, and the untouched new notes to discard.
 /// IDs and kinds only, never a title or any other note text.
 struct Restoration: Codable, Equatable, Sendable {

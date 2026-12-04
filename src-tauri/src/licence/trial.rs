@@ -1,5 +1,4 @@
-//! The 30-day trial of a build that checks licences (docs/adr/0006-source-available-and-sold-once.md,
-//! The trial). It starts the first time such a build opens, and its start and the latest time seen
+//! The 30-day trial of a build that checks licences. It starts the first time such a build opens, and its start and the latest time seen
 //! live in the keychain, which outlives a reinstall. A clock set back more than an hour before the
 //! latest time seen ends it for good, so turning the clock back never extends it.
 

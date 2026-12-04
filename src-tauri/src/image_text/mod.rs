@@ -1,5 +1,5 @@
 //! Reads the text in the images notes hold, on the device (the system's text recognition), so a
-//! search finds a note by it (docs/specs/search.md, Text in images). No image or text leaves the
+//! search finds a note by it. No image or text leaves the
 //! device. A thread of its own works through the notes whose images changed, a few images a pass,
 //! only while saves are quiet and at utility priority; each image is hashed and read once, however
 //! many notes hold it.

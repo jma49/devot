@@ -1,7 +1,7 @@
 import type { MadeNote } from '../newNote'
 import type { ScreensHandlers } from './ops'
 
-/** What Swift's New Note asks of the page once its gate let it (docs/specs/iphone-screens.md, New Note). */
+/** What Swift's New Note asks of the page once its gate let it. */
 export interface NativeNewNote {
   /** The empty note, made in `bookId` (none: unfiled); `rev` is the note change that made it. */
   readonly create: (bookId: string | null) => Promise<{ id: string; rev: number }>

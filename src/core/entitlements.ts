@@ -9,7 +9,7 @@ export const FEATURES = [
 export type Feature = (typeof FEATURES)[number]
 
 /**
- * What a licence or a running trial unlocks (docs/adr/0006-source-available-and-sold-once.md):
+ * What a licence or a running trial unlocks:
  * reading, searching, copying and exporting notes (`localNotes`) stay free; changing them
  * (`editing`) does not.
  */
@@ -37,7 +37,7 @@ export type TrialState = (typeof TRIAL_STATES)[number]
 /** Where the trial's start is kept: this device's keychain, or the App Store's Trial purchase. */
 export type TrialSource = 'keychain' | 'purchase'
 
-/** An App Store build's purchase (docs/adr/0014-iphone-sold-on-the-app-store-with-the-licence-kept.md). */
+/** An App Store build's purchase. */
 export type Purchase = 'pro'
 
 export interface LicenceEntitlements {

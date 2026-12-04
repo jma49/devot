@@ -3,8 +3,7 @@ import Foundation
 
 /// Turns the Share Extension's inbox into notes while the app is in front: one share at a time,
 /// through the page's `share.capture`, which makes the note as quick capture does. A share's
-/// file goes only once its note is made; any failure keeps it for the next time
-/// (docs/specs/share-extension.md).
+/// file goes only once its note is made; any failure keeps it for the next time.
 @MainActor
 final class ShareDrain {
     private let inbox: ShareInbox?

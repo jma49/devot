@@ -1,8 +1,8 @@
 import UIKit
 
-/// The Activity tab's root (docs/specs/iphone-screens.md, Activity): the last weeks' writing as a
+/// The Activity tab's root: the last weeks' writing as a
 /// heatmap, the chosen week's figures and its most edited notes, which open as a list's rows do.
-/// A change of week replaces the figures at once (design/motion.md, Activity).
+/// A change of week replaces the figures at once.
 final class ActivityScreen: ListScreen, UICollectionViewDelegate {
     enum Section: Int, CaseIterable {
         case heatmap

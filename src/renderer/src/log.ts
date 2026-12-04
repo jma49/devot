@@ -15,7 +15,7 @@ export interface LogEntry {
 const ID = new RegExp(`^${UUID_V7_SOURCE}$`)
 const MAX_IDS = 4
 
-// Authorship lines also carry write IDs (64 random bits in base64url), writer kinds and counts (ADR 0007). Only they
+// Authorship lines also carry write IDs (64 random bits in base64url), writer kinds and counts. Only they
 // may: under another code, a word that looks like one could be note content.
 const AUTHORSHIP_CODE = /^[IW]_AUTHORSHIP_/
 const AUTHORSHIP_ARG = /^(?:[A-Za-z0-9_-]{11}|mcp|http|aiEdit|\d{1,9})$/

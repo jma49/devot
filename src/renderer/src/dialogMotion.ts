@@ -1,4 +1,4 @@
-// Modal dialogs close with motion (design/README.md, "Motion"): the dialog
+// Modal dialogs close with motion: the dialog
 // blurs and fades over `motion.duration.dialog` while the page's dim fades
 // over `motion.duration.backdrop-exit`. A dialog goes at once, closed or taken
 // off the page, so focus, keys and the accessibility tree move on; an inert

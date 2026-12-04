@@ -5,7 +5,7 @@ import { sizes } from '../../src/renderer/src/theme/tokens'
 
 const rules = cssRules(readFileSync('src/renderer/src/app.css', 'utf8'))
 
-describe('loading lines (design/motion.md)', () => {
+describe('loading lines', () => {
   it('hold back for the pending delay, unseen, before they fade in', () => {
     const pending = rules.find((r) => r.selector === '.pending-text')!
     const animation = pending.body.get('animation')!

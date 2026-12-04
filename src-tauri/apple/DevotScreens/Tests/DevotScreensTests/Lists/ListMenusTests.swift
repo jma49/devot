@@ -3,7 +3,7 @@ import XCTest
 
 @testable import DevotScreens
 
-/// The notebook menus' choices: what is ticked and what a tap writes (design/phone.md, Note list rows).
+/// The notebook menus' choices: what is ticked and what a tap writes.
 @MainActor
 final class ListMenusTests: XCTestCase {
     private let work = "01970000-0000-7000-8000-0000000000b1"

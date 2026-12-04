@@ -1,7 +1,7 @@
 #!/bin/sh
 # CI helper: builds the native screens package (src-tauri/apple/DevotScreens) for the iPhone
-# simulator in Debug and in Release, and fails unless the spike harness (Sources/DevotScreens/Debug/,
-# docs/specs/iphone-screens.md Spikes) is in the Debug build and absent from the Release one.
+# simulator in Debug and in Release, and fails unless the spike harness (Sources/DevotScreens/Debug/)
+# is in the Debug build and absent from the Release one.
 # Debug proves the check can see the harness; the app's release build links the Release one.
 set -eu
 cd "$(dirname "$0")/../../src-tauri/apple/DevotScreens"

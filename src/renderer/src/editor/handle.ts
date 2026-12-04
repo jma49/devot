@@ -85,7 +85,7 @@ export interface EditorHandle {
   pluginSelection: () => { from: number; to: number; text: string }
   /** A plugin's `note.insert` as one undo step; the code it is refused with, or null once done. */
   pluginInsert: (text: string, selected: string | null) => string | null
-  /** A drawn block's edit (ADR 0029) as one undo step; the code it is refused with, or null once done. */
+  /** A drawn block's edit as one undo step; the code it is refused with, or null once done. */
   pluginBlockEdit: (
     block: { from: number; to: number; source: string },
     text: string,

@@ -1,4 +1,4 @@
-// docs/specs/quality.md, Flaky tests. A time budget or growth check never goes here: a skip would hide
+// Flaky tests. A time budget or growth check never goes here: a skip would hide
 // the regression it guards, so a flaky one is fixed in the measurement instead.
 
 export type QuarantinedTest = {

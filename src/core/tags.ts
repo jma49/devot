@@ -190,7 +190,7 @@ export type NoteFilter =
   | { kind: 'status'; status: NoteStatus }
   | { kind: 'tag'; tagId: string }
   | { kind: 'pinned' }
-  /** The notes one agent changed (ADR 0007): `writer` is its kind and name, `noteIds` this device's agent_writes rows of it. */
+  /** The notes one agent changed: `writer` is its kind and name, `noteIds` this device's agent_writes rows of it. */
   | { kind: 'agent'; writer: string; noteIds: ReadonlySet<string> }
 
 export function filterNotes<T extends NoteSummary>(

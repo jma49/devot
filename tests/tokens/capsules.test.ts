@@ -19,7 +19,6 @@ interface Capsule {
   ends: [inset: Path, item: Path][]
 }
 
-// design/layout.md, Capsules.
 const CAPSULES: Capsule[] = [
   {
     name: 'note pill',
@@ -117,17 +116,6 @@ describe('capsule tokens', () => {
 
   it('sizes a row chip to its caption line and its border', () => {
     expect(px('size.row-chip')).toBe(px('font.size.caption2') * 1.5 + 2 * px('size.capsule-edge'))
-  })
-
-  it('names every capsule token in design/layout.md', () => {
-    const layout = readFileSync('design/layout.md', 'utf8')
-    const named = [
-      ...CAPSULES.flatMap((c) => [c.gap, ...c.ends.map(([inset]) => inset)]),
-      'size.note-pill-remove-cover',
-    ]
-    for (const path of named.filter((p) => p?.startsWith('size.'))) {
-      expect(layout).toContain(`\`${path}\``)
-    }
   })
 
   it('places capsule contents with these tokens', () => {

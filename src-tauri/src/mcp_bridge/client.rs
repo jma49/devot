@@ -1,6 +1,6 @@
 //! The bridge's side of the local HTTP API: one request a connection, over the app's Unix socket in
 //! this user's private folder. Before a byte goes out the peer must be a process of this user, so
-//! the token reaches no one else whatever happened to Devot meanwhile (ADR 0012). The token stays
+//! the token reaches no one else whatever happened to Devot meanwhile. The token stays
 //! in the keychain and in this process's memory; it is never an argument, an environment
 //! variable, a config file's or a log's.
 

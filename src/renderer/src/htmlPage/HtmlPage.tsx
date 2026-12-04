@@ -1,4 +1,4 @@
-// An HTML document's page (docs/specs/html-documents.md): Rust's page on `devot-plugin://localhost/__page/` in a sandboxed frame,
+// An HTML document's page: Rust's page on `devot-plugin://localhost/__page/` in a sandboxed frame,
 // an opaque origin, which shows the note's text in a frame of its own under a policy without network. The text goes over a port
 // handed to that page once; the text the reader selects, and its box, come back over it and bring up the Revise bar.
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'

@@ -7,8 +7,7 @@ import { noteMarkdown } from './markdown'
 import { writeFocusTracking } from './write/focus'
 import { writeMode } from './write/index'
 
-// One frame at 60 Hz: the iPhone's editor screen swaps each note it shows into one view
-// (docs/specs/performance.md, switching notes).
+// One frame at 60 Hz: the iPhone's editor screen swaps each note it shows into one view.
 const SWITCH_MS = 16
 
 const SECTION = [

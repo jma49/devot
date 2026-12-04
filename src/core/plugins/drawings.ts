@@ -1,4 +1,4 @@
-// Kept plugin drawings (ADR 0030): the SVG a plugin drew for a block, kept with its note and synced with it, so a
+// Kept plugin drawings: the SVG a plugin drew for a block, kept with its note and synced with it, so a
 // device without the plugin shows it while the block is unchanged.
 import type { Code, Root } from 'mdast'
 import remarkFrontmatter from 'remark-frontmatter'
@@ -44,7 +44,7 @@ export const blockHash = (content: string): string => sha256Hex(content)
 const blockOf = (language: string, hash: string) => `${language}\n${hash}`
 const keyOf = (d: KeptDrawing) => `${d.pluginId}\n${d.language}\n${d.hash}\n${d.appearance}`
 
-// Fields a later build adds are let go, so its drawings still read here (ADR 0030).
+// Fields a later build adds are let go, so its drawings still read here.
 function drawingOf(value: unknown): KeptDrawing | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
   const d = value as Record<string, unknown>
@@ -123,7 +123,7 @@ export interface DrawingsField {
 }
 
 /**
- * Two devices' lists of one note, merged by key (ADR 0030): a drawing depends only on its key, so one of a block the
+ * Two devices' lists of one note, merged by key: a drawing depends only on its key, so one of a block the
  * merged body holds is kept from either side. One of a block it no longer holds is kept only from the side with the
  * later clock, so a device's prune reaches the others. Past the caps, the drawings of blocks gone are dropped first,
  * then within each group the higher keys, so every device keeps the same ones. `bodyMd` is read only when a side has
@@ -179,7 +179,7 @@ export function drawingBlocks(markdown: string): Set<string> {
 
 /**
  * The drawings without those of `plugins` whose blocks `blocks` (`drawingBlocks`) no longer holds. Only a device whose
- * plugin draws prunes that plugin's drawings (ADR 0030); the others keep them.
+ * plugin draws prunes that plugin's drawings; the others keep them.
  */
 export function pruneDrawings(
   drawings: readonly KeptDrawing[],

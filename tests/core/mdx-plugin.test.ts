@@ -96,7 +96,7 @@ beforeAll(async () => {
   mdx = (globalThis as unknown as { DevotMdx: DevotMdxApi }).DevotMdx
 })
 
-describe('MDX plugin package and manifest rules (ADR 0005)', () => {
+describe('MDX plugin package and manifest rules', () => {
   it('ships a valid package folder within every size, path and manifest rule', () => {
     expect(existsSync(join(PLUGIN_DIR, 'devot-plugin.json'))).toBe(true)
     const rawManifest = JSON.parse(

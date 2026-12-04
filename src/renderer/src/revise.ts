@@ -1,4 +1,4 @@
-// Revising a selected part of a note or an HTML document (docs/specs/revising.md): where the request can go, and the prompt
+// Revising a selected part of a note or an HTML document: where the request can go, and the prompt
 // Copy as Prompt puts on the clipboard.
 import { useCallback, useRef } from 'react'
 import { revisionPrompt, type RevisionRequest } from '../../core/revision'

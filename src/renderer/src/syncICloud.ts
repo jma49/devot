@@ -1,4 +1,4 @@
-// Sync through iCloud as Settings and the notice show it (docs/adr/0015-sync-through-icloud-with-devots-own-encryption.md).
+// Sync through iCloud as Settings and the notice show it.
 // Every state comes from what Rust reports: the snapshot's status code and `icloudJoin`, and
 // `sync_icloud_status` for whether this build and the account can use iCloud at all.
 import { useEffect, useState } from 'react'

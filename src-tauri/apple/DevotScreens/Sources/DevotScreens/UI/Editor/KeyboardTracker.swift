@@ -1,7 +1,6 @@
 import UIKit
 
-/// One keyboard frame change as the editor screen uses it (design/motion.md, Bottom toolbar and
-/// the keyboard): how much of the screen the keyboard covers, on its own duration and curve.
+/// One keyboard frame change as the editor screen uses it: how much of the screen the keyboard covers, on its own duration and curve.
 struct KeyboardChange: Equatable {
     /// Points of the view the keyboard covers, up from the view's bottom edge.
     let covered: CGFloat

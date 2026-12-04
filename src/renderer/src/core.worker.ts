@@ -114,7 +114,7 @@ let previewRegistry = createPreviewRegistry({ builtins: true })
 let pluginRevision = 0
 let pluginNotesRevision = 0
 let pluginLanguages: readonly string[] = []
-/** The plugins that draw SVG in this window: only they prune their kept drawings (ADR 0030). */
+/** The plugins that draw SVG in this window: only they prune their kept drawings. */
 let drawingPlugins: ReadonlySet<string> = new Set()
 let pluginRender: RenderPluginBlock | undefined
 const noteSplitter = shareSplitter(createBlockSplitter(PIECE_LENGTH))
@@ -133,7 +133,7 @@ const pluginRevisions = () => ({
   pluginNotes: pluginNotesRevision,
 })
 
-/** A language a plugin here draws is drawn live, so its kept drawings are not shown (ADR 0030). */
+/** A language a plugin here draws is drawn live, so its kept drawings are not shown. */
 function withoutDrawnLanguages<T extends { keptLanguages?: readonly string[] }>(options: T): T {
   if (!options.keptLanguages) return options
   const { keptLanguages, ...rest } = options
@@ -511,7 +511,7 @@ const coreApi = {
     scope: string,
     headCharacters?: number,
   ) => livePreview(markdown, options, known, scope, headCharacters),
-  /** The plugin drawings the note keeps (ADR 0030). */
+  /** The plugin drawings the note keeps. */
   noteDrawings: (noteId: string) => {
     const parts = coreParts
     if (!parts) throw new Error('E_CORE_NOT_READY')
@@ -542,7 +542,7 @@ const coreApi = {
       ),
     )
   },
-  /** Plugins' preview renderers (ADR 0005); `render` asks the page, which asks the plugin. Pieces rendered before render again. */
+  /** Plugins' preview renderers; `render` asks the page, which asks the plugin. Pieces rendered before render again. */
   setPluginRenderers: (specs: PluginRendererSpec[], render: RenderPluginBlock) => {
     // The page sends `render` as a proxy; the one before is let go so its port closes.
     ;(pluginRender as Comlink.Remote<RenderPluginBlock> | undefined)?.[Comlink.releaseProxy]()
@@ -557,7 +557,7 @@ const coreApi = {
     )
     pluginRevision += 1
   },
-  /** The notes plugins' blocks may show changed (ADR 0028): the pieces that may hold such a block render again, the rest stay. */
+  /** The notes plugins' blocks may show changed: the pieces that may hold such a block render again, the rest stay. */
   pluginNotesChanged: () => {
     pluginNotesRevision += 1
   },

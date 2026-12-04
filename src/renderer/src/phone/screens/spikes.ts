@@ -1,5 +1,5 @@
 import { clamp } from '../../../../core/clamp'
-// The page's half of the native screens' spike harness (docs/specs/iphone-screens.md, Spikes), in
+// The page's half of the native screens' spike harness, in
 // debug builds only: useSpikes imports it behind TAURI_ENV_DEBUG, and the release build fails if it
 // is in dist/ (scripts/sentry/ui.ts). Swift calls `call(name, args)` and reads the JSON back.
 // Nothing here reads, shows or sends note content: the editors and lists it draws hold made-up text.

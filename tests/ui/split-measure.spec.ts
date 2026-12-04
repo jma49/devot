@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { expect, openApp, test } from './fixtures'
 
 // Each box read of a preview block forces layout; measuring every block of a big note after each
-// keystroke held typing in Split view back (docs/specs/performance.md).
+// keystroke held typing in Split view back.
 const NOTE_CHARS = 200_000
 const READS_PER_KEY = 150
 

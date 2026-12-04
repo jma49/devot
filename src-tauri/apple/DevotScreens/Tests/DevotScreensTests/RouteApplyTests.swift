@@ -5,7 +5,7 @@ import XCTest
 
 private let note = "01970000-0000-7000-8000-0000000000c1"
 
-/// A deep link's route as Rust sends it, shown on the native screens (docs/specs/iphone-screens.md, Routes).
+/// A deep link's route as Rust sends it, shown on the native screens.
 @MainActor
 final class RouteApplyTests: XCTestCase {
     private var harness: ScreensHarness!

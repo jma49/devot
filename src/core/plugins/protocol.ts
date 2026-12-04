@@ -1,4 +1,4 @@
-// The message protocol between Devot and a plugin's frame (ADR 0005), version 1. Every message a plugin sends is read here
+// The message protocol between Devot and a plugin's frame, version 1. Every message a plugin sends is read here
 // before the host acts on it: its shape, a known method, the permission behind it and its sizes.
 import { isErrorCode } from '../errors'
 import { MAX_BODY_BYTES, MAX_TITLE_CHARS } from '../noteLimits'

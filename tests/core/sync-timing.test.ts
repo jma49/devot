@@ -1,5 +1,5 @@
 // When the engine pushes: 3 s after the last write, and at least every 10 s while writes go on
-// (docs/adr/0002-sync-latest-state-per-record.md, Push timing). The relay is a stub that takes
+//. The relay is a stub that takes
 // every push; the clock is Vitest's.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'

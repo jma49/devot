@@ -1,4 +1,4 @@
-//! Rotating a relay vault's key against the Node relay (docs/adr/0017-sync-key-rotation.md): the
+//! Rotating a relay vault's key against the Node relay: the
 //! old key opens nothing new, the devices the owner keeps join the successor, and a rotation that
 //! stops part way or races another ends with one successor.
 

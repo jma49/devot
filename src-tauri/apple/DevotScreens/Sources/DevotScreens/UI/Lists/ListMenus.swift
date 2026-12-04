@@ -1,6 +1,6 @@
 import UIKit
 
-/// The lists' menus (design/phone.md, Note list rows): a row's context menu, the status filter and
+/// The lists' menus: a row's context menu, the status filter and
 /// New Note's long press. A menu never writes itself; it names the write, which the screen sends
 /// through the gate once the menu has gone.
 @MainActor

@@ -321,7 +321,7 @@ export async function recoverySaved(): Promise<void> {
   await invoke('sync_recovery_saved')
 }
 
-/** A pairing code on show (docs/adr/0008-sync-device-pairing.md). */
+/** A pairing code on show. */
 export interface ShownPairing {
   code: string
   link: string

@@ -1,4 +1,4 @@
-// The authorship records in a note's Yjs document (ADR 0007): packing, attribution, reversal and
+// The authorship records in a note's Yjs document: packing, attribution, reversal and
 // clearing, on documents alone. Storage, the note service and sync are in authorship-storage.test.ts.
 import { describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
@@ -242,7 +242,7 @@ describe('Undo All', () => {
       names: ['Claude Code'],
     })
     expect(result).toEqual({ writes: 2, dropped: 0 })
-    // The owner's word typed inside the agent's paragraph stays on its own (ADR 0007, risk 2).
+    // The owner's word typed inside the agent's paragraph stays on its own.
     expect(body(owner)).toBe('Title\nAlpha beta gammareally .\nCodex line.\n')
     expect(agentText(owner)).toBe('Codex line.\n')
     expect(readWrites(owner)).toHaveLength(1)

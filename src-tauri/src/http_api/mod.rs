@@ -5,7 +5,7 @@
 //! (`devot://http-api`, `http_api_done`), as quick capture does: the core reads and writes through
 //! the AI service, so the API sees only notebooks with Allow AI Access on, and writes like any
 //! outside edit (bodies as Yjs operations, metadata by HLC). The MCP bridge reaches the same routes on
-//! a Unix socket of its own, with a token of its own (`mcp_access`, ADR 0012); turning it on does not
+//! a Unix socket of its own, with a token of its own (`mcp_access`); turning it on does not
 //! turn this API on.
 
 pub mod mcp_access;
@@ -187,13 +187,13 @@ pub struct McpView {
 
 struct Running {
     server: Option<Server>,
-    /// The bridge's socket (ADR 0012), while MCP is on and a main window takes calls.
+    /// The bridge's socket, while MCP is on and a main window takes calls.
     bridge: Option<Server>,
     problem: Option<&'static str>,
     mcp_problem: Option<&'static str>,
 }
 
-/// MCP access's own settings, token and socket (ADR 0012).
+/// MCP access's own settings, token and socket.
 pub struct McpParts {
     pub access: McpAccessStore,
     pub tokens: Arc<dyn TokenStore>,

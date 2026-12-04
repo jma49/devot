@@ -1,7 +1,6 @@
 import Foundation
 
-/// The Activity tab's figures as `activity.writing` answers them (docs/specs/iphone-screens.md,
-/// Activity). Days are numbered as the core numbers them: whole UTC days since 1970, the person's
+/// The Activity tab's figures as `activity.writing` answers them. Days are numbered as the core numbers them: whole UTC days since 1970, the person's
 /// own calendar day already applied.
 struct ActivityWriting: Equatable, Sendable {
     struct Day: Equatable, Sendable {

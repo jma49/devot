@@ -246,12 +246,6 @@ describe('the icon artwork', () => {
     expect(alphaAt(png, 0, 0)).toBe(0)
   })
 
-  it('is listed in the design README', () => {
-    const readme = readFileSync('design/README.md', 'utf8')
-    const missing = readdirSync(ART).filter((name) => !readme.includes(`\`app-icon/${name}`))
-    expect(missing).toEqual([])
-  })
-
   it('is what the README shows', () => {
     const src = /<img src="([^"]+)"[^>]*alt="Devot app icon"/.exec(
       readFileSync('README.md', 'utf8'),

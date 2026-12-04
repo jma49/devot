@@ -1,4 +1,4 @@
-//! MCP access (ADR 0012): whether the `devot --cli mcp` bridge may reach this Devot, what it may do,
+//! MCP access: whether the `devot --cli mcp` bridge may reach this Devot, what it may do,
 //! and whether it may start Devot in the background. Kept on this device (`<app data>/mcp-access.json`),
 //! apart from the local HTTP API's settings: the bridge has a token of its own, so turning MCP on
 //! never turns on the HTTP API or lets its token in.

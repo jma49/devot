@@ -2,7 +2,7 @@
 
 These files describe Devot for GitHub, directories and answer engines.
 They do not change the app.
-Facts come from the README, the architecture overview and the ADRs.
+Facts come from the README and `docs/licensing.md`.
 Anything not settled there is a TODO in [`kb/open-questions.md`](kb/open-questions.md).
 
 - [`../../llms.txt`](../../llms.txt): the repository summary for agents. The public summary stays at [https://devot.online/llms.txt](https://devot.online/llms.txt), in the site repository.

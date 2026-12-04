@@ -1,4 +1,4 @@
-// The `devot` global a plugin's script runs with (ADR 0005), for plugin API version 3.
+// The `devot` global a plugin's script runs with, for plugin API version 3.
 // Every promise rejects with an Error whose `code` names the refusal, such as E_PLUGIN_PERMISSION_DENIED.
 
 export type JsonValue =

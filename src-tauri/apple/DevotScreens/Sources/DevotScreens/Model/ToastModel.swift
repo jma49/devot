@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// The undo toast's rules without UIKit (design/motion.md, Undo toast).
+/// The undo toast's rules without UIKit.
 enum ToastModel {
     /// A toast let go flies this far past its own width.
     static let flyOvershoot: CGFloat = 24

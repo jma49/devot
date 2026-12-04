@@ -1,12 +1,11 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { expect, it } from 'vitest'
 import { listFiles } from '../../scripts/git-files'
 
 const files = listFiles('.')
 const topLevel = new Set(files.map((file) => file.split('/')[0]))
-// ADRs keep the paths of their day, some of them since removed on purpose.
-const docs = files.filter((file) => file.endsWith('.md') && !file.startsWith('docs/adr/'))
+const docs = files.filter((file) => file.endsWith('.md'))
 
 // Docs name Rust files from `src-tauri` or `src-tauri/src`, and a folder's own files from beside it.
 function resolves(doc: string, ref: string): boolean {
@@ -26,52 +25,43 @@ function deadPaths(doc: string): string[] {
 }
 
 it('finds the docs', () => {
-  expect(docs).toContain('docs/architecture.md')
+  expect(docs).toContain('docs/development.md')
 })
 
 it.each(docs)('%s names only paths that exist', (doc) => {
   expect(deadPaths(doc)).toEqual([])
 })
 
-const overview = 'docs/architecture.md'
-const specs = readdirSync('docs/specs')
-  .filter((name) => name.endsWith('.md'))
-  .map((name) => `docs/specs/${name}`)
+// A migration is never edited once shipped, so it keeps the paths of its day.
+const sources = files.filter(
+  (file) =>
+    /\.(?:ts|tsx|js|mjs|css|html|rs|swift|sh|yml|yaml|json|toml|md|txt)$/.test(file) &&
+    file !== 'pnpm-lock.yaml',
+)
 
-function anchors(doc: string): Set<string> {
-  const headings = [...readFileSync(doc, 'utf8').matchAll(/^#+ (.+)$/gm)].map((m) => m[1] ?? '')
-  return new Set(
-    headings.map((heading) =>
-      heading
-        .toLowerCase()
-        .replace(/[^\w\s-]/g, '')
-        .replace(/\s/g, '-'),
-    ),
-  )
+// Paths the tests of path rules make up.
+const MADE_UP = new Set([
+  'docs/foo.md',
+  'docs/gone.md',
+  'docs/gone/never.md',
+  'docs/notes.md',
+  'docs/removed.md',
+  'docs/zh-Hans/readme.md',
+])
+
+function missingDocs(text: string): string[] {
+  const named = text.match(/(?<![\w./-])(?:docs|design)\/[\w./-]*\.md\b/g)
+  return [...new Set(named ?? [])].filter((path) => !existsSync(path))
 }
 
-function deadLinks(doc: string): string[] {
-  // Code spans and blocks show Markdown as written, so their links are examples.
-  const prose = readFileSync(doc, 'utf8')
-    .replace(/^```[\s\S]*?^```/gm, '')
-    .replace(/(`+)[\s\S]*?\1/g, '')
-  const links = [...prose.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1] ?? '')
-  return links
-    .filter((link) => !/^[a-z][\w+.-]*:/.test(link) && !link.startsWith('#'))
-    .filter((link) => {
-      const [path = '', anchor] = link.split('#')
-      const target = join(dirname(doc), path)
-      if (!existsSync(target)) return true
-      return anchor !== undefined && !anchors(target).has(anchor)
-    })
-}
-
-it('the architecture overview links every spec', () => {
-  expect(specs.length).toBeGreaterThan(0)
-  const text = readFileSync(overview, 'utf8')
-  expect(specs.filter((spec) => !text.includes(`](${spec.replace('docs/', '')})`))).toEqual([])
-})
-
-it.each([overview, ...specs])('%s links only files and headings that exist', (doc) => {
-  expect(deadLinks(doc)).toEqual([])
+it('no file points at a document that does not exist, or at a decision record', () => {
+  const dead = sources.flatMap((file) => {
+    const text = readFileSync(file, 'utf8')
+    const cites = /\bADRs? \d{4}\b/.test(text) ? ['a numbered decision record'] : []
+    return [...missingDocs(text).filter((path) => !MADE_UP.has(path)), ...cites].map(
+      (ref) => `${file}: ${ref}`,
+    )
+  })
+  expect(dead).toEqual([])
+  expect(missingDocs('see docs/gone/never.md and README.md')).toEqual(['docs/gone/never.md'])
 })

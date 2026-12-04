@@ -1,4 +1,4 @@
-// File records (docs/adr/0003-sync-attachments-as-records.md): what an attachment sends the relay,
+// File records: what an attachment sends the relay,
 // how it is checked on arrival as a paste is, and how two copies merge.
 import { describe, expect, it } from 'vitest'
 import { MAX_FILE_BYTES } from '../../src/core/files'

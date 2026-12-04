@@ -1,7 +1,7 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// The iPhone's Share Extension (docs/specs/share-extension.md). DevotShareInbox is the inbox both
+// The iPhone's Share Extension. DevotShareInbox is the inbox both
 // sides read: the extension writes it, the app's native screens drain it. DevotShare is the
 // extension's compose sheet; only the extension links it.
 let package = Package(

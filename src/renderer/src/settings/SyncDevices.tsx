@@ -22,7 +22,7 @@ import { Setting } from './controls'
 import { failureText, logFailure } from './syncWhy'
 import { listen } from '../windowEvents'
 
-// Settings > Sync's pairing, joining and devices (docs/adr/0008-sync-device-pairing.md). Rust holds
+// Settings > Sync's pairing, joining and devices. Rust holds
 // every key; the page shows a pairing code while it is on show and the recovery key until saved.
 
 export type Failure = (message: MessageKey) => (e: unknown) => void

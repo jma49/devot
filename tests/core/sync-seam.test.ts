@@ -1,5 +1,4 @@
-// The engine behind a transport that is not the relay (docs/adr/0015-sync-through-icloud-with-devots-own-encryption.md,
-// Seam changes in the core): cursors and change tags are opaque, backlogs go out in batches, a full
+// The engine behind a transport that is not the relay: cursors and change tags are opaque, backlogs go out in batches, a full
 // iCloud pauses with no end, and the moved marker stops a device the vault left. The relay's own
 // behaviour is checked against the Node relay: stored cursors keep working and the marker passes it.
 import { afterEach, describe, expect, it, vi } from 'vitest'

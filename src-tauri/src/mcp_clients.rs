@@ -1,5 +1,5 @@
 //! Settings > Integrations connecting MCP clients to the bridge in this app's own binary
-//! (`devot --cli mcp`, ADR 0012). The page names a client, never a file: each client's
+//! (`devot --cli mcp`). The page names a client, never a file: each client's
 //! config path is fixed here, and only the `devot` entry in it is ever added, replaced or removed.
 //! Another client's settings stay byte for byte: JSON through raw values in their order, TOML by
 //! replacing only Devot's lines and parsing the result to prove nothing else changed. A file that

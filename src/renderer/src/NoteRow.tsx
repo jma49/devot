@@ -100,7 +100,7 @@ export interface RowProps {
   strip?: readonly StripDay[] | undefined
   /** A strip is on its way or showing: the meta line keeps its room, so the row does not change height when it arrives. */
   stripExpected?: boolean | undefined
-  /** The newest writer of the note's unseen agent writes (ADR 0007), as the UI names it. */
+  /** The newest writer of the note's unseen agent writes, as the UI names it. */
   changedBy?: WriterRef | undefined
   now: number
   locale: string

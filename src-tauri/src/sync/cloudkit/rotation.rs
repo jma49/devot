@@ -1,4 +1,4 @@
-//! A rotation on iCloud in CloudKit (docs/adr/0017-sync-key-rotation.md, On iCloud): the
+//! A rotation on iCloud in CloudKit: the
 //! successor's zone and epoch, the successor record in zone `devot` that names it to the devices
 //! holding the old key, and what is left of the old vault once the rotating device switched. Moving
 //! `current` to the successor is `current::replace`.

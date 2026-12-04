@@ -1,4 +1,4 @@
-//! Reading a plugin package (ADR 0005): a folder the user picked, or a `.zip` archive of one, read whole into memory and checked
+//! Reading a plugin package: a folder the user picked, or a `.zip` archive of one, read whole into memory and checked
 //! before anything is written. Hidden files (`.DS_Store`) and an archive's `__MACOSX` folder are left out; a link, a name outside
 //! the rules or a package over its limits refuses the whole package.
 

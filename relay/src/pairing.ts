@@ -6,7 +6,7 @@ import {
 } from '../../src/core/sync/protocol.ts'
 import type { Reply, Sql } from './vault.ts'
 
-// Pairings (docs/adr/0008-sync-device-pairing.md): an opening device leaves an offer sealed under
+// Pairings: an opening device leaves an offer sealed under
 // a key the relay never sees; the joining device takes it once and leaves a sealed confirmation.
 // On Cloudflare one Durable Object holds one pairing; on Node one database holds them all.
 

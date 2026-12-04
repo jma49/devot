@@ -3,7 +3,7 @@ import XCTest
 
 @testable import DevotScreens
 
-/// design/motion.md, Bottom toolbar and the keyboard: the bars move inside the keyboard's own
+/// Bottom toolbar and the keyboard: the bars move inside the keyboard's own
 /// duration and curve, and the page is handed the covered height once per change.
 @MainActor
 final class KeyboardTrackerTests: XCTestCase {

@@ -1,4 +1,4 @@
-// Authorship in the window (ADR 0007): the marks beside agents' text, the review notice with
+// Authorship in the window: the marks beside agents' text, the review notice with
 // Review Changes and Undo All, the list mark, the sidebar's Agents section and Clear Authorship.
 // an outside writer's writes are made as an outside writer makes them, through the core's applyAgentEdit, and
 // stored with their agent_writes rows as its own transaction does; the HTTP API's go in through

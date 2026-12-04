@@ -1,4 +1,4 @@
-# Devot's hosted Grok Bot inbox (docs/specs/grok-reading-inbox.md), on devot.online's Cloudflare account.
+# Devot's hosted Grok Bot inbox, on devot.online's Cloudflare account.
 name = "devot-grok"
 main = "worker.js"
 compatibility_date = "2026-07-30"

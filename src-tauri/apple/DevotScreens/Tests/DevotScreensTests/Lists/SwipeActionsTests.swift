@@ -3,7 +3,7 @@ import XCTest
 
 @testable import DevotScreens
 
-/// A row's swipe actions, each through the gate (docs/specs/iphone-screens.md, The gate).
+/// A row's swipe actions, each through the gate.
 @MainActor
 final class SwipeActionsTests: XCTestCase {
     private var licence: Licence?

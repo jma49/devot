@@ -1,4 +1,4 @@
-//! What names a rotated iCloud vault's successor (docs/adr/0017-sync-key-rotation.md, On iCloud):
+//! What names a rotated iCloud vault's successor:
 //! the successor's ID sealed under the old vault's key, so only a device holding that key reads it,
 //! and a MAC over both IDs under a key of the successor's, so a device takes the vault the handover
 //! item brings only when it is the one the rotating device made.

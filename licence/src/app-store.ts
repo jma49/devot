@@ -1,5 +1,5 @@
 /**
- * The App Store side of the licence Worker (docs/adr/0014-iphone-sold-on-the-app-store-with-the-licence-kept.md):
+ * The App Store side of the licence Worker:
  * what a verified transaction must say to get a licence, and Apple's App Store Server API.
  */
 import type { LicenceCode } from './errors.ts'

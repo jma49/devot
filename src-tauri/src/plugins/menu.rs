@@ -1,4 +1,4 @@
-//! Plugins' items in the menu bar (ADR 0005), built from the installed manifests, never from the page: their commands in the
+//! Plugins' items in the menu bar, built from the installed manifests, never from the page: their commands in the
 //! Plugins menu, their import formats in File > Import and export formats in File > Export. A pick reaches the main window as
 //! `devot://plugin-action`, which names the plugin and what it contributed, and the window asks the plugin.
 

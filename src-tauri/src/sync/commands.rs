@@ -40,7 +40,7 @@ pub async fn sync_vault_create(
     Ok(sync_vault_create_inner(&sync, relay_secret).await?)
 }
 
-/// Rotates the vault's key (docs/adr/0017-sync-key-rotation.md). The relay secret makes the
+/// Rotates the vault's key. The relay secret makes the
 /// successor in one request and is never stored; the answer carries the new recovery key.
 #[tauri::command]
 pub async fn sync_vault_rotate(
@@ -231,7 +231,7 @@ pub async fn sync_icloud_upload_again(
     Ok(sync_icloud_upload_again_inner(&sync).await?)
 }
 
-/// Changes the key of the vault on iCloud (docs/adr/0017-sync-key-rotation.md, On iCloud); the
+/// Changes the key of the vault on iCloud; the
 /// answer carries the new recovery key.
 #[tauri::command]
 pub async fn sync_icloud_rotate(sync: State<'_, Arc<SyncService>>) -> Result<Created, String> {

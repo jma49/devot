@@ -1,4 +1,4 @@
-//! The iPhone's native screens (docs/specs/iphone-screens.md): the bridge's messages and its state
+//! The iPhone's native screens: the bridge's messages and its state
 //! between Swift and the page. The C calls are in `native::ios::screens`; this side holds no
 //! `unsafe` and is tested off the phone.
 

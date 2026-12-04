@@ -1,6 +1,6 @@
 import { writerLabelParts, type WriterRef } from './authorshipLabels'
 
-/** A writer's label that, when it does not fit, cuts the name short and keeps the kind (ADR 0007, risk 4). */
+/** A writer's label that, when it does not fit, cuts the name short and keeps the kind. */
 export function WriterLabel(props: { writer: WriterRef; template?: string; className?: string }) {
   const parts = writerLabelParts(props.writer, props.template)
   return (

@@ -1,6 +1,6 @@
 // An HTML document is a note whose text is a whole HTML page: it starts with `<!doctype html>`.
 // The kind lives in the text, so it syncs, versions and exports with it and needs no field or
-// migration; a Devot that predates it shows the page's source (docs/specs/html-documents.md).
+// migration; a Devot that predates it shows the page's source.
 
 const DOCTYPE = /^\uFEFF?\s*<!doctype\s+html[\s>]/i
 /** Only the first characters are read, so a check costs the same for any length of note. */

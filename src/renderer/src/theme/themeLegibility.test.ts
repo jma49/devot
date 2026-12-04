@@ -3,7 +3,7 @@ import { composite, contrastRatio, parseColor, type Rgb } from './contrast'
 import { legibleColors } from './themeLegibility'
 import { dark, light } from './tokens'
 
-// A theme from any plugin, official or not, is drawn at least as readably as Devot's own (ADR 0026).
+// A theme from any plugin, official or not, is drawn at least as readably as Devot's own.
 
 const rgb = (hex: string) => parseColor(hex).rgb
 const ratio = (fg: string, bg: string) => contrastRatio(rgb(fg), rgb(bg))

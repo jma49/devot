@@ -1,6 +1,6 @@
 import UIKit
 
-/// The editor's pickers (design/motion.md, Sheets): a sheet at medium and large with a grabber, a
+/// The editor's pickers: a sheet at medium and large with a grabber, a
 /// list that pulls it to large, and a close item. A picker writes only when a row is picked, and
 /// the write goes through the gate.
 @MainActor

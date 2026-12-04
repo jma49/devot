@@ -1,4 +1,4 @@
-// Plugin blocks that may show other notes (ADR 0028) are drawn again a moment after the notes change, not on each save.
+// Plugin blocks that may show other notes are drawn again a moment after the notes change, not on each save.
 import { useEffect, useState } from 'react'
 import { NOTES_LOADED } from '../externalChanges'
 

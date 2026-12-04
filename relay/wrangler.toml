@@ -18,7 +18,7 @@ class_name = "PairingObject"
 tag = "v1"
 new_sqlite_classes = ["VaultObject"]
 
-# Device pairing (docs/adr/0008-sync-device-pairing.md): one object per pairing.
+# Device pairing: one object per pairing.
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["PairingObject"]

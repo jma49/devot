@@ -1,4 +1,4 @@
-//! Share on Web (ADR 0019, docs/specs/share-on-web.md): Rust fills in the page's images, seals it
+//! Share on Web: Rust fills in the page's images, seals it
 //! under the share's key and uploads only the envelope. Each share's ID, token and key stay in the
 //! Keychain of the device that made it. Errors and logs carry codes and note IDs only.
 

@@ -23,7 +23,7 @@ it('runs on macOS 15 and later', () => {
 })
 
 it('says the same macOS and both kinds of Mac wherever it states what Devot needs', () => {
-  for (const path of ['README.md', 'docs/architecture.md', 'docs/development.md']) {
+  for (const path of ['README.md', 'docs/development.md']) {
     expect({
       path,
       states: read(path).includes(`macOS ${major} or later`),

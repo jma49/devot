@@ -16,13 +16,13 @@ export const LIMITS = {
   maxMessageBytes: 31 * 1024 * 1024,
   pullPageRecords: 100,
   pullPageBytes: 16 * 1024 * 1024,
-  /** A file record's sealed size: an image of at most 10 MiB, its header and the cipher's overhead (docs/adr/0003-sync-attachments-as-records.md). */
+  /** A file record's sealed size: an image of at most 10 MiB, its header and the cipher's overhead. */
   maxFileRecordBytes: 11 * 1024 * 1024,
   maxLabelLength: 256,
   maxHttpBodyBytes: 4096,
 } as const
 
-/** Device pairing (docs/adr/0008-sync-device-pairing.md). */
+/** Device pairing. */
 export const PAIRING = {
   /** An offer can be taken for this long after it opens. */
   ttlMs: 10 * 60_000,
@@ -102,7 +102,7 @@ export type ClientMessage =
   | { type: 'time'; rid?: number }
   | { type: 'usage'; rid?: number }
 
-/** A retired vault's refusal of push, pull and enroll; it carries the successor (docs/adr/0017-sync-key-rotation.md). */
+/** A retired vault's refusal of push, pull and enroll; it carries the successor. */
 export const VAULT_ROTATED = 'E_SYNC_VAULT_ROTATED'
 
 export type RelayMessage =
@@ -155,7 +155,7 @@ export interface EnrollRequest {
   secret: string
   label: string
 }
-/** POSTed to `/v1/vaults/<vault>/retire` with the relay secret (docs/adr/0017-sync-key-rotation.md). */
+/** POSTed to `/v1/vaults/<vault>/retire` with the relay secret. */
 export interface RetireRequest {
   type: 'retire'
   /** A live vault on the same relay. */

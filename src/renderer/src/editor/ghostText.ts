@@ -296,7 +296,7 @@ const theme = EditorView.theme({
     whiteSpace: 'pre-wrap',
     pointerEvents: 'none',
   },
-  // Static, so it reads as a state (design/motion.md, rule 2), in the ghost text's own colour.
+  // Static, so it reads as a state, in the ghost text's own colour.
   '.cm-ghost-waiting': {
     display: 'inline-block',
     boxSizing: 'content-box',

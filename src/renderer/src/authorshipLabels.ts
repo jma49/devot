@@ -1,4 +1,4 @@
-// How the UI names a writer (ADR 0007): the name a client gave, always with its kind, so a client
+// How the UI names a writer: the name a client gave, always with its kind, so a client
 // can never pass for Edit with AI or the owner (risk 4). The HTTP API and Edit with AI have no name
 // and show their kind alone. The clients Settings connects show by their product names; stored rows
 // keep the raw name, so the mapping is made here, where old writes are shown too.

@@ -1,4 +1,4 @@
-//! Pairing, joining and removing devices against the Node relay (docs/adr/0008-sync-device-pairing.md),
+//! Pairing, joining and removing devices against the Node relay,
 //! some through a proxy that plays a relay which reads, swaps, replays or forges messages.
 
 use std::io::{BufRead, BufReader, Read, Write};

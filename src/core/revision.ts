@@ -1,4 +1,4 @@
-// Revising a selected part of a note: what an agent is handed, whichever way the request goes (docs/specs/revising.md).
+// Revising a selected part of a note: what an agent is handed, whichever way the request goes.
 
 export interface RevisionLabels {
   intro: (noteId: string) => string

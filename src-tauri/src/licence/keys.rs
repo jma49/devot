@@ -26,7 +26,7 @@ pub(crate) fn decode_key(raw: &str) -> Option<VerifyingKey> {
 }
 
 /// Only the release workflow's build checks licences: anyone may build Devot from source and use
-/// it in full (docs/adr/0006-source-available-and-sold-once.md).
+/// it in full.
 pub(crate) fn gates(build: Build, holds_production_key: bool) -> bool {
     matches!(build, Build::Release) && holds_production_key
 }

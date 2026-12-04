@@ -1,6 +1,6 @@
 # License Worker
 
-The license Worker sells Devot's license through Stripe Checkout, signs license keys, mails them, sends them again on request and publishes the list of revoked licences (docs/adr/0006-source-available-and-sold-once.md). It is the one hosted service Devot runs, on the owner's Cloudflare account with a D1 database. It never sees notes and stores no email address: Stripe holds the buyer's address, and the Worker signs a key again from its row whenever it shows or mails one. The code is in `licence/`; the app checks keys offline against the formats below (The app).
+The license Worker sells Devot's license through Stripe Checkout, signs license keys, mails them, sends them again on request and publishes the list of revoked licences. It is the one hosted service Devot runs, on the owner's Cloudflare account with a D1 database. It never sees notes and stores no email address: Stripe holds the buyer's address, and the Worker signs a key again from its row whenever it shows or mails one. The code is in `licence/`; the app checks keys offline against the formats below (The app).
 
 ## What it does
 
@@ -47,7 +47,7 @@ The payload is one JSON object, written in this order:
 | `licensee` | the buyer's email address                                             |
 | `issuedAt` | when the license was issued, RFC 3339 in UTC to the second (`…T…:…Z`) |
 
-A valid key unlocks all of Devot (editing, sync and AI) in every version, and nothing in it ends; without one, Devot is read-only once its 30-day trial ends. A paid upgrade, if there ever is one, needs a new key format and its own ADR.
+A valid key unlocks all of Devot (editing, sync and AI) in every version, and nothing in it ends; without one, Devot is read-only once its 30-day trial ends. A paid upgrade, if there ever is one, needs a new key format.
 
 To check a key:
 
@@ -152,7 +152,7 @@ Do everything first in a [sandbox](https://docs.stripe.com/sandboxes), with its 
 
 ## The App Store
 
-An App Store build sells Devot Pro as an in-app purchase (docs/adr/0014-iphone-sold-on-the-app-store-with-the-licence-kept.md). The Worker gives each purchase one license key, a Mac licence key like any other, and revokes it when Apple refunds or revokes the purchase.
+An App Store build sells Devot Pro as an in-app purchase. The Worker gives each purchase one license key, a Mac licence key like any other, and revokes it when Apple refunds or revokes the purchase.
 
 - **The exchange.** `POST /app-store/exchange` with `{"transaction": "<JWS>"}`, the signed transaction StoreKit gave the iPhone for the purchase, answers `{"key": "devot1…", "id": "<license ID>"}`. The body is at most 16 KB. The Worker checks the JWS (below) only to learn which transaction to ask about: it refuses one for another bundle or product, the Trial (`io.github.jma49.devot.trial`, whatever the variables say), a family-shared purchase (`E_APP_STORE_FAMILY_SHARED`, 403) or one already revoked, then counts the rate limits, then asks Apple's App Store Server API for the transaction (Get Transaction Info, on the production or the sandbox host as the JWS says) and decides on Apple's answer alone, checked the same way. Apple's answer must name the same transaction, original transaction and environment (`E_APP_STORE_MISMATCH`, 409). A revoked answer revokes the purchase's license and is refused (`E_LICENCE_REVOKED`, 410). Otherwise the purchase's row is made or read, keyed by environment and original transaction ID, so one purchase has one license however often it is exchanged, and the key is signed again from the row: Ed25519 is deterministic, so a retry gets the same key. The key's licensee is the fixed text `App Store purchase` (`APP_STORE_LICENSEE` in `licence/src/format.ts`, `src-tauri/src/licence/format.rs` and `src/renderer/src/licence.ts`); Apple shares no buyer's name or address, and none is stored.
 - **Apple's signatures.** Every JWS from Apple, the iPhone's, Apple's answer and each notification with the transaction inside it, must be ES256 with an `x5c` of exactly three certificates: a P-256 leaf with Apple's receipt-signing OID (`1.2.840.113635.100.6.11.1`) and no CA flag, a CA intermediate with Apple's WWDR OID (`1.2.840.113635.100.6.2.1`), and Apple Root CA - G3 byte for byte as pinned in `licence/src/apple.ts` (SHA-256 `63343abf…3e9179`, from https://www.apple.com/certificateauthority/). Each certificate must be signed by the next, the chain valid at the payload's `signedDate` or now, and the JWS signed by the leaf. A transaction JWS is at most 16 KB; a notification's `signedPayload`, which nests one and may carry `signedRenewalInfo`, may fill the 64 KB body. Anything else, or anything malformed, is `E_APP_STORE_SIGNATURE` for the iPhone's JWS (400) and a notification (401), and `E_APP_STORE_UPSTREAM` (503) for Apple's own answer, which no caller can change.
@@ -235,7 +235,7 @@ The row has no purchase, so nothing mails or shows it; deleting it restores the 
 
 `src-tauri/src/licence/` checks keys exactly as Formats says (`ed25519-dalek`, strict verification), keeps the key in the keychain beside the AI keys and reports one state: none, valid, revoked or invalid (with its code). A valid license unlocks every version; the build's date plays no part.
 
-In the release workflow's build, the first launch begins a 30-day trial, kept in the keychain beside the license (its start and the latest time seen), so reinstalling does not start it again and setting the clock back more than an hour ends it. While it runs everything works. Once it is over, unless the state is valid, notes are read-only: every write of user content is refused, sync refuses to create a vault or connect, and AI refuses to send (`E_LICENCE_REQUIRED`, or `E_LICENCE_UNREADABLE` when the keychain would not give the license or the trial). A note that already exists, being saved as the trial ends, is still written for five minutes; a new note's first save is not. docs/specs/licences.md has the details.
+In the release workflow's build, the first launch begins a 30-day trial, kept in the keychain beside the license (its start and the latest time seen), so reinstalling does not start it again and setting the clock back more than an hour ends it. While it runs everything works. Once it is over, unless the state is valid, notes are read-only: every write of user content is refused, sync refuses to create a vault or connect, and AI refuses to send (`E_LICENCE_REQUIRED`, or `E_LICENCE_UNREADABLE` when the keychain would not give the license or the trial). A note that already exists, being saved as the trial ends, is still written for five minutes; a new note's first save is not.
 The welcome notes are seeded into a new library on its first launch regardless of licence, on the Mac and the iPhone, an App Store install before anything is bought included: the build writes only its own bundled copy of them, once, into a library that has never held them, so no other note can be made or changed that way.
 
 ### Seats
@@ -244,7 +244,7 @@ Keys sold before seats existed are not reissued: a key whose `issuedAt` is befor
 
 ### App Store builds
 
-An iPhone release build compiled with `DEVOT_DISTRIBUTION=app-store` beside `DEVOT_RELEASE_BUILD=1` is an App Store build (docs/adr/0014-iphone-sold-on-the-app-store-with-the-licence-kept.md; `src-tauri/src/distribution.rs`). `build.rs` refuses any other value, and the marker on a Mac; every other build, the Mac's and an iPhone development build's, behaves as above. In an App Store build:
+An iPhone release build compiled with `DEVOT_DISTRIBUTION=app-store` beside `DEVOT_RELEASE_BUILD=1` is an App Store build (`src-tauri/src/distribution.rs`). `build.rs` refuses any other value, and the marker on a Mac; every other build, the Mac's and an iPhone development build's, behaves as above. In an App Store build:
 
 - **What unlocks it:** Devot Pro (`io.github.jma49.devot.pro`) bought by this Apple account, a licence key with a live seat, or a running trial. StoreKit verified every transaction it reports; the app then counts only one for this bundle, in Apple's store or its sandbox, bought by this account (never family shared) and not revoked (`licence/purchases.rs`). Nothing unlocks until the current entitlements are read at launch (`E_APP_STORE_UNREAD`); a read that fails keeps what was held and is tried again every minute. A refund or revocation that arrives as a transaction update ends Devot Pro at once, unless a seat or the trial holds; a save of a note that already exists is still written for five minutes, but not a new note's first save. A purchase refunded while the app was closed is missing from the next launch's entitlements, and so is gone.
 - **The trial** is the free Trial purchase (`io.github.jma49.devot.trial`): it runs 30 days from its `originalPurchaseDate`, so reinstalling or another device of the same Apple account does not start it again, and it never counts as Devot Pro. The latest time seen is kept in the keychain item `app-store-trial`, written only once the Trial is bought; a clock set back more than an hour ends it. A clock behind the purchase date does not run the trial yet, and does not end it either. The keychain trial (`trial`) is never read or written in this build.
@@ -262,7 +262,7 @@ An iPhone release build compiled with `DEVOT_DISTRIBUTION=app-store` beside `DEV
   Apple decides later: a refund arrives as a revoked transaction update, which ends Devot Pro as any refund does, and as the `REFUND` notification, which revokes the Mac key.
   The row says Requested once the sheet is sent, nothing when it is cancelled, and a short sentence for a failure (already requested, no connection, could not open), never a code.
   Logs: `I_APP_STORE_REFUND_REQUESTED`, `I_APP_STORE_REFUND_CANCELLED`, `W_APP_STORE_REFUND <code>` (`E_APP_STORE_REFUND_DUPLICATE`, `E_APP_STORE_REFUND_FAILED`, `E_APP_STORE_NO_SCENE`, `E_APP_STORE_NO_PRO` and StoreKit's codes); never a transaction ID.
-- **Licence keys** are taken while `APP_STORE_TAKES_LICENCE_KEYS` is on, the one switch for ADR 0014, Risks 1. Off, `licence_set` and `devot://license` links answer `E_LICENCE_KEYS_OFF` and the windows hide the key field and Enter License Key.
+- **Licence keys** are taken while `APP_STORE_TAKES_LICENCE_KEYS` is on. Off, `licence_set` and `devot://license` links answer `E_LICENCE_KEYS_OFF` and the windows hide the key field and Enter License Key.
 - **Logs:** `I_APP_STORE_ENTITLEMENTS pro=<bool>`, `W_APP_STORE_UNVERIFIED <code>`, `W_APP_STORE_LISTEN <code>`, `W_APP_STORE_FINISH <code>`, `I_APP_STORE_RESTORE <synced|cancelled>` or `W_APP_STORE_RESTORE <code>` (the sync failed; the entitlements read after it still decides); `I_APP_STORE_PURCHASE_STARTED <pro|trial>` before StoreKit's sheet, then `I_APP_STORE_PURCHASE <pro|trial> <purchased|pending|cancelled>` or `W_APP_STORE_PURCHASE <pro|trial> <code>`; every bridge call but a purchase answers `E_APP_STORE_NO_REPLY` when StoreKit does not reply within its limit (30 s, or 5 minutes for Restore Purchases).
 
 ### Adding a signing key
@@ -277,7 +277,7 @@ Release that build before the Worker signs anything with the key. Only the relea
 
 ### Revocations
 
-The app keeps the last revocation list that verified in `<app data>/license-revocations.txt` (the list as signed; it is public) and verifies it again whenever it reads it. A list older than the one kept (`issuedAt`) is ignored. The updater's schedule fetches `/revoked` once a day (also in a build without the updater key, while the build gates and a license is held): the list whole, over https, with no query or identifying header, then `apply_revocations`. A failure is logged by its code and changes nothing. docs/specs/updates.md has the details.
+The app keeps the last revocation list that verified in `<app data>/license-revocations.txt` (the list as signed; it is public) and verifies it again whenever it reads it. A list older than the one kept (`issuedAt`) is ignored. The updater's schedule fetches `/revoked` once a day (also in a build without the updater key, while the build gates and a license is held): the list whole, over https, with no query or identifying header, then `apply_revocations`. A failure is logged by its code and changes nothing.
 
 ### What users see
 

@@ -1,4 +1,4 @@
-// The sealed page (docs/specs/share-on-web.md, The sealed page). `openEnvelope` is shipped to the
+// The sealed page. `openEnvelope` is shipped to the
 // browser as written (viewer.ts), so it uses only Web Crypto and refers to nothing outside itself.
 
 export interface SharedPage {

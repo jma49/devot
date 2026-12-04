@@ -250,7 +250,7 @@ impl Conn for UnixStream {
 }
 
 /// Where a request came in. Each takes one holder's token only: the HTTP API's on its port, the
-/// bridge's on its socket, which only this user can reach (ADR 0012).
+/// bridge's on its socket, which only this user can reach.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Via {
     Tcp(u16),

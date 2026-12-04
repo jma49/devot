@@ -65,7 +65,7 @@ export interface NoteServiceOptions {
   log?: Log
 }
 
-/** An agent's write (ADR 0007), timed by the service. */
+/** An agent's write, timed by the service. */
 export type AgentNoteWrite = Omit<AgentEdit, 'at' | 'maxRemovedBytes'>
 
 /** Search hits, and whether more matched than the SEARCH_LIMIT returned. */
@@ -247,7 +247,7 @@ export interface NoteService {
     edit: { from: number; original: string; replacement: string },
   ): Promise<Uint8Array>
   /**
-   * A plugin's edit of the note (ADR 0005): `markdown` replaces the body, applied as Yjs operations (see textEdits), when the body is still
+   * A plugin's edit of the note: `markdown` replaces the body, applied as Yjs operations (see textEdits), when the body is still
    * `base`, the text the plugin read (else E_PLUGIN_NOTE_CHANGED). The text before is kept as a version. Returns the Yjs update, for the
    * editor's replica to apply as one undoable step.
    */
@@ -258,7 +258,7 @@ export interface NoteService {
    * apply as one undoable step. Throws E_HEADING_NOT_FOUND, E_APPEND_TEXT_EMPTY, E_NOTE_BODY_TOO_LARGE and E_NOTE_NOT_FOUND.
    */
   appendToNote(id: string, text: string, options: AppendOptions): Promise<Uint8Array>
-  /** Records an agent's write (ADR 0007): its body edit, applied as Yjs operations (see textEdits), and its record go in as one Yjs transaction. Resolves to the write's ID, or null when it changed nothing. */
+  /** Records an agent's write: its body edit, applied as Yjs operations (see textEdits), and its record go in as one Yjs transaction. Resolves to the write's ID, or null when it changed nothing. */
   agentWrite(id: string, write: AgentNoteWrite): Promise<string | null>
   /** Undo All for one writer (its kind and every name it has gone by) as an owner edit; the text before is kept as a version. `update` is for the editor's replica to apply as one undoable step. */
   undoAgentWrites(

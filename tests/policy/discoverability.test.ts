@@ -56,23 +56,19 @@ it('shares one product line and the product site', () => {
   expect(readme).toContain('iPad')
   expect(llms).toContain(ONE_LINER)
   expect(llms).toContain('https://devot.online/llms.txt')
-  expect(llms).toContain('docs/adr/0014-iphone-sold-on-the-app-store-with-the-licence-kept.md')
+  expect(llms).toContain('docs/licensing.md')
 })
 
-it('keeps unconfirmed prices out of llms.txt and in the ADR record', () => {
-  const adr = readFileSync(
-    'docs/adr/0014-iphone-sold-on-the-app-store-with-the-licence-kept.md',
-    'utf8',
-  )
+it('keeps unconfirmed prices out of llms.txt and in the brand facts', () => {
+  const facts = readFileSync('docs/seo/kb/brand-ssot.md', 'utf8')
   expect(llms).toContain('https://devot.online/#pricing')
   expect(llms).not.toMatch(/US\$\d/)
-  expect(adr).toContain('US$29.90')
-  expect(adr).toContain('US$29.99')
-  expect(readFileSync('docs/seo/kb/brand-ssot.md', 'utf8')).toContain('US$29.90')
+  expect(facts).toContain('US$29.90')
+  expect(facts).toContain('US$29.99')
   expect(manifest.taxonomy.prices_recorded_in_repo).toEqual({
     mac_licence_website_usd: 29.9,
     app_store_devot_pro_usd: 29.99,
-    source: 'docs/adr/0014-iphone-sold-on-the-app-store-with-the-licence-kept.md',
+    source: 'docs/seo/kb/brand-ssot.md',
   })
 })
 

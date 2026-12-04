@@ -1,4 +1,4 @@
-//! Settings > General > Command Line Tool (docs/specs/command-line.md).
+//! Settings > General > Command Line Tool.
 
 use std::ffi::OsStr;
 use std::io::ErrorKind;

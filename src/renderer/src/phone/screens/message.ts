@@ -1,4 +1,4 @@
-// The bridge's envelope as the page sees it (docs/specs/iphone-screens.md, Message envelope).
+// The bridge's envelope as the page sees it.
 // Rust checks every message before it comes and after it leaves; the page checks only the
 // envelope, so a request from another version of the app is dropped rather than misread.
 

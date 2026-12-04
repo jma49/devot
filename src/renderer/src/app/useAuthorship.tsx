@@ -126,7 +126,7 @@ export function useAuthorshipNotice({
   restoreRef: RefObject<ApplyRestore | null>
   setChangeNotice: Dispatch<SetStateAction<string | undefined>>
 }) {
-  // Authorship (ADR 0007): the open note's unseen agent writes, seen once the owner leaves the
+  // Authorship: the open note's unseen agent writes, seen once the owner leaves the
   // note, closes the window or dismisses the notice.
   const noticeNote =
     core && selected !== undefined && !inTrash && multiIds === undefined && !selectedIsTemplate

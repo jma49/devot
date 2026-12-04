@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { changeEditorSettingsElsewhere, expect, openApp, openSettings, test } from './fixtures'
 
-// Plugin themes (ADR 0026) in Settings > Appearance: each plugin that adds themes is one card beside the built-in ones,
+// Plugin themes in Settings > Appearance: each plugin that adds themes is one card beside the built-in ones,
 // with its Light Mode and Dark Mode swatches. Rust is faked in the page: it lists the themes of plugins that are on and
 // keeps the choice for each appearance (src-tauri/src/plugins/mod.rs).
 

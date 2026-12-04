@@ -1,4 +1,4 @@
-// Contract of the preview renderer contribution point (ADR 0005): a block of the plugin's language goes to the plugin, its Markdown
+// Contract of the preview renderer contribution point: a block of the plugin's language goes to the plugin, its Markdown
 // answer is rendered and sanitized like note text, and a block with no answer stays code.
 import { toHtml } from 'hast-util-to-html'
 import { describe, expect, it } from 'vitest'
@@ -286,7 +286,7 @@ describe('plugin preview renderers', () => {
   })
 })
 
-describe('kept plugin drawings (ADR 0030)', () => {
+describe('kept plugin drawings', () => {
   const kept = (
     markdown: string,
     options: { keptLanguages?: string[] } = {},

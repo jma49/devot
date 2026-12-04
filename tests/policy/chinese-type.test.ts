@@ -4,7 +4,7 @@ import { cssRules } from '../support/css-rules'
 
 const rules = cssRules(readFileSync('src/renderer/src/app.css', 'utf8'))
 
-describe('Chinese type (design/layout.md, Chinese type)', () => {
+describe('Chinese type', () => {
   it('gives Han titles no negative tracking and nothing under caption size', () => {
     const root = rules.find((r) => r.selector === ':root:lang(zh)')!
     expect(root.body.get('--note-heading-glass-title-tracking')).toBe('0')

@@ -2,7 +2,7 @@ import { appReady, expect, test } from './fixtures'
 import { pluginFrame, servePlugins, type TestPlugin } from './plugins'
 import { seedNotes } from './renders'
 
-// A plugin with notes.read (ADR 0022) lists, searches and reads the notes through the core, from its sandboxed frame; one
+// A plugin with notes.read lists, searches and reads the notes through the core, from its sandboxed frame; one
 // without it is refused. The UI test build keeps the notes in memory.
 
 const plugin = (id: string, permissions: string[]): TestPlugin => ({

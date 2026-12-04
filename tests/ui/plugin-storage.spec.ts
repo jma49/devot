@@ -1,7 +1,7 @@
 import { expect, openApp, test } from './fixtures'
 import { pluginFrame, servePlugins, type TestPlugin } from './plugins'
 
-// A plugin's own data and its settings (ADR 0021) through the runtime's `devot.storage` and `devot.settings`, from its
+// A plugin's own data and its settings through the runtime's `devot.storage` and `devot.settings`, from its
 // sandboxed frame to the commands Rust answers. Rust is faked in the page.
 
 const KEEPER = `

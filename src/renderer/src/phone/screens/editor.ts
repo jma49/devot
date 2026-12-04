@@ -32,7 +32,7 @@ export function runFind(target: FindTarget | null, action: FindAction, query: st
   return { total, current: current === null ? 0 : current + 1, capped }
 }
 
-/** What the native editor screen asks of the page's editor (docs/specs/iphone-screens.md). */
+/** What the native editor screen asks of the page's editor. */
 export interface NativeEditor {
   /** `focusBody`: a new note, whose body takes the caret once Swift asks (`focus`). */
   readonly show: (noteId: string, focusBody: boolean) => void

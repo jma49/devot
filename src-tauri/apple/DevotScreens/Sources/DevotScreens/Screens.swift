@@ -598,7 +598,7 @@ final class Screens: SettingsBridge {
         }
     }
 
-    // MARK: Routes and restoration (docs/specs/iphone-screens.md)
+    // MARK: Routes and restoration
 
     private func follow(_ route: LinkRoute) {
         switch route {

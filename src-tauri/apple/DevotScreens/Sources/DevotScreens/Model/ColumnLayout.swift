@@ -1,6 +1,6 @@
 import CoreGraphics
 
-/// How a tab lays out its stack at its width (docs/specs/iphone-screens.md, Columns): one stack, as
+/// How a tab lays out its stack at its width: one stack, as
 /// on an iPhone; its lists beside the note on top; or, on the Library, its root, the list it opened
 /// and the note side by side.
 enum ColumnLayout: Int, Equatable, Sendable {

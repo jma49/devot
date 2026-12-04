@@ -1,4 +1,4 @@
-// What a plugin with `notes.read` sees of the notes (ADR 0022, 0028): live notes outside Templates and the Trash, read through
+// What a plugin with `notes.read` sees of the notes: live notes outside Templates and the Trash, read through
 // the core as the app reads them, never written.
 import { TEMPLATES_BOOK_ID } from '../../../core/books'
 import { noteProperties } from '../../../core/frontMatter'

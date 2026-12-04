@@ -60,12 +60,6 @@ describe('the tool list', () => {
       [...Object.keys(mappings), ...httpOnly].sort(),
     )
     expect(Object.values(mappings).sort()).toEqual(tools.map(({ name }) => name).sort())
-    for (const operation of httpOnly) {
-      expect(read('docs/specs/ai.md')).toContain(`HTTP-only exclusion: \`${operation}\``)
-      expect(read('docs/specs/local-http-api.md')).toContain(
-        `HTTP-only exclusion: \`${operation}\``,
-      )
-    }
   })
 
   it('has the nine tools, each with its title and annotations', () => {

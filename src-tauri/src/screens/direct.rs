@@ -1,4 +1,4 @@
-//! Rust-direct operations (docs/specs/iphone-screens.md, Rust-direct operations): the native
+//! Rust-direct operations: the native
 //! Settings read and write the domains Rust owns through the same bodies the Tauri commands run,
 //! so validation and change events are never written twice, and no page is needed. Notes are only
 //! read, through `lists::Reads`; nothing here writes one.

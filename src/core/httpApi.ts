@@ -54,7 +54,7 @@ export interface HttpApiCall {
   /** The note a call is about (read, update, trash). */
   note: string | null
   args: Readonly<Record<string, unknown>>
-  /** The MCP client a call of the bridge writes for (ADR 0012); Rust names one for its token alone. */
+  /** The MCP client a call of the bridge writes for; Rust names one for its token alone. */
   client?: HttpApiClient
 }
 
@@ -91,7 +91,7 @@ function readClient(value: unknown): HttpApiClient | null {
   return AUTHORSHIP_ID.test(session) ? { name: cleanWriterName(name), session } : null
 }
 
-/** Who a call writes as (ADR 0007): the bridge's client as MCP, anything else as the HTTP API. */
+/** Who a call writes as: the bridge's client as MCP, anything else as the HTTP API. */
 export function writerOfCall(call: HttpApiCall, http: Writer): Writer {
   if (!call.client) return http
   return {

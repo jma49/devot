@@ -18,8 +18,7 @@ import type { Failure } from './SyncDevices'
 import type { ConfirmStep } from './SyncRotate'
 import { failureText, logFailure } from './syncWhy'
 
-// Settings > Sync for a vault on iCloud, and the question a device with none answers first
-// (docs/adr/0015-sync-through-icloud-with-devots-own-encryption.md).
+// Settings > Sync for a vault on iCloud, and the question a device with none answers first.
 
 const ACTION_LABELS: Readonly<Record<ICloudAction, MessageKey>> = {
   moveHere: 'syncSettings.icloudMoveToThisAccount',

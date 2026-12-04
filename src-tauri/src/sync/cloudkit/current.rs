@@ -1,4 +1,4 @@
-//! The Apple ID's one vault (docs/adr/0015-sync-through-icloud-with-devots-own-encryption.md):
+//! The Apple ID's one vault:
 //! `current` in zone `devot` names it. It is saved only if absent, so of two first devices at once
 //! one vault wins; a device keeps a new vault key before it saves `current`, and removes it again
 //! when another vault won.
@@ -76,8 +76,7 @@ pub(crate) fn claim(kit: &dyn CloudKit, vault: &str) -> Result<Claim, &'static s
 }
 
 /// Saves `current` naming `to` against the `current` that names `from`, under
-/// `.ifServerRecordUnchanged`, so of two rotations at once one wins (docs/adr/0017-sync-key-rotation.md,
-/// On iCloud). `None` when there is no `current`.
+/// `.ifServerRecordUnchanged`, so of two rotations at once one wins. `None` when there is no `current`.
 pub(crate) fn replace(
     kit: &dyn CloudKit,
     from: &str,

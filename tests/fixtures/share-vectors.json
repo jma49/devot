@@ -1,5 +1,5 @@
 {
-  "about": "Sealed Share on Web pages (docs/specs/share-on-web.md): the app seals each plaintext with its key and nonce to the envelope, and the viewer opens the envelope back. Bytes are base64url without padding.",
+  "about": "Sealed Share on Web pages: the app seals each plaintext with its key and nonce to the envelope, and the viewer opens the envelope back. Bytes are base64url without padding.",
   "cases": [
     {
       "name": "a short note",
