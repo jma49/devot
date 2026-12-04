@@ -168,6 +168,7 @@ overrides:
   miniflare>undici: ^7.30.1
   miniflare>sharp: ^0.35.5
   ws@>=8.0.0 <8.23.0: ^8.23.0
+  mermaid>dompurify: ^3.5.0
 
 patchedDependencies:
   '@lezer/markdown@1.8.1': 16e1bdd3a5ea1ee052f75599a181d084ec9de261611453b7953a398cbb6fcdd8
@@ -1511,6 +1512,7 @@ packages:
   '@sentry/cli@3.8.0':
     resolution: {integrity: sha512-P/Zq0QEXnBbNX8oxd1maHKD06oAH5fxHsxt8QjEzi2J14w4hvwUi6FcMDf7eyuUkdQs8+OvOKeq/9pLuZxVVxQ==}
     engines: {node: '>= 18'}
+    deprecated: Use the sentry package instead.
     hasBin: true
 
   '@sentry/conventions@0.26.0':
