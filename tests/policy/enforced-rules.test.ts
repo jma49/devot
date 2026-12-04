@@ -34,6 +34,17 @@ it('every ignored Rust test says why', () => {
   expect(hits(rust, /#\[ignore\]/)).toEqual([])
 })
 
+it('every warning and error the Rust shell logs starts with a code', () => {
+  const call = /log::(?:warn|error)!\(\s*("(?:[^"\\]|\\.)*"|[^,)]+)/g
+  const uncoded = rust.flatMap((file) =>
+    [...read(file).matchAll(call)]
+      .map((m) => m[1] ?? '')
+      .filter((first) => !/^"(?:[EW]_[A-Z0-9_]+|\{)/.test(first))
+      .map((first) => `${file}: ${first}`),
+  )
+  expect(uncoded).toEqual([])
+})
+
 it('unsafe Rust is allowed only where the native modules are declared', () => {
   expect(hits(rust, /allow\s*\(\s*unsafe_code\s*\)/)).toEqual(['src-tauri/src/native/mod.rs'])
 })
