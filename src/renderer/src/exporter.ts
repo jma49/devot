@@ -11,6 +11,7 @@ import type { Element, Root, RootContent } from 'hast'
 import type { ExportPlan, ExportReport, ExportSink, ExportTarget, PageImage } from '../../core'
 import type { PreviewOptions } from '../../core/preview/registry'
 import { exportName, fileStem, relativeHref } from '../../core/export'
+import { isHtmlDocument } from '../../core/htmlDocument'
 import { htmlDocument, pageBody } from '../../core/htmlExport'
 import { errorCode } from '../../core/errors'
 import type { Core } from './core-client'
@@ -99,13 +100,15 @@ const renderWith =
 /**
  * A note as a page: the full document (`simple`: the bare markup without
  * classes or styles; `print`: a page to print, which loads nothing from the
- * web), with the images Rust puts in.
+ * web), with the images Rust puts in. An HTML document is its own page, as written.
  */
 export async function notePage(
   render: RenderPreview,
   note: { title: string; bodyMd: string },
   options: { simple?: boolean; print?: boolean; noteHref?: (id: string) => string | null } = {},
 ): Promise<Page> {
+  const title = note.title || t('note.untitled')
+  if (isHtmlDocument(note.bodyMd)) return { title, html: note.bodyMd, images: [] }
   const tree = await render(note.bodyMd, {
     labels: previewLabels(),
     loadedEmbeds: [],
@@ -124,7 +127,6 @@ export async function notePage(
     island: (kind, source) => drawings.get(JSON.stringify([kind, source])) ?? null,
     ...(options.noteHref ? { noteHref: options.noteHref } : {}),
   })
-  const title = note.title || t('note.untitled')
   const html = options.simple
     ? body.html
     : htmlDocument({ title, body: body.html, css: pageStyles(), lang: currentLocale(), print })

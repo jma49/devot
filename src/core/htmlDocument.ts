@@ -11,9 +11,13 @@ export function isHtmlDocument(text: string): boolean {
 }
 
 const SCAN_CHARS = 20_000
+/** A self-contained page may carry a long head of styles and scripts: the body is looked for this far in. */
+const BODY_SCAN_CHARS = 500_000
+const BODY = /<body\b[^>]*>/i
 const TITLE = /<title\b[^>]*>([\s\S]*?)<\/title\s*>/i
 const H1 = /<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i
-const HIDDEN = /<(script|style|template|head|svg|noscript)\b[^>]*>[\s\S]*?<\/\1\s*>/gi
+// One the scan cuts off before its end tag is hidden to the end of what is read.
+const HIDDEN = /<(script|style|template|head|svg|noscript)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi
 const ENTITIES: Record<string, string> = {
   amp: '&',
   lt: '<',
@@ -31,7 +35,9 @@ function plain(html: string): string {
       if (name[0] !== '#') return ENTITIES[name.toLowerCase()] ?? whole
       const code =
         name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : Number(name.slice(1))
-      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole
+      // A surrogate alone is no character, and JSON with one is refused on its way to Rust.
+      const scalar = code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff)
+      return scalar ? String.fromCodePoint(code) : whole
     })
     .replace(/\s+/g, ' ')
     .trim()
@@ -39,16 +45,25 @@ function plain(html: string): string {
 
 /** What an untitled HTML document is listed as: its `<title>`, else its first `<h1>`. */
 export function htmlHeadline(html: string): string {
-  const head = html.slice(0, SCAN_CHARS)
-  for (const pattern of [TITLE, H1]) {
-    const found = pattern.exec(head)
+  for (const [pattern, part] of [
+    [TITLE, html.slice(0, SCAN_CHARS)],
+    [H1, bodyStart(html)],
+  ] as const) {
+    const found = pattern.exec(part)
     const text = found ? plain(found[1]!) : ''
     if (text !== '') return text
   }
   return ''
 }
 
+/** The first characters of the page's body; of the whole page when it has no `<body>` tag. */
+function bodyStart(html: string): string {
+  const body = BODY.exec(html.slice(0, BODY_SCAN_CHARS))
+  const from = body ? body.index + body[0].length : 0
+  return html.slice(from, from + SCAN_CHARS)
+}
+
 /** The text a reader sees at the start of the page, without its head, scripts or styles. */
 export function htmlText(html: string): string {
-  return plain(html.slice(0, SCAN_CHARS).replace(HIDDEN, ' '))
+  return plain(bodyStart(html).replace(HIDDEN, ' '))
 }
