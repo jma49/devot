@@ -4057,6 +4057,8 @@ div.card-placeholder {
   --editor-overflow-y: scroll;
   --editor-padding: 0 calc(var(--size-editor-keyline) - var(--space-3) - var(--size-scrollbar))
     var(--trial-bar-inset, 0px) calc(var(--size-editor-keyline) - var(--space-3));
+  /* Room before the text column for the authorship marks (editor/authorship.ts), taken from the padding. */
+  --editor-mark-lane: var(--space-4);
 }
 
 .editor[hidden] {
@@ -5152,6 +5154,11 @@ button.note-info-row:focus-visible {
 
 .client-row .client-state {
   padding-inline-start: calc(var(--size-icon-md) + var(--space-4));
+}
+
+/* Connect, Disconnect and Reconnect share one width, so each row's action lines up with the others. */
+.client-row .settings-buttons .button {
+  min-width: calc(var(--space-10) * 3);
 }
 
 .settings-pane-link {

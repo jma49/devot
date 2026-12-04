@@ -329,23 +329,20 @@ test('Clients has one row per client with its state, and only the buttons that s
   const claude = page.getByRole('group', { name: 'Claude Code' })
   await expect(claude).toContainText('Not connected')
   await expect(claude.getByRole('button')).toHaveText(['Connect'])
-  await expect(claude.getByRole('button', { name: 'Connect Claude Code' })).toHaveClass(
-    /button-default/,
-  )
   const codex = page.getByRole('group', { name: 'Codex' })
-  await expect(codex).toContainText('Configured')
+  await expect(codex).toContainText('Connected')
   await expect(codex.getByRole('button')).toHaveText(['Disconnect'])
+  // One action a row: the extension is one of the ways to set Claude Desktop up by hand.
   const desktop = page.getByRole('group', { name: 'Claude Desktop' })
-  await expect(desktop.getByRole('button')).toHaveText(['Install Extension', 'Connect'])
-  // The primary button keeps its accent in a settings card, so it never looks disabled.
-  const fill = (name: string) =>
-    desktop
-      .getByRole('button', { name })
-      .evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color])
-  const [primaryFill, primaryText] = await fill('Connect Claude Desktop')
-  const [plainFill] = await fill('Install Extension')
-  expect(primaryFill).not.toBe(plainFill)
-  expect(primaryText).not.toBe(primaryFill)
+  await expect(desktop.getByRole('button')).toHaveText(['Connect'])
+  // Every row's action is the same plain button at the same width, so no row shouts and the column lines up.
+  const look = (row: typeof codex) =>
+    row.getByRole('button').evaluate((el) => {
+      const { backgroundColor, color } = getComputedStyle(el)
+      const { width, right } = el.getBoundingClientRect()
+      return [backgroundColor, color, width, right]
+    })
+  expect(await look(desktop)).toEqual(await look(codex))
   await expect(codex.locator('.client-state-dot')).toHaveAttribute('data-state', 'connected')
 })
 
@@ -392,11 +389,11 @@ test('Connect shows what it will write and where, and writes only once confirmed
   await codex.getByRole('button', { name: 'Connect Codex' }).click()
   await dialog.getByRole('button', { name: 'Connect', exact: true }).click()
   await expect(dialog).toHaveCount(0)
-  await expect(codex).toContainText('Configured')
+  await expect(codex).toContainText('Connected')
   await expect(
     page.getByRole('region', { name: 'App Connectors (MCP)' }).getByRole('status'),
   ).toHaveText(
-    'Codex is configured. Restart it if it is running, then ask it to list your Devot notebooks.',
+    'Codex is connected. Restart it if it is running, then ask it to list your Devot notebooks.',
   )
   expect(await calls(page, 'settings_mcp_connect')).toEqual([
     { cmd: 'settings_mcp_connect', args: { client: 'codex', revision: 'missing' } },
@@ -461,7 +458,7 @@ test('Disconnect names the file, removes only on confirming and reports a refusa
   await expect(page.getByRole('tabpanel').getByRole('alert')).toHaveText(
     'Setup did not finish. Check the client status before trying again.',
   )
-  await expect(claude).toContainText('Configured')
+  await expect(claude).toContainText('Connected')
   // It shows the file as it is now before another try.
   await expect.poll(async () => (await calls(page, 'settings_mcp_setup')).length).toBeGreaterThan(1)
 })
@@ -517,9 +514,10 @@ test('Connect waits until Devot is installed, while configs stay available', asy
   await expect(page.getByRole('tabpanel')).toContainText('Move it to Applications')
   const desktop = page.getByRole('group', { name: 'Claude Desktop' })
   await expect(desktop.getByRole('button', { name: 'Connect Claude Desktop' })).toBeDisabled()
-  await expect(desktop.getByRole('button', { name: 'Install Extension' })).toBeDisabled()
+  const configs = await byHand(page)
+  await expect(configs.getByRole('button', { name: 'Install Extension' })).toBeDisabled()
   await expect(
-    (await byHand(page)).getByRole('button', { name: 'Copy the Claude Desktop configuration' }),
+    configs.getByRole('button', { name: 'Copy the Claude Desktop configuration' }),
   ).toBeEnabled()
 })
 
@@ -533,8 +531,7 @@ test('Install Extension opens the bundle, and says when it cannot', async ({ pag
     }
   }, setupWith())
   await openSettings(page, 'Integrations')
-  const desktop = page.getByRole('group', { name: 'Claude Desktop' })
-  await desktop.getByRole('button', { name: 'Install Extension' }).click()
+  await (await byHand(page)).getByRole('button', { name: 'Install Extension' }).click()
   await expect(page.getByRole('tabpanel').getByRole('alert')).toContainText(
     'The extension could not be opened.',
   )

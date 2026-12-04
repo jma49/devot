@@ -11,6 +11,7 @@ export const editorTheme = EditorView.theme({
     color: 'var(--color-text-editor)',
   },
   '.cm-scroller': {
+    paddingInlineStart: 'var(--editor-mark-lane, 0px)',
     fontSize: 'var(--editor-font-size, var(--font-size-body))',
     fontFamily: 'var(--editor-font-family, var(--font-family-mono))',
     fontWeight: 'var(--editor-font-weight, normal)',

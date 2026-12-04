@@ -4759,7 +4759,7 @@ public enum L10n {
   }
 
   public static func integrationsConfiguredNoBooks() -> String {
-    text("integrations.configuredNoBooks", "An app is configured, but no notebooks are shared yet.")
+    text("integrations.configuredNoBooks", "An app is connected, but no notebooks are shared yet.")
   }
 
   public static func integrationsReviewAccess() -> String {
@@ -4767,7 +4767,7 @@ public enum L10n {
   }
 
   public static func integrationsConnectedCli(client p0: String) -> String {
-    fill(text("integrations.connectedCli", "{client} is configured. Start a new session to use Devot."), ["client": p0])
+    fill(text("integrations.connectedCli", "{client} is connected. Start a new session to use Devot."), ["client": p0])
   }
 
   public static func integrationsTemporary() -> String {
@@ -4863,7 +4863,7 @@ public enum L10n {
   }
 
   public static func integrationsStateConnected() -> String {
-    text("integrations.stateConnected", "Configured")
+    text("integrations.stateConnected", "Connected")
   }
 
   public static func integrationsStateStale() -> String {
@@ -4947,7 +4947,7 @@ public enum L10n {
   }
 
   public static func integrationsConnected(client p0: String) -> String {
-    fill(text("integrations.connected", "{client} is configured. Restart it if it is running, then ask it to list your Devot notebooks."), ["client": p0])
+    fill(text("integrations.connected", "{client} is connected. Restart it if it is running, then ask it to list your Devot notebooks."), ["client": p0])
   }
 
   public static func integrationsDisconnected(client p0: String) -> String {

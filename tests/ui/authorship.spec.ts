@@ -156,6 +156,26 @@ test('marks the lines agents wrote, named by writer, and View > Show Authorship 
     'aria-label',
     /^Written by Claude Code \(MCP\), /,
   )
+  // The bar stands clear of the text, in a lane before the column, which stays on the title's keyline.
+  const room = await marks(page)
+    .last()
+    .evaluate((mark) => {
+      const root = mark.getRootNode() as ShadowRoot
+      const bar = getComputedStyle(mark, '::before')
+      const barRight =
+        mark.getBoundingClientRect().left +
+        Number.parseFloat(bar.left) +
+        Number.parseFloat(bar.width)
+      const line = [...root.querySelectorAll('.cm-line')].find((l) =>
+        l.textContent?.startsWith('Claude adds'),
+      )!
+      const text = document.createRange()
+      text.selectNodeContents(line)
+      const textLeft = text.getClientRects()[0]!.left
+      return { gap: textLeft - barRight, inset: textLeft - root.host.getBoundingClientRect().left }
+    })
+  expect(room.gap).toBeGreaterThanOrEqual(8)
+  expect(room.inset).toBe(32)
   // Hovering or focusing a mark shows its writer and time.
   await marks(page).first().focus()
   const tip = page.locator('.cm-authorship-tip')
