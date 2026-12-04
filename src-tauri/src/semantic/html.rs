@@ -4,6 +4,27 @@
 
 const HEAD_BYTES: usize = 1024;
 const HIDDEN: [&str; 6] = ["script", "style", "template", "head", "svg", "noscript"];
+// Markup inside a word (`data<b>base</b>`) leaves it one word; any other tag ends it.
+const INLINE: [&str; 27] = [
+    "a", "abbr", "b", "bdi", "bdo", "cite", "code", "del", "dfn", "em", "font", "i", "ins", "kbd",
+    "mark", "q", "s", "samp", "small", "span", "strong", "sub", "sup", "time", "u", "var", "wbr",
+];
+/// The longest named or numeric reference read, without its `&` and `;`.
+const REFERENCE_BYTES: usize = 10;
+
+/// Where the tag that starts at `at` ends: a `>` inside a quoted attribute does not end it.
+fn tag_end(page: &str, at: usize) -> usize {
+    let mut quote = None;
+    for (offset, byte) in page.as_bytes()[at..].iter().enumerate() {
+        match (quote, byte) {
+            (None, b'>') => return at + offset + 1,
+            (None, b'"' | b'\'') => quote = Some(*byte),
+            (Some(open), close) if open == *close => quote = None,
+            _ => {}
+        }
+    }
+    page.len()
+}
 
 fn is_html_document(text: &str) -> bool {
     let mut end = text.len().min(HEAD_BYTES);
@@ -63,39 +84,43 @@ pub(crate) fn html_text(page: &str) -> Option<String> {
                 .next()
                 .is_some_and(|c| !c.is_ascii_alphanumeric())
         })
-        .and_then(|(at, _)| lower[at..].find('>').map(|end| at + end + 1))
-        .unwrap_or(0);
+        .map_or(0, |(at, _)| tag_end(page, at));
     let mut out = String::new();
     let mut at = from;
     while at < page.len() {
         let rest = &page[at..];
         let Some(c) = rest.chars().next() else { break };
         if c == '<' {
-            out.push(' ');
             if rest.starts_with("<!--") {
+                out.push(' ');
                 at = rest.find("-->").map_or(page.len(), |end| at + end + 3);
                 continue;
             }
             let name: String = lower[at + 1..]
+                .trim_start_matches('/')
                 .chars()
                 .take_while(char::is_ascii_alphanumeric)
                 .collect();
-            let tag_end = rest.find('>').map_or(page.len(), |end| at + end + 1);
-            at = if HIDDEN.contains(&name.as_str()) {
+            if !INLINE.contains(&name.as_str()) {
+                out.push(' ');
+            }
+            let end = tag_end(page, at);
+            at = if HIDDEN.contains(&name.as_str()) && !rest.starts_with("</") {
                 let close = format!("</{name}");
-                lower[tag_end..].find(&close).map_or(page.len(), |found| {
-                    let closing = tag_end + found;
-                    lower[closing..]
-                        .find('>')
-                        .map_or(page.len(), |end| closing + end + 1)
-                })
+                lower[end..]
+                    .find(&close)
+                    .map_or(page.len(), |found| tag_end(page, end + found))
             } else {
-                tag_end
+                end
             };
             continue;
         }
         if c == '&'
-            && let Some(end) = rest[1..].find(';').filter(|&end| end <= 10)
+            && let Some(end) = rest
+                .bytes()
+                .skip(1)
+                .take(REFERENCE_BYTES + 1)
+                .position(|byte| byte == b';')
             && let Some(decoded) = entity(&rest[1..=end])
         {
             out.push(decoded);
@@ -133,6 +158,16 @@ mod tests {
         assert_eq!(
             html_text(page).as_deref(),
             Some("Trip plan Two & three \u{4f60} &bogus; the end")
+        );
+    }
+
+    #[test]
+    fn inline_markup_keeps_a_word_whole_and_a_quoted_angle_bracket_stays_in_its_tag() {
+        let page = "<!doctype html><body><p title=\"a > b\">data<strong class='x>y'>base</strong></p>\
+            <p>next<br>line &&&& <a href=\"#\">link</a>ed</p>";
+        assert_eq!(
+            html_text(page).as_deref(),
+            Some("database next line &&&& linked")
         );
     }
 }

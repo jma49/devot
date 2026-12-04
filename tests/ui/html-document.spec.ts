@@ -46,11 +46,11 @@ test('with Load Images from the Web off, the page loads no image from the web', 
   await changeEditorSettingsElsewhere(page, { loadRemoteImages: false })
   await expect(frame).toHaveAttribute('src', /__devot-page\/local$/)
   await expect(htmlDocument(page).locator('#ran')).toHaveText('script ran')
-  const policy = await page
-    .frameLocator('iframe.html-page-frame')
-    .locator('meta[http-equiv="Content-Security-Policy"]')
-    .getAttribute('content')
-  expect(policy).toContain('img-src data: blob:;')
+  await expect(
+    page
+      .frameLocator('iframe.html-page-frame')
+      .locator('meta[http-equiv="Content-Security-Policy"]'),
+  ).toHaveAttribute('content', /img-src data: blob:;/)
 })
 
 test('an HTML document switches between its source, both and its page', async ({ page }) => {

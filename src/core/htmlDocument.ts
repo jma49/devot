@@ -13,7 +13,15 @@ export function isHtmlDocument(text: string): boolean {
 const SCAN_CHARS = 20_000
 /** A self-contained page may carry a long head of styles and scripts: the body is looked for this far in. */
 const BODY_SCAN_CHARS = 500_000
-const BODY = /<body\b[^>]*>/i
+// A `>` inside a quoted attribute does not end its tag.
+const ATTRS = String.raw`(?:"[^"]*"|'[^']*'|[^'">])*`
+const BODY = new RegExp(`<body\\b${ATTRS}>`, 'i')
+const TAG = new RegExp(`<${ATTRS}>`, 'g')
+// Markup inside a word (`data<b>base</b>`) leaves it one word; any other tag ends it.
+const INLINE_TAG = new RegExp(
+  `</?(?:a|abbr|b|bdi|bdo|cite|code|del|dfn|em|font|i|ins|kbd|mark|q|s|samp|small|span|strong|sub|sup|time|u|var|wbr)\\b${ATTRS}>`,
+  'gi',
+)
 const TITLE = /<title\b[^>]*>([\s\S]*?)<\/title\s*>/i
 const H1 = /<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i
 // One the scan cuts off before its end tag is hidden to the end of what is read.
@@ -30,7 +38,8 @@ const ENTITIES: Record<string, string> = {
 function plain(html: string): string {
   return html
     .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<[^>]*>/g, ' ')
+    .replace(INLINE_TAG, '')
+    .replace(TAG, ' ')
     .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, name: string) => {
       if (name[0] !== '#') return ENTITIES[name.toLowerCase()] ?? whole
       const code =

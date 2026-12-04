@@ -327,10 +327,10 @@ impl Inbox {
         let waiting = data["waiting"].as_u64().unwrap_or(0);
         *lock(&self.waiting) = waiting.saturating_sub(done.len() as u64);
         let more = collect_again(jobs.len(), done.len(), waiting);
+        self.notify_settings();
         if !done.is_empty() && self.holds(&grant.device) {
             post("/device/ack", json!({"device":grant.device,"jobs":done}))?;
         }
-        self.notify_settings();
         Ok(if more { Duration::ZERO } else { COLLECT_EVERY })
     }
 

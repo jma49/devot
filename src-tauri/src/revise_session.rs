@@ -84,21 +84,32 @@ fn line_cwd(line: &str) -> Option<PathBuf> {
     Path::new(cwd).is_absolute().then(|| PathBuf::from(cwd))
 }
 
-/// The IDs of the `create_note` calls a transcript line makes: their results carry the new note's ID.
-fn created_calls(value: &Value, into: &mut Vec<String>) {
+/// What a transcript line's tool calls did: the IDs of its `create_note` calls, whose results carry
+/// the new note's ID, and whether an `update_note` call was made on the note.
+fn tool_calls(value: &Value, note_id: &str, created: &mut Vec<String>, updated: &mut bool) {
     match value {
         Value::Object(map) => {
-            let made = map.get("type").and_then(Value::as_str) == Some("tool_use")
-                && map
-                    .get("name")
-                    .and_then(Value::as_str)
-                    .is_some_and(|name| name.ends_with("create_note"));
-            if let (true, Some(id)) = (made, map.get("id").and_then(Value::as_str)) {
-                into.push(id.to_owned());
+            let name = map
+                .get("name")
+                .and_then(Value::as_str)
+                .filter(|_| map.get("type").and_then(Value::as_str) == Some("tool_use"))
+                .unwrap_or_default();
+            if name.ends_with("create_note")
+                && let Some(id) = map.get("id").and_then(Value::as_str)
+            {
+                created.push(id.to_owned());
             }
-            map.values().for_each(|inner| created_calls(inner, into));
+            if name.ends_with("update_note")
+                && map.get("input").and_then(|input| input.get("id")) == Some(&Value::from(note_id))
+            {
+                *updated = true;
+            }
+            map.values()
+                .for_each(|inner| tool_calls(inner, note_id, created, updated));
         }
-        Value::Array(items) => items.iter().for_each(|inner| created_calls(inner, into)),
+        Value::Array(items) => items
+            .iter()
+            .for_each(|inner| tool_calls(inner, note_id, created, updated)),
         _ => {}
     }
 }
@@ -139,14 +150,15 @@ fn scan(path: &Path, note_id: &str, budget: u64) -> Option<Scanned> {
         if scanned.cwd.is_none() && line.contains("\"cwd\"") {
             scanned.cwd = line_cwd(&line);
         }
-        if line.contains("create_note")
+        let names = line.contains(note_id);
+        let mut updated = false;
+        if (line.contains("create_note") || (names && line.contains("update_note")))
             && let Ok(value) = serde_json::from_str::<Value>(&line)
         {
-            created_calls(&value, &mut created);
+            tool_calls(&value, note_id, &mut created, &mut updated);
         }
-        if line.contains(note_id) {
-            let wrote =
-                line.contains("update_note") || created.iter().any(|call| line.contains(call));
+        if names {
+            let wrote = updated || created.iter().any(|call| line.contains(call));
             let naming = if wrote { Naming::Wrote } else { Naming::Named };
             scanned.naming = scanned.naming.max(Some(naming));
         }
@@ -463,6 +475,9 @@ mod tests {
                 r#"{"cwd":"/Users/me/c","type":"user"}"#,
                 &format!(
                     r#"{{"message":{{"content":[{{"type":"tool_use","id":"toolu_y","name":"mcp__devot__read_note","input":{{"id":"{NOTE}"}}}}]}}}}"#
+                ),
+                &format!(
+                    r#"{{"type":"user","message":{{"content":"Do not call update_note on {NOTE}"}}}}"#
                 ),
             ],
         );

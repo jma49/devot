@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { htmlHeadline, htmlText, isHtmlDocument } from './htmlDocument'
+import { htmlHeadline, htmlReadableText, htmlText, isHtmlDocument } from './htmlDocument'
 
 const page = () => '<!doctype html>\n<html><head></head><body><p>Hi</p></body></html>'
 
@@ -65,5 +65,13 @@ describe('htmlText', () => {
     const html = `<!doctype html><p>Shown</p><script>${'let a = 1;'.repeat(4000)}</script>`
     expect(htmlText(html)).toBe('Shown')
     expect(htmlText(`<!doctype html><style>${'p{margin:0}'.repeat(4000)}</style>`)).toBe('')
+  })
+})
+
+describe('htmlReadableText', () => {
+  it('keeps a word whole across inline markup and a quoted > inside its tag', () => {
+    const html =
+      '<!doctype html><body class="a > b"><p title="a > b">data<strong class=\'x>y\'>base</strong></p><p>next<br>line</p>'
+    expect(htmlReadableText(html)).toBe('database next line')
   })
 })
