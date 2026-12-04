@@ -6,6 +6,7 @@ The decision is ADR 0019 (`docs/adr/0019-share-on-web-as-an-encrypted-page-witho
 ## The sealed page
 
 - **Plaintext:** UTF-8 JSON `{ "v": 1, "title": <note title>, "html": <the page> }`, where the page is the note's HTML export (`htmlDocument` in `src/core/htmlExport.ts`) with its attachments inlined as `data:` URIs.
+  An HTML document ([html-documents.md](html-documents.md)) is sealed as its own text.
 - **Envelope:** the 4 ASCII bytes `DVS1`, a 12-byte random nonce, then the AES-256-GCM ciphertext and its 16-byte tag, with the 4 bytes `DVS1` as associated data.
 - **Key:** 32 random bytes for each share, written in the link's fragment as unpadded base64url (43 characters).
   An update seals the new page under the same key with a new nonce, so the link stays the same.
