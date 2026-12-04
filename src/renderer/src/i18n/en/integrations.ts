@@ -38,6 +38,7 @@ export const messages = {
   'integrations.grokConnected': 'Authorized notebook: {book}',
   'integrations.grokWaitingOne': '{count} article is waiting to be saved.',
   'integrations.grokWaitingOther': '{count} articles are waiting to be saved.',
+  'integrations.grokUnsaved': 'An article could not be saved. Devot will try again.',
   'integrations.grokFailed':
     'Could not complete the connection. Check AI write access and try again.',
   'integrations.title': 'Integrations',

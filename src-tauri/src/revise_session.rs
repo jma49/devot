@@ -3,7 +3,7 @@
 //! saved, with no built-in tools and only Devot's own MCP server, so all it can do is read the note and write it back; that
 //! write is an MCP write, which the review notice shows as any agent's.
 use std::ffi::OsStr;
-use std::io::{Read, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Mutex;
@@ -17,7 +17,7 @@ use crate::ai::cli::{cli_path_for, find_claude, is_executable};
 const MAX_AGE: Duration = Duration::from_secs(60 * 60 * 24 * 60);
 /// The newest transcripts looked through, and the most read in all, so a long history never stalls the field.
 const MAX_FILES: usize = 300;
-const MAX_BYTES: u64 = 512 * 1024 * 1024;
+const MAX_BYTES: u64 = 128 * 1024 * 1024;
 /// A lookup is kept this long, so opening the field again does not read the transcripts again.
 const KEEP_FOUND: Duration = Duration::from_secs(60);
 /// A resumed conversation that reads and writes one note is done well within this.
@@ -78,48 +78,118 @@ fn transcripts(projects: &Path, now: SystemTime) -> Vec<(SystemTime, PathBuf)> {
     found
 }
 
-fn session_cwd(text: &str) -> Option<PathBuf> {
-    text.lines()
-        .filter(|line| line.contains("\"cwd\""))
-        .find_map(|line| {
-            let value: Value = serde_json::from_str(line).ok()?;
-            let cwd = value.get("cwd")?.as_str()?;
-            Path::new(cwd).is_absolute().then(|| PathBuf::from(cwd))
-        })
+fn line_cwd(line: &str) -> Option<PathBuf> {
+    let value: Value = serde_json::from_str(line).ok()?;
+    let cwd = value.get("cwd")?.as_str()?;
+    Path::new(cwd).is_absolute().then(|| PathBuf::from(cwd))
 }
 
-/// The newest conversation whose transcript names the note.
+/// The IDs of the `create_note` calls a transcript line makes: their results carry the new note's ID.
+fn created_calls(value: &Value, into: &mut Vec<String>) {
+    match value {
+        Value::Object(map) => {
+            let made = map.get("type").and_then(Value::as_str) == Some("tool_use")
+                && map
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .is_some_and(|name| name.ends_with("create_note"));
+            if let (true, Some(id)) = (made, map.get("id").and_then(Value::as_str)) {
+                into.push(id.to_owned());
+            }
+            map.values().for_each(|inner| created_calls(inner, into));
+        }
+        Value::Array(items) => items.iter().for_each(|inner| created_calls(inner, into)),
+        _ => {}
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Naming {
+    /// The ID appears, as a read or a list would leave it.
+    Named,
+    /// A `create_note` result or an `update_note` call carries the ID.
+    Wrote,
+}
+
+struct Scanned {
+    naming: Option<Naming>,
+    cwd: Option<PathBuf>,
+    read: u64,
+}
+
+/// Reads a transcript line by line, at most `budget` bytes of it, so its size is never held in memory.
+fn scan(path: &Path, note_id: &str, budget: u64) -> Option<Scanned> {
+    let file = std::fs::File::open(path).ok()?;
+    let mut lines = BufReader::new(file.take(budget));
+    let mut scanned = Scanned {
+        naming: None,
+        cwd: None,
+        read: 0,
+    };
+    let mut created = Vec::new();
+    let mut bytes = Vec::new();
+    loop {
+        bytes.clear();
+        let read = lines.read_until(b'\n', &mut bytes).ok()?;
+        if read == 0 {
+            break;
+        }
+        scanned.read += read as u64;
+        let line = String::from_utf8_lossy(&bytes);
+        if scanned.cwd.is_none() && line.contains("\"cwd\"") {
+            scanned.cwd = line_cwd(&line);
+        }
+        if line.contains("create_note")
+            && let Ok(value) = serde_json::from_str::<Value>(&line)
+        {
+            created_calls(&value, &mut created);
+        }
+        if line.contains(note_id) {
+            let wrote =
+                line.contains("update_note") || created.iter().any(|call| line.contains(call));
+            let naming = if wrote { Naming::Wrote } else { Naming::Named };
+            scanned.naming = scanned.naming.max(Some(naming));
+        }
+        if scanned.naming == Some(Naming::Wrote) && scanned.cwd.is_some() {
+            break;
+        }
+    }
+    Some(scanned)
+}
+
+/// The newest conversation that wrote the note; when none did, the newest whose transcript names it.
 pub fn find_session(projects: &Path, note_id: &str, now: SystemTime) -> Option<Session> {
     if !valid_note_id(note_id) {
         return None;
     }
     let mut budget = MAX_BYTES;
+    let mut named = None;
     for (_, path) in transcripts(projects, now) {
-        let Ok(file) = std::fs::File::open(&path) else {
-            continue;
-        };
-        let mut bytes = Vec::new();
-        if file.take(budget).read_to_end(&mut bytes).is_err() {
-            continue;
-        }
-        budget = budget.saturating_sub(bytes.len() as u64);
-        let text = String::from_utf8_lossy(&bytes);
-        if text.contains(note_id) {
-            let Some(id) = path.file_stem().and_then(OsStr::to_str).map(str::to_owned) else {
-                continue;
-            };
-            if !valid_session_id(&id) {
-                continue;
-            }
-            if let Some(cwd) = session_cwd(&text) {
-                return Some(Session { id, cwd });
-            }
-        }
         if budget == 0 {
             break;
         }
+        let Some(scanned) = scan(&path, note_id, budget) else {
+            continue;
+        };
+        budget = budget.saturating_sub(scanned.read);
+        let (Some(naming), Some(cwd)) = (scanned.naming, scanned.cwd) else {
+            continue;
+        };
+        let Some(id) = path
+            .file_stem()
+            .and_then(OsStr::to_str)
+            .filter(|id| valid_session_id(id))
+            .map(str::to_owned)
+        else {
+            continue;
+        };
+        let session = Session { id, cwd };
+        if naming == Naming::Wrote {
+            return Some(session);
+        }
+        named.get_or_insert(session);
     }
-    None
+    named
 }
 
 /// Never puts the prompt in `argv`: it goes on `stdin`.
@@ -354,6 +424,56 @@ mod tests {
                 id: "22222222-bbbb".into(),
                 cwd: PathBuf::from("/Users/me/b"),
             })
+        );
+    }
+
+    #[test]
+    fn the_conversation_that_wrote_the_note_wins_over_a_newer_one_that_read_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let now = SystemTime::now();
+        let made = transcript(
+            dir.path(),
+            "-Users-me-a",
+            "11111111-aaaa",
+            &[
+                r#"{"cwd":"/Users/me/a","type":"assistant","message":{"content":[{"type":"tool_use","id":"toolu_made","name":"mcp__devot__create_note","input":{"title":"Plan"}}]}}"#,
+                &format!(
+                    r#"{{"type":"user","message":{{"content":[{{"type":"tool_result","tool_use_id":"toolu_made","content":"{{\"id\":\"{NOTE}\"}}"}}]}}}}"#
+                ),
+            ],
+        );
+        touch(&made, now - Duration::from_secs(7200));
+        let changed = transcript(
+            dir.path(),
+            "-Users-me-b",
+            "22222222-bbbb",
+            &[
+                r#"{"cwd":"/Users/me/b","type":"user"}"#,
+                &format!(
+                    r#"{{"message":{{"content":[{{"type":"tool_use","id":"toolu_x","name":"mcp__devot__update_note","input":{{"id":"{NOTE}"}}}}]}}}}"#
+                ),
+            ],
+        );
+        touch(&changed, now - Duration::from_secs(3600));
+        transcript(
+            dir.path(),
+            "-Users-me-c",
+            "33333333-cccc",
+            &[
+                r#"{"cwd":"/Users/me/c","type":"user"}"#,
+                &format!(
+                    r#"{{"message":{{"content":[{{"type":"tool_use","id":"toolu_y","name":"mcp__devot__read_note","input":{{"id":"{NOTE}"}}}}]}}}}"#
+                ),
+            ],
+        );
+        assert_eq!(
+            find_session(dir.path(), NOTE, now).map(|session| session.id),
+            Some("22222222-bbbb".into())
+        );
+        fs::remove_file(&changed).unwrap();
+        assert_eq!(
+            find_session(dir.path(), NOTE, now).map(|session| session.id),
+            Some("11111111-aaaa".into())
         );
     }
 

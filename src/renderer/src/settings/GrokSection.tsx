@@ -16,6 +16,7 @@ type Status =
       revision: string
       notebook: string
       waiting?: number
+      failed?: boolean
     }
 
 export function GrokSection({ onReviewAccess }: { onReviewAccess: () => void }) {
@@ -157,6 +158,9 @@ export function GrokSection({ onReviewAccess }: { onReviewAccess: () => void }) 
                   { count: formatNumber(status.waiting, currentLocale()) },
                 )}
               </span>
+            ) : null}
+            {status.kind === 'bound' && status.failed ? (
+              <span className="setting-description">{t('integrations.grokUnsaved')}</span>
             ) : null}
             <button
               type="button"

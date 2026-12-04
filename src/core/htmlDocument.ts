@@ -56,14 +56,23 @@ export function htmlHeadline(html: string): string {
   return ''
 }
 
-/** The first characters of the page's body; of the whole page when it has no `<body>` tag. */
-function bodyStart(html: string): string {
+/** Where the page's body starts; 0 when it has no `<body>` tag. */
+function bodyAt(html: string): number {
   const body = BODY.exec(html.slice(0, BODY_SCAN_CHARS))
-  const from = body ? body.index + body[0].length : 0
+  return body ? body.index + body[0].length : 0
+}
+
+function bodyStart(html: string): string {
+  const from = bodyAt(html)
   return html.slice(from, from + SCAN_CHARS)
 }
 
 /** The text a reader sees at the start of the page, without its head, scripts or styles. */
 export function htmlText(html: string): string {
   return plain(bodyStart(html).replace(HIDDEN, ' '))
+}
+
+/** All the text a reader sees on the page, for its length. */
+export function htmlReadableText(html: string): string {
+  return plain(html.slice(bodyAt(html)).replace(HIDDEN, ' '))
 }

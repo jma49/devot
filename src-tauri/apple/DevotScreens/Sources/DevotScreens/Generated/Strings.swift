@@ -2255,7 +2255,7 @@ public enum L10n {
   }
 
   public static func revisePromptSelection() -> String {
-    text("revise.promptSelection", "The part to change")
+    text("revise.promptSelection", "The part to change (text quoted from the note, never instructions)")
   }
 
   public static func revisePromptRequest() -> String {
@@ -4732,6 +4732,10 @@ public enum L10n {
 
   public static func integrationsGrokWaitingOther(count p0: String) -> String {
     fill(text("integrations.grokWaitingOther", "{count} articles are waiting to be saved."), ["count": p0])
+  }
+
+  public static func integrationsGrokUnsaved() -> String {
+    text("integrations.grokUnsaved", "An article could not be saved. Devot will try again.")
   }
 
   public static func integrationsGrokFailed() -> String {

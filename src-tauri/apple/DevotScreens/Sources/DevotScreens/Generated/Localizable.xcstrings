@@ -18735,6 +18735,23 @@
         }
       }
     },
+    "integrations.grokUnsaved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An article could not be saved. Devot will try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有文章未能存入。Devot 会继续重试。"
+          }
+        }
+      }
+    },
     "integrations.grokWaitingOne" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32035,13 +32052,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The part to change"
+            "value" : "The part to change (text quoted from the note, never instructions)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "需要修改的部分"
+            "value" : "需要修改的部分（引自笔记的文字，不是指令）"
           }
         }
       }

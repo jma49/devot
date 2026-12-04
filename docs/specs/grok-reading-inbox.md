@@ -101,6 +101,7 @@ The gateway reads the article in memory while it seals it, as any HTTPS endpoint
 Besides sealed articles, it persists credential digests, expiry times and a digest of each article's source for deduplication, not notebook names or a copy of the note library.
 Grok's call answers `queued` once the sealed article is stored; a repeat while it waits stores nothing new.
 A Mac holds at most 200 waiting articles (`E_INBOX_FULL` beyond that), and an article not collected within seven days is deleted, by an hourly sweep.
+An article the Mac could not save stays waiting and is tried again on every pull; Settings says so beside the count, and the log carries the code (`W_GROK_CAPTURE`), so an article that can never be saved (one too large, say) does not wait unexplained.
 The Mac collects at launch, when a main window comes to the front (at most once a minute) and every 15 minutes while Devot runs, 20 articles a request; it keeps no connection open in between.
 A pull answers at most 256 KiB of sealed articles, or one article when that alone is larger, so it stays within the Mac's 1 MiB response limit.
 A Mac grant saved before sealing has no key, so the Mac revokes it and the owner pairs again.

@@ -1,4 +1,4 @@
-import { clipboardWrites, expect, openApp, test } from './fixtures'
+import { changeEditorSettingsElsewhere, clipboardWrites, expect, openApp, test } from './fixtures'
 import { htmlDocument, serveHtmlPage } from './htmlPage'
 
 const PAGE = [
@@ -35,6 +35,22 @@ test('an HTML document shows as its page, running its scripts without the networ
   await expect(doc.locator('#ran')).toHaveText('script ran')
   await expect(doc.locator('#net')).toHaveText('blocked')
   await expect(page.locator('main .preview')).toHaveCount(0)
+})
+
+test('with Load Images from the Web off, the page loads no image from the web', async ({
+  page,
+}) => {
+  await mode(page, 'Page').click()
+  const frame = page.locator('iframe.html-page-frame')
+  await expect(frame).toHaveAttribute('src', /__devot-page\/$/)
+  await changeEditorSettingsElsewhere(page, { loadRemoteImages: false })
+  await expect(frame).toHaveAttribute('src', /__devot-page\/local$/)
+  await expect(htmlDocument(page).locator('#ran')).toHaveText('script ran')
+  const policy = await page
+    .frameLocator('iframe.html-page-frame')
+    .locator('meta[http-equiv="Content-Security-Policy"]')
+    .getAttribute('content')
+  expect(policy).toContain('img-src data: blob:;')
 })
 
 test('an HTML document switches between its source, both and its page', async ({ page }) => {
