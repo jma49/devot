@@ -83,7 +83,7 @@ it('says where the flake was seen and how the issue is closed', () => {
   )
   const body = newIssueBody(sighting, url, '0123456789abcdef')
   expect(body).toContain('`tests/a.test.ts > one`')
-  expect(body).toContain('docs/specs/quality.md')
+  expect(body).toContain("don't skip the test")
   expect(body).toContain('Close this issue with the pull request that fixes it.')
 })
 

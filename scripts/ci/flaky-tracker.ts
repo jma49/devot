@@ -86,7 +86,7 @@ export function healthBody(runs: readonly Run[], open: readonly Issue[], runUrl:
     flaky.length === 0 ? 'No flaky test is open.' : 'Open flaky tests, most seen first:',
     ...flaky.map((issue) => `- #${issue.number}, seen ${(issue.comments ?? 0) + 1} time(s)`),
     '',
-    `Written by ${runUrl}; a run that stays red after its failed jobs ran again is reported in a comment below (docs/specs/quality.md, Flaky tests).`,
+    `Written by ${runUrl}; a run that stays red after its failed jobs ran again is reported in a comment below.`,
   ].join('\n')
 }
 
@@ -105,7 +105,7 @@ export function newIssueBody(sighting: Sighting, runUrl: string, sha: string): s
     sightingNote(sighting, runUrl, sha),
     '',
     'Each later sighting on main or in the merge queue adds a comment here.',
-    "Fix the cause (docs/specs/quality.md, Flaky tests); don't skip or quarantine the test.",
+    "Fix the cause; don't skip the test.",
     'Close this issue with the pull request that fixes it.',
   ].join('\n')
 }

@@ -299,12 +299,4 @@ describe('the phone symbols', () => {
       Object.keys(sizes).filter((name) => /phone-row-tile|phone-status-ring/.test(name)),
     ).toEqual([])
   })
-
-  it('specifies Dynamic Type', () => {
-    expect(readFileSync('design/phone.md', 'utf8')).toContain('--phone-text-scale')
-  })
-
-  it('records the spec beside the other design rules', () => {
-    expect(readFileSync('design/README.md', 'utf8')).toContain('[phone.md](phone.md)')
-  })
 })

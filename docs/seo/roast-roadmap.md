@@ -5,7 +5,7 @@ Verdict: the public site already allows crawlers, and GitHub's description and w
 Checked, and left as they are, because they are doing the right job:
 
 - `https://devot.online/robots.txt` allows all user agents and names `https://devot.online/sitemap-index.xml`. That site is the other repository.
-- Licence pages send `noindex` (`licence/src/pages.ts`). `/buy` redirects to Stripe and does not render a price. ADR 0006 puts prices on the website and in Stripe.
+- Licence pages send `noindex` (`licence/src/pages.ts`). `/buy` redirects to Stripe and does not render a price. Prices are on the website and in Stripe.
 - Share pages send `noindex, nofollow` (`share/src/viewer.ts`, `share/src/app.ts`). A shared note is a private page.
 
 | #   | Tier        | Issue                                                                                                      | What it blocks                                                       | Fix                                         | Owner | Status                 |
@@ -20,7 +20,7 @@ Checked, and left as they are, because they are doing the right job:
 
 ## Owner, in order
 
-1. Paste `docs/seo/store/app-store.en.json` into App Store Connect, then confirm the two prices in ADR 0014.
+1. Paste `docs/seo/store/app-store.en.json` into App Store Connect, then confirm the two prices in `docs/seo/kb/brand-ssot.md`.
 2. Add the App Store URL to the README once the listing has one.
 3. Confirm the GitHub Social preview, and add the topic `sqlite` only if a twentieth topic is wanted.
 4. Submit directories from the manifest after choosing a role email. Skip any form that requires payment.

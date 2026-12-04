@@ -310,8 +310,6 @@ pnpm check    # run the full CI suite locally
 
 Key references in this repository:
 
-- Architecture overview and area specs: [`docs/architecture.md`](docs/architecture.md) and [`docs/specs/`](docs/specs/)
-- Design decisions (ADRs): [`docs/adr/`](docs/adr/)
 - Performance methodology and local baseline: [`docs/benchmarks/README.md`](docs/benchmarks/README.md)
 - Release process and local signing: [`docs/releasing.md`](docs/releasing.md)
 - Repository summary for search and answer engines: [`llms.txt`](llms.txt) and [`docs/seo/README.md`](docs/seo/README.md)
@@ -348,7 +346,7 @@ Versions up to v1.0.4 were published under MIT and remain MIT.
 
 Devot includes a full 30-day trial.
 After the trial, you can still read, search by keyword, copy and export your notes; editing, sync, semantic search and AI require a licence.
-A one-time purchase unlocks them on up to three devices at a time in every version ([ADR 0006](docs/adr/0006-source-available-and-sold-once.md)).
+A one-time purchase unlocks them on up to three devices at a time in every version.
 
 Because the source is public, paying is optional: a build you make yourself ([`docs/development.md`](docs/development.md)) checks no licence, and every feature works.
 You may use and modify it for free as long as you do not sell it or offer it as a competing product, and you do not use Devot's name or icon when sharing a fork.

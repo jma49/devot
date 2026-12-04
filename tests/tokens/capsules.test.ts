@@ -119,17 +119,6 @@ describe('capsule tokens', () => {
     expect(px('size.row-chip')).toBe(px('font.size.caption2') * 1.5 + 2 * px('size.capsule-edge'))
   })
 
-  it('names every capsule token in design/layout.md', () => {
-    const layout = readFileSync('design/layout.md', 'utf8')
-    const named = [
-      ...CAPSULES.flatMap((c) => [c.gap, ...c.ends.map(([inset]) => inset)]),
-      'size.note-pill-remove-cover',
-    ]
-    for (const path of named.filter((p) => p?.startsWith('size.'))) {
-      expect(layout).toContain(`\`${path}\``)
-    }
-  })
-
   it('places capsule contents with these tokens', () => {
     const expected: [selector: string, property: string, value: string][] = [
       ['.note-meta .chip', 'gap', 'var(--size-note-pill-gap)'],

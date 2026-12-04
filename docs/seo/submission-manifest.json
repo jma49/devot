@@ -42,7 +42,7 @@
     "prices_recorded_in_repo": {
       "mac_licence_website_usd": 29.9,
       "app_store_devot_pro_usd": 29.99,
-      "source": "docs/adr/0014-iphone-sold-on-the-app-store-with-the-licence-kept.md"
+      "source": "docs/seo/kb/brand-ssot.md"
     },
     "free_tier_details": "A 30-day trial includes every feature. After it, notes can still be read, searched by keyword, copied and exported. A build from source checks no licence."
   },

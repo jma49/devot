@@ -100,13 +100,3 @@ it('the spring overshoots only slightly, and the movement curve never does', () 
   expect(peak(easing('spring'))).toBeLessThanOrEqual(1.05)
   expect(peak(easing('move'))).toBeLessThanOrEqual(1)
 })
-
-it('the layout spec is what the design system points to', () => {
-  expect(readFileSync('design/layout.md', 'utf8')).toMatch(/^# Glass layout/)
-  expect(readFileSync('design/README.md', 'utf8')).toContain('(layout.md)')
-})
-
-it('the motion spec is what the design system points to', () => {
-  expect(readFileSync('design/motion.md', 'utf8')).toMatch(/^# Motion/)
-  expect(readFileSync('design/README.md', 'utf8')).toContain('(motion.md)')
-})
