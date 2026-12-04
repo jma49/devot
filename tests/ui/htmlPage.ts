@@ -18,8 +18,10 @@ export async function serveHtmlPage(page: Page): Promise<void> {
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'no-store',
     })
-    if (rest === '') {
-      const csp = read('page.csp').replaceAll('{{BASE}}', base)
+    if (rest === '' || rest === 'local') {
+      const csp = read('page.csp')
+        .replaceAll('{{BASE}}', base)
+        .replaceAll('{{WEB}}', rest === '' ? ' https:' : '')
       const body = read('page.html').replaceAll('{{CSP}}', csp).replaceAll('{{BASE}}', base)
       return route.fulfill({ status: 200, body, headers: headers('text/html', csp) })
     }

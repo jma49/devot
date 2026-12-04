@@ -29,7 +29,8 @@ The gateway is a Cloudflare Worker with a D1 database (`wrangler.toml`), on devo
    Configure the optional macOS release variable `DEVOT_GROK_PLUGIN_ID` only after Grok assigns the listing ID; it enables the reverse link from Devot Settings.
 
 Before retiring or changing the origin, disconnect devices while the old origin is still configured and confirm revocation there; removing the build variable is not revocation.
-Pairing requests are limited per address by the `AUTHORIZE_PER_ADDRESS` rate limit, and at most 1024 pairings can be in progress at once.
+Pairing requests are limited per address by the `AUTHORIZE_PER_ADDRESS` rate limit, and at most 16,384 pairings can be in progress at once.
+The rate limit counts approximately and per location, so it slows one address down without capping it.
 
 ## Developer pilot only
 

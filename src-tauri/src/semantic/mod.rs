@@ -6,6 +6,7 @@
 mod chunks;
 pub(crate) mod commands;
 mod embedder;
+mod html;
 mod index;
 
 pub(crate) use embedder::{MakeEmbedder, system};

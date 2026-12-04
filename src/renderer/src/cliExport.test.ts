@@ -49,4 +49,17 @@ describe('the page of devot export', () => {
     expect(html).toContain('img-src data:')
     expect(html).not.toContain('<img')
   })
+
+  it('is the page itself for an HTML document, however it is asked for', async () => {
+    const page =
+      '<!DOCTYPE html>\n<html><head><title>Chart</title><style>p{margin:0}</style></head>' +
+      '<body><p>*Sales* &amp; costs</p><script>draw()</script></body></html>\n'
+    for (const options of [
+      { simple: false, print: false },
+      { simple: true, print: false },
+      { simple: false, print: true },
+    ]) {
+      expect(await exportPage({ markdown: page, title: 'Trip', ...options })).toBe(page)
+    }
+  })
 })

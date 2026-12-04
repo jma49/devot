@@ -67,6 +67,8 @@ pub(crate) struct Inbox {
     signal: Mutex<()>,
     rested: Condvar,
     waiting: Mutex<u64>,
+    /// Whether the latest pull left an article unsaved, for Settings; its code is in the log.
+    failed: Mutex<bool>,
     collected: Mutex<Option<Instant>>,
 }
 
@@ -145,7 +147,7 @@ impl Inbox {
         let current = lock(&self.current);
         if let Some(g) = &*current {
             return Ok(
-                json!({"kind":match g.phase {Phase::Revoking=>"revoking",Phase::Pairing=>"pairing",Phase::Active=>"bound"},"notebook":g.name,"revision":hash::sha256_hex(g.device.as_bytes()),"waiting":*lock(&self.waiting)}),
+                json!({"kind":match g.phase {Phase::Revoking=>"revoking",Phase::Pairing=>"pairing",Phase::Active=>"bound"},"notebook":g.name,"revision":hash::sha256_hex(g.device.as_bytes()),"waiting":*lock(&self.waiting),"failed":*lock(&self.failed)}),
             );
         }
         let pending = lock(&self.pending);
@@ -286,6 +288,7 @@ impl Inbox {
             self.persist(None)?;
             *current = None;
             *lock(&self.waiting) = 0;
+            *lock(&self.failed) = false;
             self.changed();
             return Ok(Duration::ZERO);
         }
@@ -306,6 +309,7 @@ impl Inbox {
         *lock(&self.collected) = Some(Instant::now());
         let jobs = data["jobs"].as_array().ok_or(STALE)?;
         let mut done = Vec::new();
+        let mut failed = false;
         for job in jobs.iter().take(PULL_LIMIT) {
             if !self.holds(&grant.device) {
                 break;
@@ -313,16 +317,20 @@ impl Inbox {
             let id = field(job, "job")?;
             match self.collect(&grant, job["sealed"].as_str().unwrap_or_default()) {
                 Ok(()) => done.push(id.to_owned()),
-                Err(code) => log::warn!("W_GROK_CAPTURE code={code} job={}", &id[..8]),
+                Err(code) => {
+                    log::warn!("W_GROK_CAPTURE code={code} job={}", &id[..8]);
+                    failed = true;
+                }
             }
         }
+        *lock(&self.failed) = failed;
         let waiting = data["waiting"].as_u64().unwrap_or(0);
         *lock(&self.waiting) = waiting.saturating_sub(done.len() as u64);
         let more = collect_again(jobs.len(), done.len(), waiting);
+        self.notify_settings();
         if !done.is_empty() && self.holds(&grant.device) {
             post("/device/ack", json!({"device":grant.device,"jobs":done}))?;
         }
-        self.notify_settings();
         Ok(if more { Duration::ZERO } else { COLLECT_EVERY })
     }
 
@@ -456,6 +464,8 @@ fn receipt(
             match create() {
                 Ok(id) => ("saved", id),
                 Err(code) => {
+                    // These say the article was not saved, so the next pull may save it; any other
+                    // failure may have saved it, and is recovered by its marker instead.
                     if matches!(
                         code.as_str(),
                         "E_HTTP_READ_ONLY"
@@ -464,6 +474,8 @@ fn receipt(
                             | "E_MCP_ACCESS_OFF"
                             | "E_BOOK_NOT_FOUND"
                             | "E_HTTP_API_UNAVAILABLE"
+                            | "E_CORE_NOT_READY"
+                            | "E_STORAGE_BUSY"
                     ) {
                         db.execute(
                             "DELETE FROM receipts WHERE book=?1 AND key=?2",
@@ -574,6 +586,7 @@ pub(crate) fn install(app: &tauri::App, dir: &Path) {
         signal: Mutex::default(),
         rested: Condvar::new(),
         waiting: Mutex::default(),
+        failed: Mutex::default(),
         collected: Mutex::default(),
     });
     app.manage(inbox.clone());
@@ -720,6 +733,23 @@ mod tests {
             "saved"
         );
     }
+
+    #[test]
+    fn a_busy_store_or_a_core_still_starting_allows_the_write_on_the_next_pull() {
+        for code in ["E_STORAGE_BUSY", "E_CORE_NOT_READY"] {
+            let dir = tempfile::tempdir().unwrap();
+            let db = Connection::open(dir.path().join("receipts.sqlite")).unwrap();
+            assert_eq!(
+                receipt(&db, "a", "key", || panic!(), || Err(code.into())).unwrap_err(),
+                code
+            );
+            assert_eq!(
+                receipt(&db, "a", "key", || panic!(), || Ok("new".into())).unwrap()["status"],
+                "saved"
+            );
+        }
+    }
+
     #[test]
     fn ambiguous_write_recovers_without_replaying_even_after_restart() {
         let dir = tempfile::tempdir().unwrap();

@@ -12,7 +12,8 @@ const minute = 60_000
 const month = 30 * 24 * 60 * minute
 const cookie = '__Host-devot-grok'
 const pairing = 5 * minute
-const pendingLimit = 1024
+// Room for many addresses at once: each is limited to about ten a minute (wrangler.toml; the limit counts approximately, per location).
+const pendingLimit = 16_384
 // Sealed articles wait this long for their Mac, and a Mac holds at most this many.
 const kept = 7 * 24 * 60 * minute
 const queueLimit = 200

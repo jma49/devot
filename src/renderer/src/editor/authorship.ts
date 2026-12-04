@@ -179,8 +179,8 @@ const theme = EditorView.theme({
   '.cm-authorship': { position: 'absolute', top: '0', left: '0', zIndex: '200' },
   '.cm-authorship-mark': {
     position: 'absolute',
-    // The line's padding, the room before the text.
-    width: 'var(--space-3)',
+    // The marks' lane and the line's padding: all the room before the text.
+    width: 'calc(var(--editor-mark-lane, 0px) + var(--space-3))',
     padding: '0',
     border: 'none',
     background: 'none',
@@ -287,7 +287,8 @@ export function authorshipMarks(ydoc: Y.Doc, noteId: string): Extension {
         const scroller = view.scrollDOM.getBoundingClientRect()
         const content = view.contentDOM.getBoundingClientRect()
         const top = view.documentTop - scroller.top + view.scrollDOM.scrollTop
-        const left = content.left - scroller.left + view.scrollDOM.scrollLeft
+        const lane = Number.parseFloat(getComputedStyle(view.scrollDOM).paddingInlineStart) || 0
+        const left = content.left - lane - scroller.left + view.scrollDOM.scrollLeft
         const first = doc.lineAt(view.viewport.from).number
         const last = doc.lineAt(view.viewport.to).number
         const placed = segments.flatMap((segment, index) => {

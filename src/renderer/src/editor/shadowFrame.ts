@@ -28,6 +28,8 @@ const frameStyles = (() => {
         /* The lines slide inside it with the panes (paneMotion.ts) without
            ever making the box scroll sideways. */
         .editor-root { overflow-x: clip; }
+        /* The marks' lane reaches into the padding, so the text column stays where it is. */
+        .editor-root { margin-inline-start: calc(var(--editor-mark-lane, 0px) * -1); }
         /* CodeMirror's popup layer covers the editor: only the popups in it
            take the pointer. */
         .editor-frame { pointer-events: none; }

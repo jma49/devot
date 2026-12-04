@@ -101,12 +101,14 @@ The gateway reads the article in memory while it seals it, as any HTTPS endpoint
 Besides sealed articles, it persists credential digests, expiry times and a digest of each article's source for deduplication, not notebook names or a copy of the note library.
 Grok's call answers `queued` once the sealed article is stored; a repeat while it waits stores nothing new.
 A Mac holds at most 200 waiting articles (`E_INBOX_FULL` beyond that), and an article not collected within seven days is deleted, by an hourly sweep.
+An article the Mac could not save stays waiting and is tried again on every pull; Settings says so beside the count, and the log carries the code (`W_GROK_CAPTURE`), so an article that can never be saved (one too large, say) does not wait unexplained.
 The Mac collects at launch, when a main window comes to the front (at most once a minute) and every 15 minutes while Devot runs, 20 articles a request; it keeps no connection open in between.
 A pull answers at most 256 KiB of sealed articles, or one article when that alone is larger, so it stays within the Mac's 1 MiB response limit.
 A Mac grant saved before sealing has no key, so the Mac revokes it and the owner pairs again.
 It opens each article (`grok_seal.rs`), binds the destination locally, saves through the licensed, notebook-scoped write path and then acknowledges, and the gateway deletes what was acknowledged.
 An article that fails to save stays for the next collection, and Settings shows how many wait.
 The Mac keeps receipts across restarts to reconcile ambiguous writes without repeating them, so an acknowledgement lost after a save leaves one note.
+A refusal that says nothing was saved (read-only access, AI tools off, no licence, a quit, a core still starting, a busy store) drops the receipt, so the next collection saves the article; any other failure keeps it and is recovered by the article's marker.
 Failures back off from 5 seconds to 15 minutes; a consent or disconnect ends the wait at once.
 Disconnecting in Devot stops local acceptance before contacting the gateway and persists a pending revocation for retry if offline; revoking the grant deletes its waiting articles.
 The first hosted version supports one grant per Mac, and does not transfer grants between devices.

@@ -126,3 +126,13 @@ describe('noteCounts', () => {
     expect(counts.words).toBe(5000 * 6 + 1)
   })
 })
+
+describe('an HTML document', () => {
+  it('counts the text its page shows, not its markup, styles or scripts', () => {
+    const page =
+      '<!doctype html>\n<html><head><title>Plan</title><style>p{margin:0}</style></head>' +
+      `<body><h1>Trip plan</h1><p>Two &amp; three</p>${'<i>x</i> '.repeat(5000)}` +
+      '<script>const hidden = "many words in here"</script><p>the end</p></body></html>'
+    expect(noteCounts(page)).toEqual({ words: 5006, characters: 5023 })
+  })
+})

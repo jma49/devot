@@ -32,7 +32,7 @@ overrides:
   'miniflare>sharp': ^0.35.5
   # GHSA-37g9-w4hg-h9qr, until happy-dom and miniflare pick up a patched ws.
   'ws@>=8.0.0 <8.23.0': ^8.23.0
-  # GHSA-hrxw-jjj6-2g2j, until mermaid picks up a patched dompurify.
+  # GHSA-hrxw-jjj6-2g2j, until mermaid picks up a patched DOMPurify.
   'mermaid>dompurify': ^3.5.0
 
 patchedDependencies:

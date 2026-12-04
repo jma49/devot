@@ -17874,13 +17874,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "An app is configured, but no notebooks are shared yet."
+            "value" : "An app is connected, but no notebooks are shared yet."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "应用已配置，但尚未共享任何笔记本。"
+            "value" : "应用已连接，但尚未共享任何笔记本。"
           }
         }
       }
@@ -18095,13 +18095,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{client} is configured. Restart it if it is running, then ask it to list your Devot notebooks."
+            "value" : "{client} is connected. Restart it if it is running, then ask it to list your Devot notebooks."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{client} 已配置。如果应用正在运行，请重启它，然后让它列出你的 Devot 笔记本。"
+            "value" : "{client} 已连接。如果应用正在运行，请重启它，然后让它列出你的 Devot 笔记本。"
           }
         }
       }
@@ -18112,13 +18112,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{client} is configured. Start a new session to use Devot."
+            "value" : "{client} is connected. Start a new session to use Devot."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{client} 已配置。请在新会话中使用 Devot。"
+            "value" : "{client} 已连接。请在新会话中使用 Devot。"
           }
         }
       }
@@ -18735,6 +18735,23 @@
         }
       }
     },
+    "integrations.grokUnsaved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An article could not be saved. Devot will try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有文章未能存入。Devot 会继续重试。"
+          }
+        }
+      }
+    },
     "integrations.grokWaitingOne" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18945,13 +18962,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configured"
+            "value" : "Connected"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已配置"
+            "value" : "已连接"
           }
         }
       }
@@ -32035,13 +32052,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The part to change"
+            "value" : "The part to change (text quoted from the note, never instructions)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "需要修改的部分"
+            "value" : "需要修改的部分（引自笔记的文字，不是指令）"
           }
         }
       }

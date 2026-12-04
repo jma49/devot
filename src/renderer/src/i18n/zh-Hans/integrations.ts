@@ -35,6 +35,7 @@ export const messages: Record<keyof typeof en, string> = {
   'integrations.grokConnected': '已授权的笔记本：{book}',
   'integrations.grokWaitingOne': '有 {count} 篇文章等待存入。',
   'integrations.grokWaitingOther': '有 {count} 篇文章等待存入。',
+  'integrations.grokUnsaved': '有文章未能存入。Devot 会继续重试。',
   'integrations.grokFailed': '无法完成连接。请检查 AI 写入权限并重试。',
   'integrations.title': '集成',
   'integrations.detail':
@@ -43,9 +44,9 @@ export const messages: Record<keyof typeof en, string> = {
   'integrations.clientsHint':
     '点击「连接」先预览配置，确认后才会更改。然后在「AI 工具」中选择笔记本和访问权限。',
   'integrations.chooseShared': '选择要共享的笔记本',
-  'integrations.configuredNoBooks': '应用已配置，但尚未共享任何笔记本。',
+  'integrations.configuredNoBooks': '应用已连接，但尚未共享任何笔记本。',
   'integrations.reviewAccess': '查看访问权限',
-  'integrations.connectedCli': '{client} 已配置。请在新会话中使用 Devot。',
+  'integrations.connectedCli': '{client} 已连接。请在新会话中使用 Devot。',
   'integrations.temporary':
     'Devot 正在从磁盘映像或临时副本运行。连接客户端之前，请把它移到“应用程序”文件夹并重新打开。',
   'integrations.setupFailed': 'Devot 无法读取客户端的配置。',
@@ -74,7 +75,7 @@ export const messages: Record<keyof typeof en, string> = {
   'integrations.copied': '已拷贝 {client} 的配置。',
   'integrations.copyFailed': '无法拷贝配置。',
   'integrations.stateNotConnected': '未连接',
-  'integrations.stateConnected': '已配置',
+  'integrations.stateConnected': '已连接',
   'integrations.stateStale': '指向一个已移动的 Devot 副本',
   'integrations.stateOther': '有一个不是由这个 Devot 写入的 devot 条目',
   'integrations.stateUnreadable': '无法安全地修改它的文件；请手动设置',
@@ -104,7 +105,7 @@ export const messages: Record<keyof typeof en, string> = {
   'integrations.confirmDisconnectDetail':
     'Devot 只会从 {path} 中移除它的 devot 条目。文件中的其他内容保持不变，文件当前的样子会保存在 {backup}。',
   'integrations.connected':
-    '{client} 已配置。如果应用正在运行，请重启它，然后让它列出你的 Devot 笔记本。',
+    '{client} 已连接。如果应用正在运行，请重启它，然后让它列出你的 Devot 笔记本。',
   'integrations.disconnected': '已断开 {client}。如果它正在运行，请重新启动它。',
   'integrations.changeFailed': '设置未完成。请先检查客户端状态，再重试。',
   'integrations.extensionOpened': '已将 Devot 作为扩展打开。请在 Claude Desktop 中继续。',

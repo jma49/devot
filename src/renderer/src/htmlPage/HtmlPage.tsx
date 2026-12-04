@@ -12,6 +12,7 @@ import {
   useRouteMenu,
   type ReviseRoute,
 } from '../revise'
+import { useEditorSetting } from '../editorSettings'
 import { useStable } from '../stable'
 import type { TextStore } from '../textStore'
 import { placeReviseBar, type Box } from './placeBar'
@@ -56,6 +57,7 @@ export function HtmlPage({
   const [revising, setRevising] = useState(false)
   const isRevising = useStable(() => revising)
   const showRoutes = useRouteMenu()
+  const webImages = useEditorSetting('loadRemoteImages')
 
   useEffect(() => {
     const element = frame.current
@@ -184,7 +186,7 @@ export function HtmlPage({
         allow=""
         referrerPolicy="no-referrer"
         title={title || t('htmlPage.label')}
-        src={PAGE_URL}
+        src={webImages ? PAGE_URL : `${PAGE_URL}local`}
       />
       {selection ? (
         <div

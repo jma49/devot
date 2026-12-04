@@ -987,6 +987,7 @@ button.phone-grouped-open:active:not(:disabled) {
 :root .phone-app .phone-note-body .editor {
   margin-inline: calc(var(--space-3) * -1);
   --editor-padding: 0;
+  --editor-mark-lane: 0px;
 }
 
 .phone-note-layer {

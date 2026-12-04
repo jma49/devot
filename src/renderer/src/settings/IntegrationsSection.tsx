@@ -100,7 +100,15 @@ const CONNECT_LABEL: Readonly<Record<McpConnectionState, MessageKey | null>> = {
 }
 
 /** Every configuration to copy, folded away under one disclosure at the end of the Clients card. */
-function HandSetup(props: { setup: McpSetup; copy: (title: MessageKey, text: string) => void }) {
+function HandSetup(props: {
+  setup: McpSetup
+  copy: (title: MessageKey, text: string) => void
+  /**
+   * Claude Desktop's other way in: Devot's extension bundle, opened in Claude Desktop.
+   * Opening it turns on Allow AI Tools, so it is offered only while Claude Desktop is not connected.
+   */
+  installExtension: { disabled: boolean; open: () => void } | null
+}) {
   const ids = useId()
   const [open, setOpen] = useState(false)
   return (
@@ -139,6 +147,17 @@ function HandSetup(props: { setup: McpSetup; copy: (title: MessageKey, text: str
                   >
                     {t('integrations.copy')}
                   </button>
+                  {client.id === 'claude-desktop' && props.installExtension ? (
+                    <button
+                      type="button"
+                      className="button"
+                      disabled={props.installExtension.disabled}
+                      aria-describedby={hint}
+                      onClick={props.installExtension.open}
+                    >
+                      {t('integrations.installExtension')}
+                    </button>
+                  ) : null}
                 </div>
               </div>
             )
@@ -398,20 +417,10 @@ export function IntegrationsSection() {
         </div>
         <div className="setting-control">
           <div className="settings-buttons">
-            {client.connects === 'claudeDesktop' && status.state === 'notConnected' ? (
-              <button
-                type="button"
-                className="button"
-                disabled={!canWrite || busy}
-                onClick={openExtension}
-              >
-                {t('integrations.installExtension')}
-              </button>
-            ) : null}
             {primary ? (
               <button
                 type="button"
-                className={status.state === 'notConnected' ? 'button button-default' : 'button'}
+                className="button"
                 disabled={!canWrite || busy || status.preview === null}
                 aria-label={label(primary)}
                 onClick={() => setPending({ action: 'connect', title: client.title, status })}
@@ -469,7 +478,17 @@ export function IntegrationsSection() {
           footnote={setup.temporary ? t('integrations.temporary') : t('integrations.clientsHint')}
         >
           {CLIENTS.map(row)}
-          <HandSetup setup={setup} copy={copy} />
+          <HandSetup
+            setup={setup}
+            copy={copy}
+            installExtension={
+              setup.clients.some(
+                (status) => status.client === 'claudeDesktop' && status.state === 'notConnected',
+              )
+                ? { disabled: !canWrite || busy, open: openExtension }
+                : null
+            }
+          />
           {summary?.allowed === 0 &&
           summary.notebooks > 0 &&
           setup.clients.some((client) => client.state === 'connected') ? (

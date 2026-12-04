@@ -14,7 +14,10 @@ interface RateLimit {
 /** The part of Workers KV the Worker uses, so the tests' type check needs no Workers types. */
 interface Shares {
   get(key: string, type: 'stream'): Promise<ReadableStream | null>
-  getWithMetadata<M>(key: string, type: 'stream'): Promise<{ metadata: M | null }>
+  getWithMetadata<M>(
+    key: string,
+    type: 'stream',
+  ): Promise<{ value: ReadableStream | null; metadata: M | null }>
   put(
     key: string,
     value: ArrayBuffer,
@@ -123,7 +126,9 @@ async function limit(env: Env, request: Request, creating: boolean): Promise<voi
 async function owned(env: Env, id: string, request: Request): Promise<Meta> {
   const auth = request.headers.get('Authorization') ?? ''
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : ''
-  const { metadata } = await env.SHARES.getWithMetadata<Meta>(id, 'stream')
+  const { value, metadata } = await env.SHARES.getWithMetadata<Meta>(id, 'stream')
+  // Only the metadata is wanted: a body left unread holds its connection until the request ends.
+  await value?.cancel()
   if (!TOKEN.test(token) || !metadata || !same(metadata.token, await digest(token))) {
     throw new ShareError('E_SHARE_NOT_FOUND', 404)
   }
