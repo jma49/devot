@@ -1,5 +1,4 @@
-//! An App Store build's purchases (docs/adr/0014-iphone-sold-on-the-app-store-with-the-licence-kept.md,
-//! What unlocks the iPhone): `run` starts StoreKit's listener at launch, reads the current
+//! An App Store build's purchases: `run` starts StoreKit's listener at launch, reads the current
 //! entitlements and follows the updates for the life of the app; the commands sell the two products
 //! and Restore Purchases. What each transaction unlocks is the licence's decision (`purchases`).
 //! A transaction is finished only once the licence holds it. Get a Mac Licence Key exchanges the

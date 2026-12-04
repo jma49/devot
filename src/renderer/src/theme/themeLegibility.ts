@@ -1,4 +1,4 @@
-// A plugin theme is never harder to read than Devot's own (ADR 0026): each text color reaches the contrast Devot's
+// A plugin theme is never harder to read than Devot's own: each text color reaches the contrast Devot's
 // default theme gives it on the same grounds (capped at WCAG AAA), and each selection and control fill
 // stands out from its surface as much as Devot's does. A color that already reaches its floor is left as the theme has
 // it; one that does not grows lighter in Dark Mode or darker in Light Mode just far enough, in OKLCH so its hue and

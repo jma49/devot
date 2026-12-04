@@ -1,5 +1,4 @@
-//! Pairing for a vault on iCloud (docs/adr/0015-sync-through-icloud-with-devots-own-encryption.md,
-//! Fallback): the offer waits in a `DevotPairing` record in zone `devot`, named by the pairing ID.
+//! Pairing for a vault on iCloud: the offer waits in a `DevotPairing` record in zone `devot`, named by the pairing ID.
 //! Taking it saves its `taken` state against the record as read (`.ifServerRecordUnchanged`), so
 //! only one device takes it, and drops the offer. The record's `expires` is the sealed one's copy
 //! for the sweep; the joining device checks the sealed one.

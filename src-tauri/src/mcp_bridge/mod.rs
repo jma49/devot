@@ -1,4 +1,4 @@
-//! `devot --cli mcp`: the MCP server AI tools run over stdio (ADR 0012). A small bridge, not a second
+//! `devot --cli mcp`: the MCP server AI tools run over stdio. A small bridge, not a second
 //! writer: it holds no database connection and no note, and turns each tool call into a request to
 //! the running Devot's local HTTP API, whose core is the only write path. stdout carries MCP
 //! messages only; logs go to stderr as codes and IDs.

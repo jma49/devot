@@ -176,7 +176,7 @@ fn a_failed_line_carries_cloudkits_description_on_one_line() {
     );
 }
 
-// The error table of ADR 0015, one code at a time.
+// The error table, one code at a time.
 
 #[test]
 fn maps_every_cloudkit_code_the_adr_names() {

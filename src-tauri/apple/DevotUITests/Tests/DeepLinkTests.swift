@@ -1,8 +1,7 @@
 import DevotScreens
 import XCTest
 
-/// `devot://` links and a relaunch in the installed app (docs/specs/iphone-screens.md, Routes and
-/// Restoration), on the welcome example, whose ID is fixed.
+/// `devot://` links and a relaunch in the installed app, on the welcome example, whose ID is fixed.
 @MainActor
 final class DeepLinkTests: XCTestCase {
     private var app: XCUIApplication!

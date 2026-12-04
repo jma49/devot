@@ -5,8 +5,7 @@ import { enPhone } from '../../src/renderer/src/i18n/phone'
 import { listFiles } from '../../scripts/git-files'
 import { PRICE } from '../support/price'
 
-// An App Store build shows no way to pay outside the App Store and no price but StoreKit's
-// (docs/adr/0014-iphone-sold-on-the-app-store-with-the-licence-kept.md, What the iPhone shows).
+// An App Store build shows no way to pay outside the App Store and no price but StoreKit's.
 // src/renderer/src/phone/appStoreSurfaces.test.tsx renders the phone's surfaces in one.
 
 it('names no price and no purchase page in any message', () => {

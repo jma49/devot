@@ -13,7 +13,7 @@ const plan = (files: string[]) =>
     .split('\n')
 
 it('runs main in full when code changed since its last run that passed, less the Swift packages left alone', () => {
-  expect(plan(['src/core/notes.ts', 'docs/specs/quality.md'])).toEqual([
+  expect(plan(['src/core/notes.ts', 'docs/plugins.md'])).toEqual([
     'web=true',
     'rust=true',
     'docs_only=false',

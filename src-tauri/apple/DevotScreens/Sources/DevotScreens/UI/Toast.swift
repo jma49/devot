@@ -146,7 +146,7 @@ final class ToastView: UIView {
     }
 }
 
-/// The undo toast over a screen (design/motion.md, Undo toast): it rises, waits
+/// The undo toast over a screen: it rises, waits
 /// `motion.duration.phone-toast`, fades; a sideways drag takes it away or lets it settle back.
 @MainActor
 final class ToastPresenter: NSObject, UndoOffering, UIGestureRecognizerDelegate {

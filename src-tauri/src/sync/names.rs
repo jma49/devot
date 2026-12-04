@@ -1,4 +1,4 @@
-//! Store names (docs/adr/0016-store-names-hide-record-ids.md). A relay or iCloud files each record
+//! Store names. A relay or iCloud files each record
 //! under an HMAC of its ID, keyed from the vault key, since the IDs are UUIDv7 and carry their
 //! creation times. The sealed payload starts with the record ID and every chunk's associated data
 //! binds the name, so a pulled record opens to its ID, which must give back the name it came under.

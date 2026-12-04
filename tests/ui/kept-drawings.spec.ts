@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import type { Page } from '@playwright/test'
 import { expect, openApp, test } from './fixtures'
 
-// A plugin drawing kept with its note (ADR 0030), shown in a window without the plugin, as on a phone: rebuilt
+// A plugin drawing kept with its note, shown in a window without the plugin, as on a phone: rebuilt
 // through the allowlist, and code again once the block changes. Rust is faked in the page; no plugin is installed.
 
 const body = (page: Page) => page.getByRole('textbox', { name: 'Note body' })

@@ -1,4 +1,4 @@
-//! The first-launch notes (docs/specs/first-launch-notes.md), from the copy this build bundles:
+//! The first-launch notes, from the copy this build bundles:
 //! `welcome_seed.json`, the window's own seed as src/renderer/src/welcome/content.test.ts writes it.
 //! It is the one write of notes a library takes without a licence (`Write::Welcome`), so the caller
 //! gives only the clock stamp and the time, never content, and it writes only into a library that

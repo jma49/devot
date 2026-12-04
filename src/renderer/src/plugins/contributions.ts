@@ -1,4 +1,4 @@
-// What enabled plugins contribute to the window (ADR 0005), each only with the permission the user granted: palette entries for
+// What enabled plugins contribute to the window, each only with the permission the user granted: palette entries for
 // their commands and formats, their keys, their preview renderers. The menu bar's items are Rust's (src-tauri/src/plugins/menu.rs).
 import { errorCode } from '../../../core/errors'
 import { effectivePermissions, type InstalledPlugin } from '../../../core/plugins'
@@ -58,7 +58,7 @@ export function pluginItems(plugins: readonly InstalledPlugin[]): PluginItem[] {
   return out
 }
 
-/** The commands each plugin lists in the slash menu, with `commands` granted (ADR 0023). */
+/** The commands each plugin lists in the slash menu, with `commands` granted. */
 export function slashCommands(plugins: readonly InstalledPlugin[]): SlashPluginCommand[] {
   const out: SlashPluginCommand[] = []
   for (const { plugin, granted } of enabled(plugins)) {
@@ -126,7 +126,7 @@ export function rendererSpecs(plugins: readonly InstalledPlugin[]): PluginRender
   return out
 }
 
-/** Whether a block a plugin draws may show other notes, so it is drawn again when the library changes (ADR 0028). */
+/** Whether a block a plugin draws may show other notes, so it is drawn again when the library changes. */
 export function drawsFromLibrary(plugins: readonly InstalledPlugin[]): boolean {
   return enabled(plugins).some(
     ({ plugin, granted }) =>
@@ -136,7 +136,7 @@ export function drawsFromLibrary(plugins: readonly InstalledPlugin[]): boolean {
   )
 }
 
-/** The keys of the drawn renderers whose blocks the plugin may edit (ADR 0029). */
+/** The keys of the drawn renderers whose blocks the plugin may edit. */
 export function editableRenderers(plugins: readonly InstalledPlugin[]): string[] {
   const editable = new Set(
     enabled(plugins).flatMap(({ plugin }) =>

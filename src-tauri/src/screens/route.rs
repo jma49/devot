@@ -1,4 +1,4 @@
-//! The phone router (docs/specs/iphone-screens.md, Routes): what a deep link shows on the iPhone's
+//! The phone router: what a deep link shows on the iPhone's
 //! native screens. A route names screens by kind and ID only; Swift builds them, and the page is
 //! asked for nothing but today's note.
 

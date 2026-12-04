@@ -1,6 +1,6 @@
 import UIKit
 
-/// A row's peek (design/phone.md, Peek): the title, the excerpt, then the notebook and tags. It is
+/// A row's peek: the title, the excerpt, then the notebook and tags. It is
 /// drawn natively, so a peek never waits on the page.
 final class NotePreviewController: UIViewController {
     private let note: NoteRow

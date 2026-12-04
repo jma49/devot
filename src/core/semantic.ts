@@ -1,4 +1,4 @@
-// Semantic search (docs/specs/search.md, Semantic search): the query's words are read for their
+// Semantic search: the query's words are read for their
 // meaning by the system's sentence model on the device, and the search's other conditions keep
 // the notes the view shows. Storage ranks the passages (src-tauri/src/semantic).
 

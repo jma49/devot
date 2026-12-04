@@ -1,8 +1,7 @@
 import DevotScreens
 import XCTest
 
-/// The note's native bars in the installed app (design/motion.md, Bottom toolbar and the keyboard,
-/// Formatting bar on the keyboard, Find bar): each test types into a new note of its own.
+/// The note's native bars in the installed app: each test types into a new note of its own.
 @MainActor
 final class EditorBarsTests: XCTestCase {
     private var app: XCUIApplication!

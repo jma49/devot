@@ -4,14 +4,14 @@ options:
   deploymentTarget:
     iOS: 26.0
 fileGroups: [../../src]
-# StoreKit 2 (docs/adr/0014) and the native screens (docs/specs/iphone-screens.md), each behind a
+# StoreKit 2 and the native screens, each behind a
 # C ABI that native/ios/store.rs or native/ios/screens.rs calls. Only the iPhone app links them.
 packages:
   DevotStore:
     path: ../../apple/DevotStore
   DevotScreens:
     path: ../../apple/DevotScreens
-  # The Share Extension's sheet and the inbox it leaves shares in (docs/specs/share-extension.md).
+  # The Share Extension's sheet and the inbox it leaves shares in.
   DevotShare:
     path: ../../apple/DevotShare
 configs:
@@ -94,7 +94,7 @@ targets:
         DEVOT_CLOUDKIT_CONTAINER: $(DEVOT_CLOUDKIT_CONTAINER_$(DEVOT_ICLOUD))
         DEVOT_CLOUDKIT_CONTAINER_YES: iCloud.io.github.jma49.devot
         ENABLE_BITCODE: false
-        # iPhone and iPad (docs/adr/0014).
+        # iPhone and iPad.
         TARGETED_DEVICE_FAMILY: "1,2"
         ARCHS: [arm64]
         VALID_ARCHS: arm64 
@@ -132,7 +132,7 @@ targets:
         outputFiles:
           - $(SRCROOT)/Externals/x86_64/${CONFIGURATION}/libapp.a
           - $(SRCROOT)/Externals/arm64/${CONFIGURATION}/libapp.a
-  # The Share Extension (docs/specs/share-extension.md): a compose sheet that leaves each share in
+  # The Share Extension: a compose sheet that leaves each share in
   # the App Group's inbox. It opens no database and no key; the app makes the notes.
   devot_Share:
     type: app-extension
@@ -165,7 +165,7 @@ targets:
     dependencies:
       - package: DevotShare
         product: DevotShare
-  # The Shortcuts actions (docs/specs/share-extension.md, Shortcuts): Add to Devot writes the same
+  # The Shortcuts actions: Add to Devot writes the same
   # inbox the Share Extension does, so a Shortcut never starts the app in the background.
   devot_Intents:
     type: extensionkit-extension
@@ -193,7 +193,7 @@ targets:
       - package: DevotShare
         product: DevotShareInbox
   # The Home Screen and Lock Screen widget and the Control Center control
-  # (docs/specs/share-extension.md, Widget and Control): each only opens today's note, so the
+  #: each only opens today's note, so the
   # extension reads nothing and holds no entitlement.
   devot_Widget:
     type: app-extension

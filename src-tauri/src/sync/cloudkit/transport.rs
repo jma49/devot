@@ -1,6 +1,6 @@
-//! The iCloud transport (ADR 0015): the relay's connect, pull and push over the CloudKit
+//! The iCloud transport: the relay's connect, pull and push over the CloudKit
 //! primitives. Records are sealed and named as on a relay; CloudKit sees sealed chunks, their sizes
-//! and the store names (ADR 0016). The cursor is the vault zone's archived change token and a
+//! and the store names. The cursor is the vault zone's archived change token and a
 //! record's tag its archived system fields, both base64, both opaque to the engine.
 
 use std::collections::VecDeque;

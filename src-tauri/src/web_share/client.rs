@@ -1,4 +1,4 @@
-//! The share Worker's routes (docs/specs/share-on-web.md, The Worker). `send` is `net::send`, or
+//! The share Worker's routes. `send` is `net::send`, or
 //! the tests' server on this machine. Errors are codes; no token or page bytes reach a log.
 
 use std::time::Duration;

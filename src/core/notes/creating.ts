@@ -155,7 +155,7 @@ export function creatingMethods(
           copies,
           source.record.status,
           newId(),
-          // The copy keeps the authorship; the owner made it, so its writes start seen (ADR 0007).
+          // The copy keeps the authorship; the owner made it, so its writes start seen.
           true,
         )
       }),

@@ -1,4 +1,4 @@
-// Share on Web (docs/specs/share-on-web.md, In the app): the sheet's phases in one union, the
+// Share on Web: the sheet's phases in one union, the
 // commands Rust answers, and the page it seals. Each answer is matched to the request that asked
 // for it, so a slow reply never lands in a later phase.
 import { invoke } from './ipc'

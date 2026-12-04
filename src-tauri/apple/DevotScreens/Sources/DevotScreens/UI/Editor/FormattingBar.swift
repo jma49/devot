@@ -48,7 +48,7 @@ final class GlassPiece {
     }
 }
 
-/// The glass bars on the keyboard (design/motion.md, Formatting bar on the keyboard): pinned to
+/// The glass bars on the keyboard: pinned to
 /// the keyboard layout guide, so they ride the keyboard's own curve and an interactive dismissal.
 @MainActor
 class KeyboardBar: UIView {

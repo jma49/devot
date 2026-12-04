@@ -232,7 +232,7 @@ pub struct EditorSettings {
     pub activity_strip: bool,
     /// View > Show History Bar: the open note's versions along the editor's bottom edge.
     pub history_bar: bool,
-    /// View > Show Authorship: marks beside the text agents wrote (ADR 0007).
+    /// View > Show Authorship: marks beside the text agents wrote.
     pub authorship: bool,
     /// View > Show Outline: the note's headings in a column at the editor's right edge.
     pub outline: bool,

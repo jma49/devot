@@ -1,4 +1,4 @@
-//! The moved marker (docs/adr/0015-sync-through-icloud-with-devots-own-encryption.md), as
+//! The moved marker, as
 //! `src/core/sync/moved.ts` reads it: an ordinary record under a reserved ID, framed as every record
 //! is (format, header length as a big-endian u32, JSON header), whose header names the transport
 //! the vault went to. The device that switches leaves it on the relay before it leaves.

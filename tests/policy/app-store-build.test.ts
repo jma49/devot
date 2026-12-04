@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { APP_STORE_SETTINGS } from '../../scripts/release/app-store'
 
-// The App Store build of the iPhone app (docs/releasing.md, The App Store build; ADR 0014):
+// The App Store build of the iPhone app (docs/releasing.md, The App Store build):
 // for the iPhone and the iPad, with the App Store marker, the iCloud container and the privacy manifest, and the
 // Apple credentials only where no dependency code runs.
 const read = (path: string) => readFileSync(path, 'utf8')

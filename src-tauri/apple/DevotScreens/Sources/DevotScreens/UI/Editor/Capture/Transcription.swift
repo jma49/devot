@@ -109,7 +109,7 @@ enum Transcript {
     }
 }
 
-/// Where a transcription is (docs/specs/iphone-screens.md, Scan and transcribe).
+/// Where a transcription is.
 enum TranscriptionPhase: Equatable {
     case preparing
     case downloading

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { expect, openApp, test } from './fixtures'
 import { pluginFrame, servePlugins, testPlugin } from './plugins'
 
-// The malicious-plugin suite (ADR 0005): code in a plugin's frame tries what a hostile plugin would, and reaches neither Tauri,
+// The malicious-plugin suite: code in a plugin's frame tries what a hostile plugin would, and reaches neither Tauri,
 // the main window, another plugin, the network, nor a note it was not granted. The attacks run in the plugin's own page
 // (Playwright evaluates in that frame, as the plugin's script would run).
 
@@ -108,7 +108,7 @@ test('runs each plugin in its own sandboxed frame with an opaque origin, never i
     'blocked',
     'blocked',
   ])
-  // WebAssembly compiles (ADR 0027): a drawing plugin brings its layout engine as WebAssembly in its own script.
+  // WebAssembly compiles: a drawing plugin brings its layout engine as WebAssembly in its own script.
   expect(await frame.evaluate(() => (globalThis as { wasm?: unknown }).wasm)).toBe('ran')
 })
 

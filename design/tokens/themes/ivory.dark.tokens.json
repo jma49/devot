@@ -8,7 +8,7 @@
   },
   "color": {
     "phone": {
-      "$description": "The iPhone layout (design/phone.md).",
+      "$description": "The iPhone layout.",
       "elevated": {
         "$type": "color",
         "$value": {
@@ -1254,7 +1254,7 @@
           "components": [0.3882, 0.8039, 0.749],
           "hex": "#63cdbf"
         },
-        "$description": "The authorship gutter's mark beside text an agent wrote (ADR 0007): Devot teal, the activity heatmap's strongest level, not the system accent. A graphic: 3:1 on the editor."
+        "$description": "The authorship gutter's mark beside text an agent wrote: Devot teal, the activity heatmap's strongest level, not the system accent. A graphic: 3:1 on the editor."
       }
     },
     "status": {

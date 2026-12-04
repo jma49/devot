@@ -8,7 +8,7 @@ private let other = "01970000-0000-7000-8000-0000000000d2"
 private let book = "01970000-0000-7000-8000-0000000000e1"
 private let saved = Date(timeIntervalSince1970: 1_800_000_000)
 
-/// The record a launch restores from (docs/specs/iphone-screens.md, Restoration).
+/// The record a launch restores from.
 final class RestorationCodecTests: XCTestCase {
     private let record = Restoration(
         tab: .library,

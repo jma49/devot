@@ -3,7 +3,7 @@ import UIKit
 /// What a pushed note shows until the page has painted it: the background and the note's title
 /// where the page draws it, so the push never shows the list the page drew last.
 final class EditorCover: UIView {
-    /// The longest the cover waits for the page (docs/specs/performance.md).
+    /// The longest the cover waits for the page.
     static let timeout: TimeInterval = 0.4
     // The page's `.phone-note-heading` line height, as a multiple of its size.
     private static let titleLineHeight: CGFloat = 1.23

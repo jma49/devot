@@ -23,7 +23,7 @@ pub(crate) const TYPE_DEVICE: &str = "DevotDevice";
 pub(crate) const TYPE_CLOCK: &str = "DevotClock";
 pub(crate) const TYPE_VAULT: &str = "DevotVault";
 pub(crate) const TYPE_PAIRING: &str = "DevotPairing";
-/// A rotated vault's successor (docs/adr/0017-sync-key-rotation.md, On iCloud).
+/// A rotated vault's successor.
 pub(crate) const TYPE_SUCCESSOR: &str = "DevotSuccessor";
 /// The record in zone `devot` that names the Apple ID's one vault.
 pub(crate) const CURRENT: &str = "current";

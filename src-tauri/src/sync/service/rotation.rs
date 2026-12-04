@@ -1,4 +1,4 @@
-//! Rotating a relay vault's key (docs/adr/0017-sync-key-rotation.md): the device makes a new vault,
+//! Rotating a relay vault's key: the device makes a new vault,
 //! the successor, on the same relay, retires the old one for it and switches; both relay steps need
 //! the relay's secret. Every step is kept before the next, so a rotation that stops part way is
 //! switched or dropped at the next connect, or waits for the secret to retire, and the old vault
@@ -76,7 +76,7 @@ impl SyncService {
             self.make_successor(relay, relay_secret, vault, &next)?;
         }
         match self.retire_and_switch(relay, relay_secret, vault, &next) {
-            // The relay drops a successor left empty for months (docs/adr/0017-sync-key-rotation.md).
+            // The relay drops a successor left empty for months.
             Err("E_SYNC_NO_SUCCESSOR") if waiting => {
                 log::info!(
                     "I_SYNC_SUCCESSOR_GONE vault={} successor={next_id}",

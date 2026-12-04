@@ -11,8 +11,7 @@ fn validate(url: &str) -> Result<Url, &'static str> {
 }
 
 /// An App Store build opens none of Devot's own sites but the devices page made for the app: the
-/// others sell the licence and show its price (docs/adr/0014-iphone-sold-on-the-app-store-with-the-licence-kept.md,
-/// What the iPhone shows).
+/// others sell the licence and show its price.
 fn sold_where(url: Url, distribution: Distribution) -> Result<Url, &'static str> {
     let devots = url
         .host_str()

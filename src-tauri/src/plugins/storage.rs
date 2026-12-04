@@ -1,4 +1,4 @@
-//! A plugin's own data (ADR 0021): what it stores with `storage` and the values of the settings its manifest declares, in
+//! A plugin's own data: what it stores with `storage` and the values of the settings its manifest declares, in
 //! `<app data>/plugin-data/<id>.json`. It never syncs, backups leave it out, an update keeps it and removing the plugin
 //! deletes it.
 

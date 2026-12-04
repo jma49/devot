@@ -56,7 +56,7 @@ const opensLicence = (sheet: ProSheetKind) =>
   sheet === 'key' || sheet === 'attention' || sheet === 'seat'
 
 /**
- * The short Pro sheet (design/phone.md, Sheets): what is locked and the one thing that unlocks
+ * The short Pro sheet: what is locked and the one thing that unlocks
  * it. It names no price and links nowhere: in an App Store build that needs a purchase the
  * purchase sheet shows instead.
  */

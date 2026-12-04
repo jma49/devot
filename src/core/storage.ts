@@ -39,7 +39,7 @@ export interface NoteRecord {
 /** A note's fields without its body, for a write that changed no text (putNoteMeta). */
 export type NoteFields = Omit<NoteRecord, 'bodyMd' | 'ydoc'>
 
-/** A row of the agent_writes index (ADR 0007): derived, never synced; `seen` is this device's. */
+/** A row of the agent_writes index: derived, never synced; `seen` is this device's. */
 export interface AgentWriteSummary extends AgentWriteRow {
   noteId: string
   seen: boolean
@@ -312,7 +312,7 @@ export interface StorageAdapter {
   putNoteTag(link: NoteTagRecord): Promise<void>
   /** On or off, with its HLC; null when never written. */
   getNoteTag(noteId: string, tagId: string): Promise<NoteTagRecord | null>
-  /** The plugin drawings a note keeps (ADR 0030); null for a note that never kept one. */
+  /** The plugin drawings a note keeps; null for a note that never kept one. */
   getNoteDrawings(noteId: string): Promise<NoteDrawingsRecord | null>
   /** Written only under a newer HLC than the stored one. E_NOTE_DRAWINGS_INVALID for a list past the caps, E_NOTE_NOT_FOUND for a note not stored or purged. */
   putNoteDrawings(record: NoteDrawingsRecord): Promise<void>

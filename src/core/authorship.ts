@@ -1,4 +1,4 @@
-// Authorship (docs/adr/0007-authorship-by-yjs-item-ids.md): every agent write adds a record to two
+// Authorship: every agent write adds a record to two
 // root maps of the note's Yjs document, `writers` (session -> who) and `writes` (write -> when,
 // and which body items it inserted and deleted). Text is attributed by its item IDs, which stay
 // the same through merges, sync, garbage collection and restarts, so the records need no anchors.
@@ -104,7 +104,7 @@ export function newAuthorshipId(
 }
 
 // Control, line and paragraph separators, and the bidirectional controls that could make a name
-// read as another (ADR 0007, risk 4). The Rust store refuses the same (valid_writer_name), and a
+// read as another. The Rust store refuses the same (valid_writer_name), and a
 // lone surrogate, which no Rust string holds.
 const UNSHOWN = /[\p{Cc}\p{Cs}\u2028\u2029\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]+/gu
 
@@ -391,7 +391,7 @@ function captureWrite(text: Y.Text, tr: Y.Transaction) {
   const inserted: IdRange[] = []
   const deleted: IdRange[] = []
   let removed = ''
-  // oxlint-disable-next-line no-underscore-dangle -- Yjs has no public walk over a text's items with their IDs (ADR 0007, risk 5).
+  // oxlint-disable-next-line no-underscore-dangle -- Yjs has no public walk over a text's items with their IDs.
   for (let item = text._start; item; item = item.right) {
     const { client, clock } = item.id
     const end = clock + item.length
@@ -572,7 +572,7 @@ function walkOwned(
   visit: (from: number, length: number, owner: string) => void,
 ) {
   let at = 0
-  // oxlint-disable-next-line no-underscore-dangle -- Yjs has no public walk over a text's items with their IDs (ADR 0007, risk 5).
+  // oxlint-disable-next-line no-underscore-dangle -- Yjs has no public walk over a text's items with their IDs.
   for (let item = text._start; item; item = item.right) {
     if (item.deleted || !item.countable) continue
     const spans = index.get(item.id.client)
@@ -659,7 +659,7 @@ export function reviewSteps(doc: Y.Doc, only?: ReadonlySet<string>, noteId?: str
     }
   }
   let at = 0
-  // oxlint-disable-next-line no-underscore-dangle -- Yjs has no public walk over a text's items with their IDs (ADR 0007, risk 5).
+  // oxlint-disable-next-line no-underscore-dangle -- Yjs has no public walk over a text's items with their IDs.
   for (let item = doc.getText(BODY)._start; item; item = item.right) {
     const live = !item.deleted
     if (live && !item.countable) continue
@@ -951,7 +951,7 @@ function putBackPieces(
   }[] = []
   let at = 0
   let order = 0
-  // oxlint-disable-next-line no-underscore-dangle -- Yjs has no public walk over a text's items with their IDs (ADR 0007, risk 5).
+  // oxlint-disable-next-line no-underscore-dangle -- Yjs has no public walk over a text's items with their IDs.
   for (let item = text._start; item; item = item.right) {
     if (!item.deleted) {
       if (item.countable) at += item.length
@@ -1014,7 +1014,7 @@ function insertAfterTombstones(
   const bounds = new Map(
     [...pieces].map(([client, list]) => [client, list.map((p): Span => [p.start, p.end])]),
   )
-  // oxlint-disable-next-line no-underscore-dangle -- Yjs has no public walk over a text's items with their IDs (ADR 0007, risk 5).
+  // oxlint-disable-next-line no-underscore-dangle -- Yjs has no public walk over a text's items with their IDs.
   for (let item = text._start; item; item = item.right) {
     const list = item.deleted ? pieces.get(item.id.client) : undefined
     if (!list) continue
@@ -1061,7 +1061,7 @@ function insertAfterTombstones(
     }
   }
   // Its search markers cache offsets that the items above moved; Y.Text builds them again.
-  // oxlint-disable-next-line no-underscore-dangle -- the cache has no public reset (ADR 0007, risk 5).
+  // oxlint-disable-next-line no-underscore-dangle -- the cache has no public reset.
   text._searchMarker?.splice(0)
   return extended
 }

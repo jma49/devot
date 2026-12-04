@@ -26,8 +26,7 @@ import {
   upgradeStatus,
 } from './client'
 
-// One suite for every relay host (docs/adr/0002-sync-latest-state-per-record.md,
-// Consequences): each host test file passes a function that starts its relay.
+// One suite for every relay host: each host test file passes a function that starts its relay.
 
 export function relaySuite(name: string, start: () => Promise<RelayHost>): void {
   describe(`relay on ${name}`, () => {

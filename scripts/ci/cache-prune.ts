@@ -2,7 +2,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { githubFetch, repoPath } from './github.ts'
 
-// CI helper for the `cache-prune` job of .github/workflows/ci.yml (docs/specs/quality.md, CI caches).
+// CI helper for the `cache-prune` job of .github/workflows/ci.yml.
 // GitHub evicts a cache only after 7 days unused or at the 10 GB limit, so each new version of a
 // cache kept its superseded one and the total sat at the limit, evicting entries jobs still used.
 

@@ -1,7 +1,7 @@
 import { globSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 
-// docs/specs/stateful-code.md, One value, one owner: a ref that mirrors a render's value for what
+// One value, one owner: a ref that mirrors a render's value for what
 // outlives the render (a listener, a timer, an answer) belongs to the render on screen. Set in a
 // passive effect it holds the value before for as long as the paint takes, and an event in
 // between acts on what is no longer shown (#893, #902).

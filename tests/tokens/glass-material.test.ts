@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dark, ivoryDark, ivoryLight, light, sizes } from '../../src/renderer/src/theme/tokens'
 
-// One glass material for everything that floats over the sheet (design/README.md, Glass interface).
+// One glass material for everything that floats over the sheet.
 
 const themes = {
   'system light': light as Record<string, string>,

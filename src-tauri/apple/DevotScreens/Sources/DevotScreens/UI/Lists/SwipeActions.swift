@@ -1,7 +1,6 @@
 import UIKit
 
-/// A note row's swipe actions: Trash and the status trailing, Pin leading (design/phone.md, Note
-/// list rows). Each goes through the gate; a locked one closes the row before the gate's surface rises.
+/// A note row's swipe actions: Trash and the status trailing, Pin leading. Each goes through the gate; a locked one closes the row before the gate's surface rises.
 @MainActor
 struct SwipeActions {
     let gate: ProGate

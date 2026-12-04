@@ -101,7 +101,7 @@ export interface SidebarProps {
   onFilter: (filter: NoteFilter | null) => void
   pinnedCount: number
   statusCounts: ReadonlyMap<NoteStatus, number>
-  /** The Agents section (ADR 0007): the writers of this device's recent agent writes, newest first. */
+  /** The Agents section: the writers of this device's recent agent writes, newest first. */
   agents?: readonly AgentSummary[]
   /** Unseen outside agent writes (MCP and HTTP API) surfaced near the top for quick triage. */
   unseenAgents?: { count: number; noteIds: ReadonlySet<string> }

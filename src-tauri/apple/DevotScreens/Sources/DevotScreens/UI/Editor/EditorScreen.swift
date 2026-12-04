@@ -1,6 +1,6 @@
 import UIKit
 
-/// What an editor screen asks of the page (docs/specs/iphone-screens.md, Editor screen).
+/// What an editor screen asks of the page.
 @MainActor
 struct EditorActions {
     /// The note to show, and whether its body takes the caret once asked (a new note).

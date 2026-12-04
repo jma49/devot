@@ -2,7 +2,7 @@ import XCTest
 
 @testable import DevotScreens
 
-/// `activity.writing` as the Activity tab reads it (docs/specs/iphone-screens.md, Activity).
+/// `activity.writing` as the Activity tab reads it.
 final class ActivityModelTests: XCTestCase {
     /// Sunday 2026-11-08: the grid starts on the Monday fourteen weeks before that week's.
     private let today = 20765

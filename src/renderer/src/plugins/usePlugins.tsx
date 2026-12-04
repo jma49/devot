@@ -1,4 +1,4 @@
-// Plugins in the main window (ADR 0005): their frames, the host that speaks to them, and what they contribute: palette entries,
+// Plugins in the main window: their frames, the host that speaks to them, and what they contribute: palette entries,
 // keys, preview renderers, menu bar picks (`devot://plugin-action`), import and export formats, and the sheet a plugin's UI shows in.
 import * as Comlink from 'comlink'
 import {

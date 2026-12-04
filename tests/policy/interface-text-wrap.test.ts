@@ -6,7 +6,7 @@ const rules = cssRules(readFileSync('src/renderer/src/app.css', 'utf8'))
 const wrapOf = (selector: string) =>
   rules.find((r) => r.selector === selector && r.body.has('text-wrap'))?.body.get('text-wrap')
 
-describe('interface text wrapping (design/layout.md, Interface text)', () => {
+describe('interface text wrapping', () => {
   it.each([
     '.confirm-message',
     '.sheet-title',

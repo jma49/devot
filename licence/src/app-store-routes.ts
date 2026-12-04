@@ -1,6 +1,6 @@
 /**
  * The licence exchange, App Store Server Notifications and the renewal check
- * (docs/adr/0014-iphone-sold-on-the-app-store-with-the-licence-kept.md). The client's JWS only
+ *. The client's JWS only
  * names a transaction: the decisions use Apple's own answer. Logs carry codes and licence IDs,
  * never a JWS, a transaction ID or a key.
  */

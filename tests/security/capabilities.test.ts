@@ -656,9 +656,9 @@ describe('Tauri command permissions', () => {
 })
 
 /**
- * StoreKit's purchases (docs/adr/0014): only an App Store build on an iPhone sells anything; the
+ * StoreKit's purchases: only an App Store build on an iPhone sells anything; the
  * iPhone's share sheet, which offers the Mac License Key; and the native screens' bridge
- * (docs/specs/iphone-screens.md), which only the iPhone has.
+ *, which only the iPhone has.
  */
 const SCREENS = ['allow-screens-post', 'allow-screens-take']
 const PHONE_ONLY = [

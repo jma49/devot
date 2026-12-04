@@ -1,4 +1,4 @@
-//! The plugin drawings a note keeps (docs/adr/0030-plugin-drawings-sync-with-the-note.md). The list is checked here
+//! The plugin drawings a note keeps. The list is checked here
 //! as `checkDrawings` (src/core/plugins/drawings.ts) checks it, so a page cannot store one past the caps.
 
 use std::collections::HashSet;

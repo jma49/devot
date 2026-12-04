@@ -2,7 +2,7 @@
 import Foundation
 import UIKit
 
-/// The spikes of docs/specs/iphone-screens.md (Spikes), by the value of `-DevotSpike`.
+/// The spikes, by the value of `-DevotSpike`.
 enum Spike: String, CaseIterable, Sendable {
     case reparenting = "S1"
     case keyboard = "S2"

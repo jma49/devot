@@ -4,7 +4,7 @@ import type { NoteStatus } from '../../../../core/storage'
 import { t } from '../../i18n'
 import type { ScreensHandlers } from './ops'
 
-/** What the native lists ask of the core (docs/specs/iphone-screens.md, Operations). */
+/** What the native lists ask of the core. */
 export interface ListsCore {
   readonly excerpts: (ids: string[]) => Promise<Record<string, string>>
   readonly headlines: (ids: string[]) => Promise<Record<string, string>>

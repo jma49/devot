@@ -8,7 +8,7 @@ use crate::screens::direct::{self, Services};
 use crate::screens::hub::{Hub, Posted, Taken};
 use crate::screens::message::{FromRust, MAX_MESSAGE_BYTES};
 
-/// The screens' bridge (`src-tauri/apple/DevotScreens`, docs/specs/iphone-screens.md). Swift
+/// The screens' bridge (`src-tauri/apple/DevotScreens`). Swift
 /// calls `ScreensCall` with a request number and UTF-8 JSON valid until the call returns, and hears
 /// the answer through its `ScreensReply`, now or later, from any thread; it copies the bytes before
 /// the callback returns. Rust hands Swift these functions at install, so it exports no symbol.

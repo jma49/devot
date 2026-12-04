@@ -38,7 +38,7 @@ export interface TrialSnapshot {
 }
 
 /**
- * An App Store build's purchases, as Rust checked them (docs/adr/0014-iphone-sold-on-the-app-store-with-the-licence-kept.md);
+ * An App Store build's purchases, as Rust checked them;
  * every other build has none, and its windows link nowhere but the App Store's own sheets.
  */
 export interface AppStoreSnapshot {

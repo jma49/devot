@@ -12,7 +12,7 @@ use super::{Result, StorageError, Store};
 /// (a phrase match, so no note is read whole); it ignores case, so `instr` checks the address as written. The same
 /// statement as the TypeScript adapter's (tests/support/sqlite-adapter.ts, HAND_OVER_FILES_SQL; a test compares
 /// them). `@hlc` is the purge's clock: it dates the new owner, so a device that hears of the same
-/// purge settles on the same note (docs/adr/0003-sync-attachments-as-records.md, risk 5).
+/// purge settles on the same note.
 const HAND_OVER_FILES_SQL: &str = r#"UPDATE files SET note_hlc = MAX(note_hlc, @hlc), note_id = COALESCE((
        SELECT n.id FROM notes_fts JOIN notes n ON n.rowid = notes_fts.rowid
         WHERE notes_fts MATCH 'body_md : "devot://file/' || replace(files.id, '"', '""') || '"'

@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The grouped list's type (design/layout.md, Phone grouped lists): labels 16/23, descriptions,
+/// The grouped list's type: labels 16/23, descriptions,
 /// values and footers 14/19, scaled with Dynamic Type from the body style; the sheets' titles 20
 /// bold from the title 3 style and bodies 16/24.
 private struct SettingsType: ViewModifier {

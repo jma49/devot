@@ -1,4 +1,4 @@
-//! How a push of many records is cut into modify operations (ADR 0015, Batches): at most 200
+//! How a push of many records is cut into modify operations: at most 200
 //! records, about 1.5 MB of inline bytes (under the 2 MB a request without assets may carry, as the
 //! probe measured), and 16 MB of assets (not verified; #607 measures it). A record over a cap on
 //! its own goes alone; CloudKit says `limitExceeded` if it cannot take it, and the batch is halved.

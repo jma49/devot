@@ -1,4 +1,4 @@
-// The review notice above the editor (ADR 0007): when agents changed the open note since the owner
+// The review notice above the editor: when agents changed the open note since the owner
 // last looked, it names them and offers Review Changes, which steps through each unseen write's
 // places in document order with per-step Keep and Undo, and an Undo All for each writer. Undo marks
 // what it takes back while it has the pointer or the keyboard, and Restore takes back an Undo of
@@ -25,7 +25,7 @@ export function noticeWriters(unseen: readonly AgentWriteSummary[]): WriterRef[]
 }
 
 /**
- * Undo All takes out every write of the writer on the note (ADR 0007), seen ones too, so when it
+ * Undo All takes out every write of the writer on the note, seen ones too, so when it
  * wrote more than the notice counts, its button says how many.
  */
 export function undoAllLabel(

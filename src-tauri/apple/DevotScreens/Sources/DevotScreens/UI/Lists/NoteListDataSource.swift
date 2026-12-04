@@ -1,7 +1,7 @@
 import UIKit
 
 /// A note list's rows, read from Rust (`direct.lists.notes`) and read again when the page reports
-/// a change (docs/specs/iphone-screens.md, List feed). It decides what the list shows and redraws;
+/// a change. It decides what the list shows and redraws;
 /// the screen only applies it.
 @MainActor
 final class NoteListDataSource {

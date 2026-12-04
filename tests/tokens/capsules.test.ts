@@ -19,7 +19,6 @@ interface Capsule {
   ends: [inset: Path, item: Path][]
 }
 
-// design/layout.md, Capsules.
 const CAPSULES: Capsule[] = [
   {
     name: 'note pill',

@@ -1,4 +1,4 @@
-// Ask Your Notes (docs/specs/ai.md): a question answered by the active provider from passages of
+// Ask Your Notes: a question answered by the active provider from passages of
 // the notes AI may read, each answer citing the notes it used. Only notes filed directly in a
 // notebook with Allow AI Access on are read, and the request goes through createAiGenerator.
 

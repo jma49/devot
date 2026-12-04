@@ -1,8 +1,7 @@
 import type { Page } from '@playwright/test'
 import type { NoteSummary } from '../../src/core/storage'
 
-// Without the native screens the phone page has no tab bar or lists (docs/specs/iphone-screens.md,
-// Install and the kill switch); UI tests reach its remaining screens through its test driver.
+// Without the native screens the phone page has no tab bar or lists; UI tests reach its remaining screens through its test driver.
 
 type PhoneTab = 'notes' | 'library' | 'activity' | 'settings'
 

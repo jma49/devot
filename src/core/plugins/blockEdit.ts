@@ -1,4 +1,4 @@
-// A drawn block edited in its plugin (ADR 0029) goes back into the note in place of the block's content, in the block's
+// A drawn block edited in its plugin goes back into the note in place of the block's content, in the block's
 // own fence, inside the same list item or quote.
 
 const OPENING = /^(`{3,}|~{3,})(.*)$/

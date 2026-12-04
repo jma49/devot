@@ -987,7 +987,7 @@ describe('Preview', () => {
   }, 60_000)
 })
 
-describe('a note’s kept drawings (ADR 0030)', () => {
+describe('a note’s kept drawings', () => {
   const drawingsCore = () => {
     const { core, renders } = fakeCore()
     const kept: (readonly string[] | undefined)[] = []

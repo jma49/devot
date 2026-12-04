@@ -1,4 +1,4 @@
-// Devot's runtime in a plugin's page (ADR 0005): the `devot` global, which speaks the protocol (version 1) over the port the host
+// Devot's runtime in a plugin's page: the `devot` global, which speaks the protocol (version 1) over the port the host
 // hands in. It runs before the plugin's script. The host checks every call itself; this only makes the protocol easy to use.
 'use strict'
 ;(() => {

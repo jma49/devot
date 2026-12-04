@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { parseRustExterns, parseSwiftExports } from '../support/ffi-bridge'
 import { listFiles } from '../../scripts/git-files'
 
-// The StoreKit bridge (docs/adr/0014, The native bridge) is linked only into the iPhone app, which
+// The StoreKit bridge is linked only into the iPhone app, which
 // CI builds on macOS alone; these checks keep its two sides in step on any machine first.
 
 const read = (path: string) => readFileSync(path, 'utf8')
@@ -80,7 +80,7 @@ it('Rust, Swift and the StoreKit configuration name the same two products', () =
     expect(swift).toContain(`"${id}"`)
   }
   expect(config.products.map((product) => product.productID).sort()).toEqual(ids)
-  // Family Sharing is off for both (ADR 0014, Threat model).
+  // Family Sharing is off for both.
   for (const product of config.products) {
     expect(product).toMatchObject({ type: 'NonConsumable', familyShareable: false })
   }

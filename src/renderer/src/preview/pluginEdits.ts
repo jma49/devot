@@ -1,4 +1,4 @@
-// Edit buttons on plugin drawings (ADR 0029), apart from the drawings themselves so the preview hears their clicks
+// Edit buttons on plugin drawings, apart from the drawings themselves so the preview hears their clicks
 // without loading what draws them.
 
 /** Marks a drawing's Edit button. */

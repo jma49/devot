@@ -608,8 +608,7 @@ jobs:
       - run: cargo test --lib input_accessory --frozen
 
   # The oldest macOS the app runs on, on the other architecture it ships for: the native
-  # main-thread tests check that every guard falls back there (docs/specs/native-look.md, Older
-  # macOS). Like ios-check it starts once the app build has ended, so it never holds one of the
+  # main-thread tests check that every guard falls back there. Like ios-check it starts once the app build has ended, so it never holds one of the
   # account's five macOS runners from the start.
   mac-compat:
     name: macOS 15 Intel native tests
@@ -662,7 +661,7 @@ jobs:
           echo "DEVOT_SIMULATOR=$device" >> "$GITHUB_ENV"
           nohup xcrun simctl boot "$device" >>"$RUNNER_TEMP/simulator-boot.log" 2>&1 &
       - run: sh scripts/ci/devot-screens-tests.sh
-      # The spike harness is built into a debug app only (docs/specs/iphone-screens.md, Spikes).
+      # The spike harness is built into a debug app only.
       - if: github.event_name != 'pull_request'
         run: sh scripts/ci/devot-screens-release-check.sh
 

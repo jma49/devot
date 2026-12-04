@@ -153,7 +153,7 @@ public struct MessageError: Error, Equatable {
     public let code: String
 }
 
-/// The bridge's envelope (docs/specs/iphone-screens.md, Message envelope). Swift checks the
+/// The bridge's envelope. Swift checks the
 /// envelope only; Rust checks every field.
 public enum Message: Equatable, Sendable {
     case request(id: UInt64, op: Op, args: [String: JSONValue])

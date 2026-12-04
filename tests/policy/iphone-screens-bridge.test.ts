@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { parseRustExterns, parseSwiftExports } from '../support/ffi-bridge'
 import { listFiles } from '../../scripts/git-files'
 
-// The native screens' bridge (docs/specs/iphone-screens.md, Bridge) is linked only into the iPhone
+// The native screens' bridge is linked only into the iPhone
 // app, which CI builds on macOS alone; these checks keep its sides in step on any machine first.
 
 const read = (path: string) => readFileSync(path, 'utf8')
@@ -120,7 +120,7 @@ it('CI runs the package tests in their host app, over the shared fixtures', () =
   )
 })
 
-// The spike harness (docs/specs/iphone-screens.md, Spikes) exists in debug builds only.
+// The spike harness exists in debug builds only.
 const debugOnly = (text: string) => text.replace(/^\s*#if DEBUG\n[\s\S]*?^\s*#endif\n?/gm, '')
 
 it('keeps the spike harness inside #if DEBUG, in Debug/ and in the lines that start it', () => {

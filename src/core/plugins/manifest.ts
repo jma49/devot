@@ -1,4 +1,4 @@
-// A plugin's manifest (`devot-plugin.json`, ADR 0005). Rust checks it by the same rules (src-tauri/src/plugins/manifest.rs);
+// A plugin's manifest (`devot-plugin.json`). Rust checks it by the same rules (src-tauri/src/plugins/manifest.rs);
 // both run the cases in tests/fixtures/plugins/manifests.json.
 import { isRecord } from '../isRecord'
 import { trimWhitespace } from '../text'
@@ -6,7 +6,7 @@ import { trimWhitespace } from '../text'
 /** The newest plugin API this Devot speaks; a later one is additive, so a plugin written for an older one still runs. */
 export const PLUGIN_API_VERSION = 3
 export const MAX_IMPORT_FILE_BYTES = 100 * 1024 * 1024
-/** The oldest plugin API still run (ADR 0020: one is kept at least 12 months after the next ships). */
+/** The oldest plugin API still run (one is kept at least 12 months after the next ships). */
 export const PLUGIN_API_OLDEST = 1
 
 const PLUGIN_PERMISSIONS = [
@@ -65,7 +65,7 @@ export type PluginSetting =
 
 export type SettingValue = boolean | string | number
 
-/** A preview renderer answers Markdown, or from API 2 an SVG drawing (ADR 0027) that may be `editable` (ADR 0029). */
+/** A preview renderer answers Markdown, or from API 2 an SVG drawing that may be `editable`. */
 export interface PluginRenderer {
   id: string
   language: string

@@ -1,4 +1,4 @@
-// The cost measurement of ADR 0007, run again: a note of about 5,000 words typed a word at a time
+// The cost measurement of authorship, run again: a note of about 5,000 words typed a word at a time
 // over 20 sessions, then 50 agent writes by two MCP clients, each in a fresh document as an outside writer
 // loads a note, with the owner typing inside the agent's text and elsewhere after each one. The same
 // edits run twice, with authorship and without, so the difference is what the records add.
@@ -16,10 +16,10 @@ import {
 } from '../../src/core'
 import { expectWithinBudget } from '../support/budget'
 
-/** What the ADR measured for 50 writes: 18% more stored state, and 1.7 KB left after clearing. */
-const ADR_ADDED_SHARE = 0.18
-const ADR_CLEARED_BYTES = 1.7 * 1024
-/** A record without its deleted text, with five-byte client IDs and eight-byte times (ADR 0007, Cost). */
+/** What was measured for 50 writes: 18% more stored state, and 1.7 KB left after clearing. */
+const MEASURED_ADDED_SHARE = 0.18
+const MEASURED_CLEARED_BYTES = 1.7 * 1024
+/** A record without its deleted text, with five-byte client IDs and eight-byte times. */
 const RECORD_BYTES = 100
 const WRITES = 50
 
@@ -81,7 +81,7 @@ interface Run {
   deleted: number
 }
 
-/** The ADR's 50 writes on a copy of `base`, recorded through `write`. */
+/** The measurement's 50 writes on a copy of `base`, recorded through `write`. */
 function agentWrites(
   base: Y.Doc,
   write: (doc: Y.Doc, writer: Writer, markdown: string, at: number) => void,
@@ -147,7 +147,7 @@ const isSubsequence = (small: string, big: string) => {
 
 const size = (doc: Y.Doc) => Y.encodeStateAsUpdate(doc).length
 
-it('adds no more to a note than the ADR measured, and clearing gives most of it back', () => {
+it('adds no more to a note than first measured, and clearing gives most of it back', () => {
   const base = typedNote()
   const words = base.getText('body').toString().split(/\s+/).filter(Boolean).length
   expect(words).toBeGreaterThan(5000)
@@ -159,11 +159,11 @@ it('adds no more to a note than the ADR measured, and clearing gives most of it 
   expect(removed).toBeGreaterThan(authored.deleted * 0.8)
   expect(removed).toBeLessThanOrEqual(authored.deleted)
   const added = size(authored.owner) - size(plain.owner)
-  expect(added / size(plain.owner)).toBeLessThan(ADR_ADDED_SHARE)
+  expect(added / size(plain.owner)).toBeLessThan(MEASURED_ADDED_SHARE)
   // The records apart from the deleted text they keep, which depends on what the writes deleted.
   expect((added - removed) / WRITES).toBeLessThan(RECORD_BYTES)
   clearAuthorship(authored.owner)
-  expect(size(authored.owner) - size(plain.owner)).toBeLessThan(ADR_CLEARED_BYTES)
+  expect(size(authored.owner) - size(plain.owner)).toBeLessThan(MEASURED_CLEARED_BYTES)
 })
 
 it('attributes the whole note and undoes one writer within budget, keeping everyone else’s text', (context) => {

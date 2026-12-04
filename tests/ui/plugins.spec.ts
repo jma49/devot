@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { expect, openApp, test } from './fixtures'
 import { pickPluginMenu, pluginFrame, servePlugins, testPlugin } from './plugins'
 
-// Contract tests for each contribution point (ADR 0005): commands, menu items, keymaps, preview renderers, import and export
+// Contract tests for each contribution point: commands, menu items, keymaps, preview renderers, import and export
 // formats, and a plugin's panel, each through the protocol and only with its permission. Rust is faked in the page.
 
 const body = (page: Page) => page.getByRole('textbox', { name: 'Note body' })

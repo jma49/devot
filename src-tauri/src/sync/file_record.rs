@@ -1,4 +1,4 @@
-//! A file record's plaintext (docs/adr/0003-sync-attachments-as-records.md, src/core/sync/records.ts):
+//! A file record's plaintext:
 //! `format (1) || header length (u32, big-endian) || JSON header || bytes`. It is checked as a paste
 //! is (`commands::files::validate_upload`): the bytes must be a known raster image of at most
 //! 10 MiB whose type and size the header names. Rust checks every file record that arrives, before

@@ -1,4 +1,4 @@
-# Devot's Share on Web Worker (docs/specs/share-on-web.md), on devot.online's Cloudflare account.
+# Devot's Share on Web Worker, on devot.online's Cloudflare account.
 name = "devot-share"
 main = "src/worker.ts"
 compatibility_date = "2026-07-30"

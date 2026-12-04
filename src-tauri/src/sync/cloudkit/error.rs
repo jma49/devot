@@ -1,5 +1,4 @@
-//! What a CloudKit error means to the transport (docs/adr/0015-sync-through-icloud-with-devots-own-encryption.md,
-//! the relay protocol's mapping and Threats and failures). A pure function of the error, so every
+//! What a CloudKit error means to the transport. A pure function of the error, so every
 //! code is tested without CloudKit.
 
 use super::kit::CkError;
@@ -55,7 +54,7 @@ pub(crate) const BUSY: &str = "E_SYNC_ICLOUD_BUSY";
 /// The vault's zone went missing while connected; the next connect stops or makes it again.
 pub(crate) const ZONE_MISSING: &str = "E_SYNC_ICLOUD_ZONE_MISSING";
 pub(crate) const FAILED: &str = "E_SYNC_ICLOUD_FAILED";
-/// `current` names the vault that succeeds this one (docs/adr/0017-sync-key-rotation.md).
+/// `current` names the vault that succeeds this one.
 pub(crate) const ROTATED: &str = "E_SYNC_VAULT_ROTATED";
 pub(crate) const OFFLINE: &str = "E_SYNC_OFFLINE";
 pub(crate) const TOO_LARGE: &str = "E_SYNC_TOO_LARGE";

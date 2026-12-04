@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { listFiles } from '../../scripts/git-files'
 
-// Rules that were prose in CLAUDE.md, the specs and the ADRs, held here instead.
+// Rules no linter holds, as checks.
 const read = (file: string) => readFileSync(file, 'utf8')
 const isTest = (file: string) =>
   /(\.test\.tsx?|\.spec\.ts)$/.test(file) || file.startsWith('tests/')
@@ -15,7 +15,7 @@ function hits(files: readonly string[], pattern: RegExp): string[] {
 
 // A flaky test goes in tests/support/quarantine.ts; a skip decided at run time gives its condition.
 const DISABLED_TEST =
-  /\b(?:it|test|describe)\.(?:only|fixme|todo)\(|\b(?:it|test|describe)\.skip\(\s*['"`]|\b(?:xit|xdescribe|fdescribe)\(/
+  /\b(?:it|test|describe)(?:\.\w+)*\.(?:only|fixme|todo)\(|\b(?:it|test|describe)(?:\.\w+)*\.skip\(\s*['"`]|\b(?:xit|xdescribe|fdescribe)\(/
 
 it('no test is disabled, focused or left as a todo by hand', () => {
   const self = 'tests/policy/enforced-rules.test.ts'
@@ -27,6 +27,8 @@ it('no test is disabled, focused or left as a todo by hand', () => {
   ).toEqual([])
   expect(DISABLED_TEST.test("it.skip('later', () => {})")).toBe(true)
   expect(DISABLED_TEST.test('test.only(')).toBe(true)
+  expect(DISABLED_TEST.test("test.concurrent.skip('later', () => {})")).toBe(true)
+  expect(DISABLED_TEST.test("it.each(cases)('adds %i', () => {})")).toBe(false)
   expect(DISABLED_TEST.test("test.skip(process.platform !== 'darwin', 'why')")).toBe(false)
 })
 
@@ -34,15 +36,23 @@ it('every ignored Rust test says why', () => {
   expect(hits(rust, /#\[ignore\]/)).toEqual([])
 })
 
-it('every warning and error the Rust shell logs starts with a code', () => {
+// A message opens with its code, or with a placeholder that the code fills.
+function uncodedLogs(source: string): string[] {
   const call = /log::(?:warn|error)!\(\s*("(?:[^"\\]|\\.)*"|[^,)]+)/g
-  const uncoded = rust.flatMap((file) =>
-    [...read(file).matchAll(call)]
-      .map((m) => m[1] ?? '')
-      .filter((first) => !/^"(?:[EW]_[A-Z0-9_]+|\{)/.test(first))
-      .map((first) => `${file}: ${first}`),
-  )
-  expect(uncoded).toEqual([])
+  return [...source.matchAll(call)]
+    .map((m) => m[1] ?? '')
+    .filter((first) => !/^"(?:[EW]_[A-Z0-9_]+|\{(?!\{))/.test(first))
+}
+
+it('every warning and error the Rust shell logs starts with a code', () => {
+  expect(
+    rust.flatMap((file) => uncodedLogs(read(file)).map((first) => `${file}: ${first}`)),
+  ).toEqual([])
+  expect(uncodedLogs('log::warn!("{{uncoded}}")')).toEqual(['"{{uncoded}}"'])
+  expect(uncodedLogs('log::error!("lost the note")')).toEqual(['"lost the note"'])
+  expect(
+    uncodedLogs('log::warn!("E_SYNC_PUSH {id}"); log::error!("{code} {id}", code = CODE)'),
+  ).toEqual([])
 })
 
 it('unsafe Rust is allowed only where the native modules are declared', () => {

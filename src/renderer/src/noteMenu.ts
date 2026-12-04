@@ -208,7 +208,7 @@ export interface NoteMenuTarget {
   tagged: boolean
   /** On a board, whose cards move to the next or previous status. */
   board?: boolean
-  /** The note has authorship records (ADR 0007), which Clear Authorship drops. */
+  /** The note has authorship records, which Clear Authorship drops. */
   authored?: boolean
 }
 

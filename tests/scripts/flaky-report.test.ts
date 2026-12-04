@@ -7,7 +7,7 @@ import { flakyAnnotation } from '../support/flaky-annotation'
 const read = (path: string) => readFileSync(path, 'utf8')
 
 it('CI runs a failed test once more and reports one that passes then as flaky, every suite alike', () => {
-  // A flaky test must not hold the merge queue; its sightings still rank it for a fix (docs/specs/quality.md, Flaky tests).
+  // A flaky test must not hold the merge queue; its sightings still rank it for a fix.
   expect(read('vitest.config.ts')).toContain('retry: ci ? 1 : 0')
   expect(read('vitest.config.ts')).toContain("'./tests/support/flaky-vitest-reporter.ts'")
   expect(read('vitest.config.ts')).toContain(

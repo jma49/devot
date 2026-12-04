@@ -1,4 +1,4 @@
-//! A Devot an AI tool started (ADR 0012): no window, no Dock icon, no focus, an item in the menu bar
+//! A Devot an AI tool started: no window, no Dock icon, no focus, an item in the menu bar
 //! with Open Devot and Quit Devot. It is an ordinary Devot in all else, with the single-instance
 //! lock, the licence and sync as they always are. Opening Devot in any of the usual ways shows its
 //! window and ends all this. One the owner never looked at quits by itself after [`IDLE_LIMIT`]

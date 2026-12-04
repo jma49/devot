@@ -9,7 +9,7 @@ struct SpikeError: Error {
     let code: String
 }
 
-/// Runs the spike that `-DevotSpike` names (docs/specs/iphone-screens.md, Spikes) and writes its
+/// Runs the spike that `-DevotSpike` names and writes its
 /// report to Documents/spikes/<spike>.json. It reaches the page's probes
 /// (src/renderer/src/phone/screens/spikes.ts) with `callAsyncJavaScript`, a way into the page that
 /// only a debug build has; the bridge spike times the bridge itself.

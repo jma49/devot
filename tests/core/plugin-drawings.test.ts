@@ -1,4 +1,4 @@
-// Kept plugin drawings (ADR 0030): their key, the block they match, pruning and the caps, and the note's row on a
+// Kept plugin drawings: their key, the block they match, pruning and the caps, and the note's row on a
 // real database.
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'

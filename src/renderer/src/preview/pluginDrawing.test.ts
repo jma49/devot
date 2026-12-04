@@ -160,7 +160,7 @@ describe('a drawing a plugin answers', () => {
   })
 })
 
-describe('a drawing kept with the note (ADR 0030)', () => {
+describe('a drawing kept with the note', () => {
   const NOTE = '0192a6f0-0000-7000-8000-000000000001'
   const HASH = 'a'.repeat(64)
   const keptOf = (svg: string, over: Partial<KeptDrawing> = {}): KeptDrawing => ({

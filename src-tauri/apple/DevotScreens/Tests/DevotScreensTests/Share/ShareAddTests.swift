@@ -1,7 +1,7 @@
 import DevotShareInbox
 import XCTest
 
-/// What the Add to Devot action writes into the inbox (docs/specs/share-extension.md, Shortcuts).
+/// What the Add to Devot action writes into the inbox.
 final class ShareAddTests: XCTestCase {
     private var folder: URL!
     private var inbox: ShareInbox!

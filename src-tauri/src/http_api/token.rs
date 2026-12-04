@@ -45,7 +45,7 @@ pub trait TokenStore: Send + Sync {
 }
 
 const ACCOUNT: &str = "http-api-token";
-/// The bridge's own token (ADR 0012), so the HTTP API's can be rotated or stay off without it.
+/// The bridge's own token, so the HTTP API's can be rotated or stay off without it.
 const MCP_ACCOUNT: &str = "mcp-bridge-token";
 
 /// A generic password under the app's identifier as service, so a debug build keeps its own.

@@ -125,7 +125,7 @@ enum NoteStatus: String, CaseIterable, Sendable {
         }
     }
 
-    /// design/phone.md, Status marks.
+    /// Status marks.
     var symbol: String {
         switch self {
         case .none: "circle.dashed"

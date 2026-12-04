@@ -7,7 +7,7 @@ private let made = "01970000-0000-7000-8000-0000000000a1"
 private let book = "01970000-0000-7000-8000-0000000000b1"
 
 /// New Note from the page's list through the gate, the push, the create and the discard, with a
-/// stand-in web view and Rust (docs/specs/iphone-screens.md, New Note).
+/// stand-in web view and Rust.
 @MainActor
 final class NewNoteFlowTests: XCTestCase {
     private var window: UIWindow?

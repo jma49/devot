@@ -1,4 +1,4 @@
-//! The agent_writes index (docs/adr/0007-authorship-by-yjs-item-ids.md): the rows `note_put`
+//! The agent_writes index: the rows `note_put`
 //! writes with a note, the list for the note list's mark and the sidebar's Agents section, and
 //! marking a note's writes seen. The core derives the rows from untrusted records (another device,
 //! an outside writer, a later build), so every row is checked here again.

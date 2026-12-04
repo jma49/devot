@@ -3,7 +3,7 @@
 //! [`URL_COMMANDS`], `devot://today` opens today's note (made once a day when missing, so a page
 //! opening it over and over makes one note) and `devot://licence?key=<key>` offers a licence key, checked here first; the
 //! window asks before it replaces a licence the device holds. `devot://plugin/<id>` opens Settings > Plugins at the review of
-//! that official plugin (ADR 0025), on the Mac alone.
+//! that official plugin, on the Mac alone.
 //! On the iPhone `devot://pair?…`, the link a pairing's QR code holds, opens Settings > Sync with
 //! the link in Join With a Code, joined only once the owner taps Join; elsewhere it is refused.
 //! Debug builds answer to `devot-dev://` instead ([`SCHEME`]), so a development

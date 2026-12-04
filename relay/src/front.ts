@@ -130,7 +130,7 @@ async function readMessage(request: Request): Promise<Record<string, unknown> | 
 }
 
 /**
- * Pairing routes (docs/adr/0008-sync-device-pairing.md). Opening, polling and closing need a device
+ * Pairing routes. Opening, polling and closing need a device
  * token of the vault the body names, checked as a socket's is: its MAC here, its hash in the vault.
  */
 async function handlePairing(

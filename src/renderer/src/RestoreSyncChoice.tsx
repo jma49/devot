@@ -5,7 +5,7 @@ import { t } from './i18n'
 import type { SyncSnapshot } from './sync'
 
 /**
- * Sync turned on after a backup was restored here (ADR 0013): the engine waits until the person
+ * Sync turned on after a backup was restored here: the engine waits until the person
  * chooses. Merge, the default, keeps Return and Escape; Keep This Mac's Copy makes the restored
  * notes win on every device.
  */

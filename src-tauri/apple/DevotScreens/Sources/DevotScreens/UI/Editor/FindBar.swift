@@ -20,7 +20,7 @@ struct FindCount: Equatable {
     }
 }
 
-/// Find in Note, in the formatting bar's place on the keyboard (design/motion.md, Find bar): it
+/// Find in Note, in the formatting bar's place on the keyboard: it
 /// swaps in without motion, and the count follows each key typed.
 @MainActor
 final class FindBar: KeyboardBar, UITextFieldDelegate {

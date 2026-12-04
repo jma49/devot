@@ -303,8 +303,7 @@ impl SyncService {
         Ok(self.changed())
     }
 
-    /// Leave This Vault (docs/adr/0015-sync-through-icloud-with-devots-own-encryption.md, Leaving
-    /// the vault): removes the vault from this Apple ID, which is its membership. The vault's own
+    /// Leave This Vault: removes the vault from this Apple ID, which is its membership. The vault's own
     /// recovery key confirms it; any other key, or the Apple ID not the one the vault syncs with,
     /// deletes nothing. Sync turns off, then the zones go, then the handover item, then this
     /// device's own item, so a failure part way keeps the key here and a retry ends the same. Notes

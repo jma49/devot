@@ -12,7 +12,7 @@ pub(super) const ID_BYTES: usize = 16;
 pub(super) const KEY_BYTES: usize = 32;
 
 const ITEM_ACCOUNT: &str = "vault";
-/// The new key of a rotation that has not switched yet (docs/adr/0017-sync-key-rotation.md).
+/// The new key of a rotation that has not switched yet.
 const NEXT_ACCOUNT: &str = "vault-next";
 const ITEM_VERSION: u8 = 1;
 const ITEM_BYTES: usize = 1 + ID_BYTES + KEY_BYTES;

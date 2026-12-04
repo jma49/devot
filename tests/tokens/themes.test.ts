@@ -13,7 +13,7 @@ import { dark, ivoryDark, ivoryLight, light, sizes } from '../../src/renderer/sr
 import { ciede2000, srgbToLab } from '../support/ciede2000'
 
 // Every theme has the default theme's tokens in light and dark; the palette checks pin
-// the design values (design/README.md "Themes").
+// the design values.
 
 type Appearance = 'light' | 'dark'
 const APPEARANCES: Appearance[] = ['light', 'dark']
@@ -67,7 +67,7 @@ describe.each(BUILT_IN_THEMES.map((t) => t.id))('the %s theme', (id) => {
 
     it("takes the default theme's accent tokens, except the ones contrast moved", () => {
       // The dark Ivory editor is lighter than the default's, so fill, accent text, selections
-      // and focus ring moved to keep AA (contrast.test.ts, design/README.md).
+      // and focus ring moved to keep AA (contrast.test.ts).
       const moved: Record<Appearance, string[]> = {
         light: [],
         dark: [

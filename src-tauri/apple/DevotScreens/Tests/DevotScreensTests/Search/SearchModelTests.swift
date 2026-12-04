@@ -2,7 +2,7 @@ import XCTest
 
 @testable import DevotScreens
 
-/// The Search tab's query, scope and results (docs/specs/iphone-screens.md, Search).
+/// The Search tab's query, scope and results.
 @MainActor
 final class SearchModelTests: XCTestCase {
     private var bridge: FakeBridge!

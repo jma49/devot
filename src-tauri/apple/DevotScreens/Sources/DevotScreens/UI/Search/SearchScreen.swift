@@ -1,6 +1,6 @@
 import UIKit
 
-/// The Search tab (design/phone.md, Search): the system search field with the All and Titles
+/// The Search tab: the system search field with the All and Titles
 /// scopes; before a query, recent searches and notebooks, statuses and tags to search by, as solid
 /// rows; then the notes found, each opening its editor on this tab.
 final class SearchScreen: ListScreen, UICollectionViewDelegate, UISearchResultsUpdating, UISearchBarDelegate {

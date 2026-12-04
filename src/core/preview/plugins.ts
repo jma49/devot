@@ -1,6 +1,6 @@
-// Plugins' preview renderers (ADR 0005): a fenced code block in a plugin's language goes to the plugin, which answers Markdown.
+// Plugins' preview renderers: a fenced code block in a plugin's language goes to the plugin, which answers Markdown.
 // The answer is rendered and sanitized like note text, minus anything remote, so a plugin adds only what a note could; a block without an answer stays code.
-// A renderer that answers SVG (ADR 0027) becomes an island instead: the page asks the plugin, which needs the theme on screen.
+// A renderer that answers SVG becomes an island instead: the page asks the plugin, which needs the theme on screen.
 import type { Element, ElementContent, Root, RootContent } from 'hast'
 import { textOf } from '../hastText'
 import { island } from './builtins'
@@ -104,7 +104,7 @@ export function createPluginRenderer(
               PLUGIN_ISLAND,
               `${spec.key}\n${textOf(child).replace(/\n$/, '')}`,
             )
-            // Where the block is in the note, so the page can put an edit of it back (ADR 0029).
+            // Where the block is in the note, so the page can put an edit of it back.
             if (child.position) {
               drawing.position = child.position
               const { start, end } = child.position

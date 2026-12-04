@@ -1,6 +1,6 @@
 import UIKit
 
-/// The generators Devot's own haptics play (design/motion.md, Haptics). A generator that fires has
+/// The generators Devot's own haptics play. A generator that fires has
 /// been `prepare()`d first, so the tick lands with the change it marks.
 enum HapticKind: CaseIterable, Sendable {
     case selection, light, warning, success, error

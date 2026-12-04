@@ -1,4 +1,4 @@
-// The moved marker (docs/adr/0015-sync-through-icloud-with-devots-own-encryption.md): an ordinary
+// The moved marker: an ordinary
 // sealed record of kind `record` under a reserved ID, left on the transport a vault leaves, whose
 // body names the transport it went to. It is not a new kind, since a relay refuses any kind but
 // `record` and `file`, and a relay that was not updated is where the marker matters most. Builds

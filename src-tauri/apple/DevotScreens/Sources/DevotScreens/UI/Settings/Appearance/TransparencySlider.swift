@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// A slider named on a line above its track, its value on the right (design/layout.md, Phone
-/// grouped lists): a selection tick per step, and `released` once the value settles. The line stays
+/// A slider named on a line above its track, its value on the right: a selection tick per step, and `released` once the value settles. The line stays
 /// in the accessibility tree although the slider repeats it: text on the screen is text to the
 /// accessibility audit, which cannot measure hidden text.
 struct LabelledSlider: View {

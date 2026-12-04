@@ -3,7 +3,7 @@ import { isCustomTagColor } from '../../core/tags'
 import { t } from './i18n'
 import { tagColorStyle, tagDotClass } from './tagColorStyle'
 
-/** A name with lower-case letters and no capitals, digits or caseless letters, whose dot centres on the x-height (design/layout.md, Capsules). */
+/** A name with lower-case letters and no capitals, digits or caseless letters, whose dot centres on the x-height. */
 export function lowercaseOnly(name: string): boolean {
   return /\p{Ll}/u.test(name) && !/[\p{Lu}\p{Lt}\p{Lo}\p{N}]/u.test(name)
 }

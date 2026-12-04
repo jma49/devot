@@ -1,6 +1,5 @@
 //! Leaving a relay vault: the way out for a device stuck on a vault it cannot use, such as one
-//! removed before a rotation or one whose relay is gone (docs/adr/0008-sync-device-pairing.md,
-//! Leaving a relay vault). Only this device changes: the relay and the other devices keep the vault.
+//! removed before a rotation or one whose relay is gone. Only this device changes: the relay and the other devices keep the vault.
 
 use super::super::settings::{DeviceCredentials, RetiredTokens};
 use super::super::{SyncError, Vault};

@@ -1,7 +1,7 @@
 import Foundation
 
 /// The rows' excerpts and headlines, from the core through the page for the rows about to show
-/// (docs/specs/iphone-screens.md, Excerpt cache). Both are kept for the body version they were
+///. Both are kept for the body version they were
 /// read at, so an edited note's are read again and an unchanged one's never are.
 @MainActor
 final class ExcerptCache {

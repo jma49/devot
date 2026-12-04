@@ -22,7 +22,7 @@ pub(super) struct Hosting {
 
 impl SyncService {
     /// Shows a new pairing code: seals the vault under it and leaves the offer on the relay
-    /// (docs/adr/0008-sync-device-pairing.md), or for a vault on iCloud in zone `devot`. A code
+    ///, or for a vault on iCloud in zone `devot`. A code
     /// shown before is closed.
     pub(crate) fn pairing_open(&self) -> Result<PairingView, &'static str> {
         self.licence.require()?;

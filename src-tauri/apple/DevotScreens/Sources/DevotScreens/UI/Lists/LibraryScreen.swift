@@ -1,6 +1,6 @@
 import UIKit
 
-/// The Library (design/phone.md, Library): the smart lists, then Notebooks and Tags under heads
+/// The Library: the smart lists, then Notebooks and Tags under heads
 /// that fold for the session, the saved searches, then Templates and Trash. Each row opens its list
 /// on this tab, and a saved search opens in the Search tab.
 final class LibraryScreen: ListScreen, UICollectionViewDelegate {

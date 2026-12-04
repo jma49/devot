@@ -328,7 +328,7 @@ pub(crate) fn enroll_or_retired(
 
 const MAX_SEALED_BYTES: usize = 512;
 
-/// A pairing's state on the relay (docs/adr/0008-sync-device-pairing.md).
+/// A pairing's state on the relay.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum PairingState {
     Open,
@@ -472,7 +472,7 @@ pub(crate) struct Welcome {
     pub quota: Option<&'static str>,
     /// `on` or `off`, whether the relay holds attachments within a share; None from a relay older than that.
     pub attachments: Option<&'static str>,
-    /// Whether the relay can retire a vault (docs/adr/0017-sync-key-rotation.md).
+    /// Whether the relay can retire a vault.
     #[serde(skip)]
     pub rotation: bool,
     /// The successor of a retired vault.
@@ -1301,7 +1301,7 @@ pub(crate) enum Retire {
 }
 
 /// Retires `vault` for `successor`, a live vault on the same relay
-/// (docs/adr/0017-sync-key-rotation.md): the relay refuses its pushes, pulls and enrollments from
+///: the relay refuses its pushes, pulls and enrollments from
 /// then on. Only the relay's secret retires a vault; it is used for this request and dropped.
 pub(crate) fn retire(
     relay: &RelayUrl,

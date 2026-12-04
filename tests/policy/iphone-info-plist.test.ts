@@ -2,8 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
-// Without the key a ProMotion iPhone caps Core Animation and the display link at 60 Hz
-// (docs/specs/performance.md).
+// Without the key a ProMotion iPhone caps Core Animation and the display link at 60 Hz.
 const APPLE = 'src-tauri/gen/apple'
 const KEY = 'CADisableMinimumFrameDurationOnPhone'
 

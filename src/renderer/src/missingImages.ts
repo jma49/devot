@@ -1,5 +1,5 @@
 // An image that did not load shows a placeholder, and the image replaces it once it is here: an attachment that
-// has not arrived yet (sync pulls it from the relay, docs/adr/0003-sync-attachments-as-records.md) anywhere, and in
+// has not arrived yet (sync pulls it from the relay) anywhere, and in
 // the preview and Write mode's blocks any image. The placeholder is the same <img>, marked; app.css keeps the web
 // view from drawing its broken-image icon in it, and content.css draws a block image's placeholder in its paragraph.
 import { DB_CHANGED } from './externalChanges'

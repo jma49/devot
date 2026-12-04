@@ -9,7 +9,7 @@ private let made = "01970000-0000-7000-8000-0000000000c3"
 
 private let widths = ColumnLayout.Widths(twoColumns: 960, threeColumns: 1280, sidebar: 300, list: 360)
 
-/// Which columns a width gets and which screens go in each (docs/specs/iphone-screens.md, Columns).
+/// Which columns a width gets and which screens go in each.
 final class ColumnLayoutTests: XCTestCase {
     func testAWideRegularWidthGetsColumnsAndANarrowOrCompactOneTheStack() {
         XCTAssertEqual(ColumnLayout.fitting(width: 1366, regular: false, allowsThree: true, widths: widths), .one)

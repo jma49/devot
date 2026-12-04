@@ -8,7 +8,7 @@ import {
 } from '../../../../core/search'
 import type { ScreensHandlers } from './ops'
 
-/** What the native Search tab asks of the core (docs/specs/iphone-screens.md, Search). */
+/** What the native Search tab asks of the core. */
 export interface SearchCore {
   readonly search: (
     query: string,

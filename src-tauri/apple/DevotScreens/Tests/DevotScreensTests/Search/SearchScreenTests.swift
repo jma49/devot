@@ -3,7 +3,7 @@ import XCTest
 
 @testable import DevotScreens
 
-/// The Search tab's screen around its model (design/phone.md, Search).
+/// The Search tab's screen around its model.
 @MainActor
 final class SearchScreenTests: XCTestCase {
     private var bridge: FakeBridge!

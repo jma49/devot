@@ -1,7 +1,7 @@
 // Undo All is an undo step of its own (editor/undo.ts), and undoing it puts the text back as an
 // edit of the editor's client, with new Yjs items the records do not name. So the step carries the
 // newest undone write's session and time, and its undo records what it put back as a write of that
-// session (ADR 0007); redoing drops that record again.
+// session; redoing drops that record again.
 import { invertedEffects } from '@codemirror/commands'
 import { StateEffect, StateField, type Extension } from '@codemirror/state'
 import { ViewPlugin, type EditorView } from '@codemirror/view'

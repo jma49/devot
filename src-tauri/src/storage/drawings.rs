@@ -1,4 +1,4 @@
-//! The plugin drawings a note keeps (docs/adr/0030-plugin-drawings-sync-with-the-note.md, migration 0031): one row
+//! The plugin drawings a note keeps: one row
 //! a note, the list as JSON and the clock of its last change, which syncs in the note's record. The TypeScript
 //! adapter (tests/support/sqlite-adapter.ts, `DRAWINGS_SQL`) runs the same statements; a test compares them.
 

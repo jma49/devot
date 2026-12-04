@@ -1,7 +1,6 @@
 import UIKit
 
-/// A tab's one stack, laid out in columns at a wide regular width (docs/specs/iphone-screens.md,
-/// Columns). The stack's order stays the record a route, a launch and a save read: a change of
+/// A tab's one stack, laid out in columns at a wide regular width. The stack's order stays the record a route, a launch and a save read: a change of
 /// layout moves screens between the columns' stacks, without animation, and never makes or drops one.
 final class NoteColumns: UIViewController {
     /// The first column, and the only one at one column: the tab's own navigation stack.

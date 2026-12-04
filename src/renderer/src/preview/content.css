@@ -887,7 +887,7 @@
   contain: paint;
 }
 
-/* A block whose kept drawing (ADR 0030) no longer matches: its code, and a caption under it. */
+/* A block whose kept drawing no longer matches: its code, and a caption under it. */
 .kept-drawing-note {
   margin: var(--space-2) 0 0;
   color: var(--color-text-tertiary);

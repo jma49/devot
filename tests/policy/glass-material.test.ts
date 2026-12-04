@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { listFiles } from '../../scripts/git-files'
 import { cssRules } from '../support/css-rules'
 
-// One glass material (design/README.md, Glass interface): every surface that floats over the
+// One glass material: every surface that floats over the
 // sheet paints `--glass-material-bg`, and nothing paints a second glass fill.
 
 const css = readFileSync('src/renderer/src/app.css', 'utf8')

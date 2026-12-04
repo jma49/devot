@@ -1427,7 +1427,7 @@
     "phone-grouped-row": {
       "$type": "dimension",
       "$value": { "value": 44, "unit": "px" },
-      "$description": "The least height, at the default text size: it grows with Dynamic Type (design/phone.md)."
+      "$description": "The least height, at the default text size: it grows with Dynamic Type."
     },
     "phone-info-row": {
       "$type": "dimension",

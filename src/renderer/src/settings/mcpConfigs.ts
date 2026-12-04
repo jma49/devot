@@ -1,5 +1,5 @@
 // The client configs Settings > Integrations offers to copy, for the bridge in Devot's own binary
-// (`devot --cli mcp`, ADR 0012):
+// (`devot --cli mcp`):
 // Claude Code (a `claude mcp add` command), Codex (`~/.codex/config.toml`) and any client that
 // reads an `mcpServers` JSON file, Claude Desktop among them. Connect itself writes in Rust
 // (src-tauri/src/mcp_clients.rs).

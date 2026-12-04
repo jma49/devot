@@ -1,7 +1,6 @@
 import UIKit
 
-/// A note list: All Notes, Pinned, a notebook, a tag or the Templates (design/phone.md, Note list
-/// rows). Rows come from Rust; excerpts from the core for the rows about to show.
+/// A note list: All Notes, Pinned, a notebook, a tag or the Templates. Rows come from Rust; excerpts from the core for the rows about to show.
 final class NoteListScreen: ListScreen, UICollectionViewDelegate {
     typealias Section = NoteListDataSource.Section
 

@@ -1,4 +1,4 @@
-// The selection toolbar grown into a field (docs/specs/revising.md): the change asked for, a Send button and where the
+// The selection toolbar grown into a field: the change asked for, a Send button and where the
 // request goes. Enter sends, Escape goes back to the buttons, and the selection stays as it was. A note's toolbar and an
 // HTML page's bar both show it: its sheet is adopted by the root it is drawn in, the editor's shadow root or the document.
 import type { EditorView } from '@codemirror/view'

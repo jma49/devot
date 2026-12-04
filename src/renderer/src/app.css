@@ -19,7 +19,7 @@
     0 var(--shadow-popover-y) var(--shadow-popover-ambient-blur) var(--color-shadow-popover-ambient);
 }
 
-/* Chinese (design/layout.md, Chinese type): Han glyphs fill the em, so they take no negative tracking, more leading in prose and nothing under caption size. */
+/* Chinese: Han glyphs fill the em, so they take no negative tracking, more leading in prose and nothing under caption size. */
 :root:lang(zh) {
   --note-heading-glass-title-tracking: 0;
   --font-size-caption2: var(--font-size-caption);
@@ -145,7 +145,7 @@
   }
 }
 
-/* A loading line that waits `motion.delay.pending` before it shows (design/motion.md). */
+/* A loading line that waits `motion.delay.pending` before it shows. */
 .pending-text {
   animation: fade-in var(--motion-duration-quick) var(--motion-easing-standard)
     var(--motion-delay-pending) backwards;
@@ -2280,7 +2280,7 @@ button {
   color: var(--status-mark);
 }
 
-/* A note agents changed since the owner last looked (ADR 0007, agentWrites.ts). */
+/* A note agents changed since the owner last looked. */
 .row-agent {
   display: inline-flex;
   align-items: center;
@@ -2520,7 +2520,7 @@ button {
 }
 
 .board-columns {
-  /* The board on the note list's keylines (design/layout.md, Board): columns and cards on the outer line, every text on the inner one. No tile behind a column. */
+  /* The board on the note list's keylines: columns and cards on the outer line, every text on the inner one. No tile behind a column. */
   flex: 1;
   min-height: 0;
   display: flex;
@@ -3889,7 +3889,7 @@ div.card-placeholder {
   overflow-x: auto;
 }
 
-/* The Outline takes the last column; the preview moves in front of it (OutlinePanel.tsx, design/motion.md). */
+/* The Outline takes the last column; the preview moves in front of it (OutlinePanel.tsx). */
 .panes[data-outline] {
   grid-template-columns: minmax(0, 1fr) auto;
 }
@@ -4097,7 +4097,7 @@ div.card-placeholder {
   box-shadow: inset 0 0 0 var(--size-focus-ring) var(--color-focus-ring);
 }
 
-/* The note summary ends the pill row and opens the Note Info card under it (design/layout.md). */
+/* The note summary ends the pill row and opens the Note Info card under it. */
 .note-meta-fields {
   display: contents;
 }
@@ -4837,7 +4837,7 @@ button.note-info-row:focus-visible {
   color: var(--color-status-done);
 }
 
-/* An editable drawing (ADR 0029): its Edit button shows on hover or focus, only where the note can be changed. */
+/* An editable drawing: its Edit button shows on hover or focus, only where the note can be changed. */
 .plugin-drawing-box {
   position: relative;
   width: fit-content;
@@ -5340,7 +5340,7 @@ button.model-popup[aria-disabled='true'] {
   color: var(--color-text-secondary);
 }
 
-/* Try It's answer and the suggestion status swap at once (design/motion.md, rule 2). */
+/* Try It's answer and the suggestion status swap at once. */
 .ai-try-result {
   display: flex;
   align-items: center;
@@ -7136,7 +7136,7 @@ button.model-popup[aria-disabled='true'] {
   flex: 1;
   min-width: 0;
   /* The scroll bar is a fixed width, so the pane always reserves it and its body pulls it out of
-     the keyline: the cards end on one edge whether or not the pane scrolls (design/layout.md). */
+     the keyline: the cards end on one edge whether or not the pane scrolls. */
   overflow-y: scroll;
   background: var(--color-surface-editor);
 }
@@ -9290,7 +9290,7 @@ button.popup:focus-visible {
   white-space: normal;
 }
 
-/* A plugin's panel (ADR 0005): its sandboxed frame under a bar with the plugin's name. The frames stay in this
+/* A plugin's panel: its sandboxed frame under a bar with the plugin's name. The frames stay in this
    dialog while it is closed, so showing one never reloads its plugin. */
 .plugin-panel {
   width: calc(var(--size-list-width) * 1.5);

@@ -1,6 +1,6 @@
 import UIKit
 
-/// A note row (design/phone.md, Note list rows): the status mark, the title with the time, then the
+/// A note row: the status mark, the title with the time, then the
 /// first tag and the excerpt on a second line that is there from the first paint.
 final class NoteCell: UICollectionViewListCell {
     private let mark = UIImageView()
@@ -84,7 +84,7 @@ final class NoteCell: UICollectionViewListCell {
         if let previous, previous.status != note.status, !row.reduceMotion { bump() }
     }
 
-    /// The status mark grows and springs back when the status changes (design/motion.md, Status mark).
+    /// The status mark grows and springs back when the status changes.
     private func bump() {
         let scale = Tokens.Scale.phoneBump
         mark.transform = CGAffineTransform(scaleX: scale, y: scale)

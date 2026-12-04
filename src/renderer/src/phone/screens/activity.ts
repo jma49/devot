@@ -5,7 +5,7 @@ import type { ScreensHandlers } from './ops'
 /** How many of a week's most edited notes the Activity tab lists. */
 export const RANKED_NOTES = 4
 
-/** What the native Activity tab asks of the core (docs/specs/iphone-screens.md, Activity). */
+/** What the native Activity tab asks of the core. */
 export interface ActivityCore {
   readonly writing: (now: number) => Promise<Writing>
   readonly titles: () => ReadonlyMap<string, string>

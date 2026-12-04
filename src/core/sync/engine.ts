@@ -1,4 +1,4 @@
-// The sync engine (docs/adr/0002-sync-latest-state-per-record.md, Client): pulls what other devices
+// The sync engine: pulls what other devices
 // wrote and merges it into storage, and pushes what changed here. The relay keeps one sealed copy of
 // each record and takes a push only when it is based on the version it holds (compare-and-swap); a
 // rejected push pulls, merges and pushes again. Storage marks every written record (schema v19), so
@@ -12,8 +12,7 @@
 // every record is uploaded again. Revoked, unknown or refused devices stop until the user acts; the
 // relay's quota cap pauses pushes until its next 00:00 UTC, another transport's pause lasts as long
 // as it says (a full iCloud until it is looked at again); anything else retries with backoff and
-// jitter. The cursor and each record's change tag are the transport's, never read here
-// (docs/adr/0015-sync-through-icloud-with-devots-own-encryption.md).
+// jitter. The cursor and each record's change tag are the transport's, never read here.
 
 import * as Y from 'yjs'
 import { textEdits } from '../diff'
@@ -157,7 +156,7 @@ const KEEP_BEFORE = 'keepRestoredBefore'
 const KEEPING = 'keepingRestored'
 /** The pull cursor, in `sync_state`. */
 const SINCE = 'since'
-/** '1' once a pull got past the start: a restore then asks first (ADR 0013). Kept through a new epoch. */
+/** '1' once a pull got past the start: a restore then asks first. Kept through a new epoch. */
 export const HAS_SYNCED = 'hasSynced'
 
 export type SyncState = 'off' | 'connecting' | 'syncing' | 'idle' | 'offline' | 'paused' | 'stopped'
@@ -250,7 +249,7 @@ export interface SyncEngineOptions {
   pollMs?: number
   /** The most plaintext bytes in one batch. */
   batchBytes?: number
-  /** The plugins that draw here: only their drawings of blocks gone are pruned before a push (ADR 0030). None by default. */
+  /** The plugins that draw here: only their drawings of blocks gone are pruned before a push. None by default. */
   drawingPlugins?: () => ReadonlySet<string>
   onStatus?: (status: SyncStatus) => void
   /** Records another device changed here, after each page they came in. */
@@ -507,7 +506,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
   const seenEdits = new Map<string, { edits: number; hlc: string }>()
   /**
    * Note ID to its `edits` after a pull it had no change of its own pending for: a push with them unmoved only hands
-   * back what the pull merged, so it drops no drawing (ADR 0030). Lost on a restart, when a push prunes as for a change.
+   * back what the pull merged, so it drops no drawing. Lost on a restart, when a push prunes as for a change.
    */
   const pulledEdits = new Map<string, number>()
   /** Record ID to the fingerprint the relay refused as too large; a changed record is tried again. */
@@ -1363,7 +1362,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
   }
 
   /**
-   * A note pushed without the drawings its plugins here made of blocks it no longer holds (ADR 0030), dropped here
+   * A note pushed without the drawings its plugins here made of blocks it no longer holds, dropped here
    * first. Only a push of a change made here does it: a note that only pulled keeps them, so a device without the plugin
    * still shows the block's note until this one draws it again.
    */

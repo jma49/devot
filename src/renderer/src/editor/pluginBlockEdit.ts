@@ -1,10 +1,10 @@
-// Loaded when the user first edits a drawn block (ADR 0029), so the main window starts without it.
+// Loaded when the user first edits a drawn block, so the main window starts without it.
 import type { EditorState, TransactionSpec } from '@codemirror/state'
 import { MAX_BODY_BYTES } from '../../../core/noteLimits'
 import { editedBlock } from '../../../core/plugins/blockEdit'
 import { lineFeeds, utf8Length } from '../../../core/text'
 
-/** A drawn block's edit (ADR 0029) in place of the block at `from`-`to`, or the code it is refused with. */
+/** A drawn block's edit in place of the block at `from`-`to`, or the code it is refused with. */
 export function pluginBlockEdit(
   state: EditorState,
   block: { from: number; to: number; source: string },

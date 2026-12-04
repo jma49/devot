@@ -8,7 +8,7 @@ import type { Failure } from './SyncDevices'
 export type ConfirmStep = 'idle' | 'asking' | 'running'
 
 /**
- * Change Vault Key on a relay vault (docs/adr/0017-sync-key-rotation.md): the relay's secret makes
+ * Change Vault Key on a relay vault: the relay's secret makes
  * the new vault and is never kept, so typing it is the confirmation. The new recovery key comes
  * back to show.
  */
@@ -105,7 +105,7 @@ export function RotateKeyRow(props: {
 }
 
 /**
- * Change Vault Key on iCloud (docs/adr/0017-sync-key-rotation.md, On iCloud): no secret is asked, so
+ * Change Vault Key on iCloud: no secret is asked, so
  * the row first says that a lost device must be off the Apple ID, and Change Key confirms.
  */
 export function ICloudRotateKeyRow(props: {

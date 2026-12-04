@@ -1,4 +1,4 @@
-//! Revise's Claude Code route (docs/specs/revising.md): the Claude Code conversation that wrote a note is found by the note's
+//! Revise's Claude Code route: the Claude Code conversation that wrote a note is found by the note's
 //! ID in its transcript, and a change asked for in Devot goes back to it. The conversation is resumed as a copy that is not
 //! saved, with no built-in tools and only Devot's own MCP server, so all it can do is read the note and write it back; that
 //! write is an MCP write, which the review notice shows as any agent's.

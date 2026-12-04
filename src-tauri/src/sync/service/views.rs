@@ -103,7 +103,7 @@ pub(crate) struct Snapshot {
     /// This device started moving its relay vault to iCloud and has not switched yet.
     pub move_started: bool,
     /// Another device rotated the key of the vault this device holds: it joins the successor with a
-    /// pairing code or the new recovery key (docs/adr/0017-sync-key-rotation.md).
+    /// pairing code or the new recovery key.
     pub rotated: bool,
 }
 

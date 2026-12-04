@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs one spike of the native screens' harness (docs/specs/iphone-screens.md, Spikes) on a
+# Runs one spike of the native screens' harness on a
 # connected iPhone: launches the debug build already installed there with `-DevotSpike <spike>`,
 # waits for its report in the app's Documents/spikes/ and prints it. It builds, signs and installs
 # nothing, and needs no secret; build and install the debug app first.

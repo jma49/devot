@@ -21,7 +21,7 @@ import {
 
 /**
  * Symbols that depict Apple products or services, which Devot does not use
- * (docs/adr/0001-sf-symbols-rendered-at-runtime.md), and names the system
+ *, and names the system
  * reserves for one Apple app or framework.
  */
 const BANNED_PREFIXES = [

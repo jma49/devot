@@ -1,4 +1,4 @@
-// The plugin drawings the notes shown keep (ADR 0030), read through the core for a preview in a window without their
+// The plugin drawings the notes shown keep, read through the core for a preview in a window without their
 // plugin. Another process or device may change them: on a DB_CHANGED event a note shown is read again while its list
 // stays shown, and its preview draws again only when the list changed. A shown note whose read failed is read again
 // once after KEPT_RETRY_MS, then on each DB_CHANGED that names it, until a read answers.

@@ -112,7 +112,7 @@ interface PreviewProps {
   initialScroll?: () => number | undefined
   onScroll?: (top: number) => void
   onToggleTask?: ((at: number) => void) | undefined
-  /** Plugin drawings show an Edit button that changes the note (ADR 0029). */
+  /** Plugin drawings show an Edit button that changes the note. */
   blocksEditable?: boolean
 }
 
@@ -142,7 +142,7 @@ function previewImageTarget(
  * How long a restored scroll position is kept up while images and diagrams
  * load and the content grows to reach it.
  */
-/** Only a block in a fence can show a kept drawing (ADR 0030). */
+/** Only a block in a fence can show a kept drawing. */
 const hasFence = (markdown: string) => markdown.includes('```') || markdown.includes('~~~')
 
 const RESTORE_SCROLL_MS = 5000

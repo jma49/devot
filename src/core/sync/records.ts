@@ -1,4 +1,4 @@
-// Sync records (docs/adr/0002-sync-latest-state-per-record.md, Records): what a device sends the
+// Sync records: what a device sends the
 // relay for a note, a notebook, a tag or a saved search, and how two copies of one record merge.
 // Rust seals the bytes; this file only builds, reads and merges them.
 //
@@ -10,11 +10,11 @@
 // saved searches skips a search record on pull (W_SYNC_RECORD_SKIPPED) and counts it as skipped
 // until a newer build pulls everything again (the engine's `skippedBy`).
 //
-// A file (an attachment, docs/adr/0003-sync-attachments-as-records.md) carries its name, MIME type,
+// A file (an attachment) carries its name, MIME type,
 // size and bytes, written once; the note it belongs to with the HLC of that link's last change; and
 // `purged`. A purged file is a tombstone: its ID and `purged`, nothing else.
 //
-// A note's kept plugin drawings (ADR 0030) are one more field, `drawings` with `drawingsHlc`, merged by key. A note
+// A note's kept plugin drawings are one more field, `drawings` with `drawingsHlc`, merged by key. A note
 // without any leaves both out, so its bytes and its fingerprint stay as a Devot from before them makes; that Devot
 // ignores them and pushes a note it edits without them.
 
@@ -455,7 +455,7 @@ export function fingerprint(record: SyncRecord, body?: string): string {
   return sha256Hex(`${JSON.stringify(fields)}\n${print}`)
 }
 
-/** What storage derives from a note's state: its text and its agent_writes rows (ADR 0007). */
+/** What storage derives from a note's state: its text and its agent_writes rows. */
 export function bodyFacts(id: string, state: Uint8Array) {
   const doc = docOf(state)
   return { bodyMd: doc.getText(BODY).toString(), agentWrites: agentWriteRows(doc, id) }

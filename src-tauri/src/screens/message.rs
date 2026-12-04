@@ -1,4 +1,4 @@
-//! The envelope of the iPhone screens' bridge (docs/specs/iphone-screens.md, Message envelope).
+//! The envelope of the iPhone screens' bridge.
 //! Swift sends requests; the page sends replies and notices; Rust checks each one here before it
 //! passes it on, and what it passes on is the checked message written out again.
 
@@ -38,7 +38,7 @@ const MAX_INSET_SECONDS: f64 = 2.0;
 const MAX_CURVE: u64 = 7;
 /// What a new note's hidden field took before the page put the caret in its body: a few words.
 const MAX_TYPED_CHARS: usize = 1_000;
-/// The Share Extension's limits (docs/specs/share-extension.md), which its inbox file holds to.
+/// The Share Extension's limits, which its inbox file holds to.
 pub const MAX_SHARE_TEXT_CHARS: usize = 100_000;
 pub const MAX_SHARE_URL_CHARS: usize = 2_048;
 pub const MAX_SHARE_IMAGES: usize = 4;

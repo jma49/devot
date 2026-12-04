@@ -1,4 +1,4 @@
-// Authorship on real SQLite (ADR 0007): an outside writer writes through its own connection to the file the
+// Authorship on real SQLite: an outside writer writes through its own connection to the file the
 // app's note service uses, as on a Mac running both. The records live in each note's Yjs state and
 // the agent_writes index beside it.
 import { readFileSync } from 'node:fs'

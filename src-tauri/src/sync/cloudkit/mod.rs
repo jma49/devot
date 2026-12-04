@@ -1,4 +1,4 @@
-//! Sync through the owner's iCloud (docs/adr/0015-sync-through-icloud-with-devots-own-encryption.md):
+//! Sync through the owner's iCloud:
 //! the transport logic in safe Rust over a small set of CloudKit primitives ([`kit::CloudKit`]),
 //! which `native::macos` and `native::ios` implement through objc2-cloud-kit and a fake implements
 //! in tests. CloudKit stores records sealed under the vault key, never plaintext or the key.

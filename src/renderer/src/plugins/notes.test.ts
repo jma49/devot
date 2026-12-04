@@ -30,7 +30,7 @@ const core = {
   }),
 } as unknown as Core
 
-describe('the notes a plugin with notes.read sees (ADR 0028)', () => {
+describe('the notes a plugin with notes.read sees', () => {
   it('names the tags of a note, its status and whether it is pinned', async () => {
     const notes = pluginNotes(() => core)
     const expected = {

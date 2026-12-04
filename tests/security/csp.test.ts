@@ -74,7 +74,7 @@ describe('production CSP (tauri.conf.json)', () => {
   })
 
   it('allows https iframes, app pages and plugin frames only, and no objects, base or form targets', () => {
-    // 'self' is for the app's own diagram frame, devot-plugin: for plugins' sandboxed frames (ADR 0005); notes can only embed https.
+    // 'self' is for the app's own diagram frame, devot-plugin: for plugins' sandboxed frames; notes can only embed https.
     expect(sources('frame-src')).toEqual(["'self'", 'https:', 'devot-plugin:'])
     expect(config.app.security.devCsp['frame-src']).toBe(csp['frame-src'])
     expect(sources('object-src')).toEqual(["'none'"])

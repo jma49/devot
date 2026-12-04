@@ -1,5 +1,4 @@
-//! Where this build is sold (docs/adr/0014-iphone-sold-on-the-app-store-with-the-licence-kept.md,
-//! App Store builds). An iPhone release build compiled with `DEVOT_DISTRIBUTION=app-store` beside
+//! Where this build is sold. An iPhone release build compiled with `DEVOT_DISTRIBUTION=app-store` beside
 //! `DEVOT_RELEASE_BUILD=1` is an App Store build: it reads StoreKit, its trial is the Trial
 //! purchase and it shows no way to pay outside the App Store. Every other build, the Mac's and
 //! an iPhone development build's, is `Direct` and behaves as before. `build.rs` refuses any other
@@ -10,7 +9,7 @@ use crate::data_folder::Build;
 const APP_STORE_MARKER: &str = "app-store";
 
 /// Enter Licence Key and `devot://licence` links in an App Store build. If App Review refuses
-/// them (ADR 0014, Risks 1), turning this off is the whole change: Rust refuses keys, and the
+/// them, turning this off is the whole change: Rust refuses keys, and the
 /// windows hide the field because the snapshot says so.
 const APP_STORE_TAKES_LICENCE_KEYS: bool = true;
 

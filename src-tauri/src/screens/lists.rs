@@ -1,4 +1,4 @@
-//! The native lists' reads (docs/specs/iphone-screens.md, Rust-direct operations): note rows, the
+//! The native lists' reads: note rows, the
 //! Library and the Trash, from the same `Store` reads the Tauri list commands run. `Db::call`
 //! lends a `&Store` only, so nothing here can write.
 

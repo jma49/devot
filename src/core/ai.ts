@@ -11,7 +11,7 @@
 // a snapshot, so an edit merges with what the app holds of the note. Before
 // AI changes an existing note, the body as it was is kept as a version (see
 // keepBaseline in notes.ts), so History can bring it back. Each write is
-// recorded with its writer in the note's document (authorship.ts, ADR 0007).
+// recorded with its writer in the note's document (authorship.ts).
 
 import { appendedBody, type AppendOptions } from './append'
 import type { Log, WriteField, Writer } from './authorship'
@@ -134,7 +134,7 @@ export interface AiServiceOptions {
   newId: () => string
   now?: () => number
   atomically?: <T>(work: () => Promise<T>) => Promise<T>
-  /** Who the writes are recorded as (ADR 0007), asked at each write: an MCP client names itself only once it has connected. */
+  /** Who the writes are recorded as, asked at each write: an MCP client names itself only once it has connected. */
   writer: () => Writer
   /** Info lines, codes and IDs only (see NoteServiceOptions.log). */
   log?: Log

@@ -135,7 +135,7 @@ fn is_id(text: &str) -> bool {
 }
 
 /// Authorship lines also carry write IDs (64 random bits in base64url), writer kinds and counts
-/// (ADR 0007). Only they may: under another code, a word that looks like one could be note text.
+///. Only they may: under another code, a word that looks like one could be note text.
 fn is_authorship_arg(code: &str, text: &str) -> bool {
     let authorship = code.starts_with("I_AUTHORSHIP_") || code.starts_with("W_AUTHORSHIP_");
     let write_id = text.len() == 11

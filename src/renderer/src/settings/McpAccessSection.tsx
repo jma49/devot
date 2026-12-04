@@ -32,7 +32,7 @@ const choicesOf = ({ enabled, scope, backgroundStart }: McpAccess): Choices => (
 
 /**
  * Settings > Integrations > AI Tools: whether the bridge may reach Devot and start it, which
- * notebooks it sees, and how Devot runs now, with a way to quit it (ADR 0012). `changed` counts
+ * notebooks it sees, and how Devot runs now, with a way to quit it. `changed` counts
  * changes made elsewhere (a Connect).
  */
 export function McpAccessSection(props: {

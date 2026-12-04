@@ -1,6 +1,6 @@
 import { motionTiming } from '../motionTiming'
 
-// The distance Edit and Preview cross over (design/motion.md, Edit and Preview).
+// The distance Edit and Preview cross over.
 const LIFT = 'translateY(8px)'
 const REST = 'translateY(0)'
 

@@ -24,7 +24,7 @@ export function saveDelay(baseMs: number, stateBytes: number): number {
 
 const MAX_RETRY_MS = 30_000
 
-/** A note whose Yjs state reaches this size is logged once (W_NOTE_BODY_LARGE); the sync limit is far above it (docs/specs/sync-and-encryption.md). */
+/** A note whose Yjs state reaches this size is logged once (W_NOTE_BODY_LARGE); the sync limit is far above it. */
 export const LARGE_BODY_BYTES = 8 * 1024 * 1024
 
 const codeOf = (error: unknown) => errorCode(error, 'E_STORAGE_WRITE_FAILED')

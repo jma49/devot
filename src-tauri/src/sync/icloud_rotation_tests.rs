@@ -1,5 +1,4 @@
-//! Rotating an iCloud vault's key against the in-memory CloudKit (docs/adr/0017-sync-key-rotation.md,
-//! On iCloud): the devices on the Apple ID follow on their own, a rotation stopped at any step
+//! Rotating an iCloud vault's key against the in-memory CloudKit: the devices on the Apple ID follow on their own, a rotation stopped at any step
 //! carries on at the next connect, of two rotations at once one wins, and a device offline across
 //! the rotation follows when it next connects.
 
@@ -404,7 +403,7 @@ fn a_successor_record_that_does_not_hold_is_never_followed() {
             .with("vault", Value::Text(vault.into()))
     };
 
-    // `current` names another vault and no successor record opens: ADR 0015 still holds.
+    // `current` names another vault and no successor record opens.
     kit.save(ZONE_DEVOT, &[named(&other_id)], SavePolicy::Overwrite)
         .unwrap();
     handover::write(keychain.as_ref(), &other).unwrap();

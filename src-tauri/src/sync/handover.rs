@@ -1,5 +1,4 @@
-//! The handover item (docs/adr/0015-sync-through-icloud-with-devots-own-encryption.md, Devices on
-//! one Apple ID join without a code): an iCloud vault's ID and key in a synchronizable keychain
+//! The handover item: an iCloud vault's ID and key in a synchronizable keychain
 //! item, which the iCloud Keychain carries to the owner's other devices. Beside the device-only
 //! item it is the one place the key is kept; a vault on a relay never writes it.
 //!

@@ -1,4 +1,4 @@
-// Plugin themes (ADR 0026): the colors of the plugin theme chosen for the appearance that shows, set on the root element
+// Plugin themes: the colors of the plugin theme chosen for the appearance that shows, set on the root element
 // over the theme chosen in Settings > Appearance. Only color tokens this build knows are set, so a theme written for a
 // later build still draws what this one has.
 import { isRecord } from '../../../core/isRecord'

@@ -3,7 +3,7 @@ import DevotShareInbox
 import Foundation
 import os
 
-// The Shortcuts actions (docs/specs/share-extension.md, Shortcuts). They run in this extension, not
+// The Shortcuts actions. They run in this extension, not
 // the app: Add to Devot leaves its note in the inbox the app drains, so a Shortcut never starts
 // the app, its database or its key in the background.
 @main

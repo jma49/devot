@@ -3,7 +3,7 @@ import XCTest
 
 @testable import DevotScreens
 
-/// design/motion.md, Formatting bar on the keyboard: a 44 pt glass capsule and a Hide Keyboard
+/// Formatting bar on the keyboard: a 44 pt glass capsule and a Hide Keyboard
 /// circle in one glass container, pinned to the keyboard layout guide.
 @MainActor
 final class FormattingBarTests: XCTestCase {

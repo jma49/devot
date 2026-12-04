@@ -1,4 +1,4 @@
-// What the window shows of this device's agent_writes index (ADR 0007): the list's mark on notes
+// What the window shows of this device's agent_writes index: the list's mark on notes
 // with unseen writes, the sidebar's Agents section, and the open note's notice. The rows are
 // derived from each note's records, local and never synced; `seen` is this device's.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'

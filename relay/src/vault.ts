@@ -23,8 +23,7 @@ import { RateLimiter } from './limiter.ts'
 import { FREE_CAPS, trippedLimit } from './quota.ts'
 import { issueToken, randomId, sameBytes, sha256 } from './tokens.ts'
 
-// One vault's relay logic (docs/adr/0002-sync-latest-state-per-record.md,
-// Relay), over the SQL of the host's SQLite: a Durable Object's storage or a
+// One vault's relay logic, over the SQL of the host's SQLite: a Durable Object's storage or a
 // file per vault under Node. Both run the same statements.
 
 export type SqlValue = string | number | null | Uint8Array
@@ -105,8 +104,7 @@ const SCHEMA = [
   )`,
 ]
 const SCHEMA_VERSION = 1
-// Made by the first retire, so a vault from before retirement keeps its tables as they are
-// (docs/adr/0017-sync-key-rotation.md).
+// Made by the first retire, so a vault from before retirement keeps its tables as they are.
 const RETIREMENT = `CREATE TABLE IF NOT EXISTS retirement (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     successor TEXT NOT NULL,
@@ -526,7 +524,7 @@ export class VaultRelay {
 
   /**
    * Retires the vault for `successor`; the first successor named stays. The front has checked the
-   * relay secret and that the successor is live (docs/adr/0017-sync-key-rotation.md).
+   * relay secret and that the successor is live.
    */
   retire(body: Record<string, unknown>): { reply: Reply; changed?: Outgoing } {
     const successor = body['successor']
@@ -576,7 +574,7 @@ export class VaultRelay {
 
   /**
    * Wipes a slice of a retired vault's records, or says whether a vault that may be an abandoned
-   * successor is due to be dropped (docs/adr/0017-sync-key-rotation.md, Clearing the relay).
+   * successor is due to be dropped.
    * `connected` says a device has a socket open, which counts as connecting now.
    */
   sweep(connected = false): Sweep {

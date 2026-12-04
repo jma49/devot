@@ -3,7 +3,7 @@ import ImageIO
 import UIKit
 import XCTest
 
-/// The inbox file the Share Extension writes and the app drains (docs/specs/share-extension.md).
+/// The inbox file the Share Extension writes and the app drains.
 final class ShareInboxTests: XCTestCase {
     private var folder: URL!
     private var inbox: ShareInbox!

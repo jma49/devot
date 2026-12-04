@@ -4,7 +4,7 @@ import { en } from '../../src/renderer/src/i18n/en'
 import { messages as native } from '../../src/renderer/src/i18n/en/native'
 import { enPhone } from '../../src/renderer/src/i18n/phone'
 
-// Error codes go to the log, never into what a person reads (docs/specs/quality.md).
+// Error codes go to the log, never into what a person reads.
 const CODE_SLOT = /\{codes?\}/
 const CODE_TEXT = /\b[EW]_[A-Z][A-Z0-9_]*/
 

@@ -201,7 +201,7 @@ export const ACTIVITY_SQL = {
 } as const
 
 /**
- * The agent_writes index (docs/adr/0007-authorship-by-yjs-item-ids.md), the
+ * The agent_writes index, the
  * same statements as the Rust store's (storage/agent_writes.rs; a test compares them).
  * A note's rows are replaced with each write that carries them, keeping
  * `seen` of the rows it still has. The list keeps every unseen row, however
@@ -317,7 +317,7 @@ export const SYNC_SQL = {
   fileDelete: `DELETE FROM files WHERE id = @id`,
 } as const
 
-/** A note's kept plugin drawings (ADR 0030), the same statements as the Rust store's (storage/drawings.rs). */
+/** A note's kept plugin drawings, the same statements as the Rust store's (storage/drawings.rs). */
 export const DRAWINGS_SQL = {
   get: `SELECT note_id AS noteId, drawings, hlc FROM note_drawings WHERE note_id = @noteId`,
   /** The newer clock wins, as for every field of a note. */

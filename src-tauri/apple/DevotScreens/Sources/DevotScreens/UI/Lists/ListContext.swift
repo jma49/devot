@@ -1,7 +1,7 @@
 import UIKit
 
 /// What every native list shares: the bridge, the gate, the excerpts, the Library's last read and
-/// the writes the gate lets through (docs/specs/iphone-screens.md, Lists).
+/// the writes the gate lets through.
 @MainActor
 final class ListContext {
     weak var bridge: (any SettingsBridge)? {

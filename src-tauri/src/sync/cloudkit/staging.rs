@@ -1,4 +1,4 @@
-//! Files for the assets of an upload (ADR 0015, Batches). A `CKAsset` uploads from a file, so each
+//! Files for the assets of an upload. A `CKAsset` uploads from a file, so each
 //! sealed chunk is written to one in a folder of the app's data folder: never Caches, which the
 //! system may purge while an upload runs. The files of a batch go once it is sent, and whatever a
 //! crash left is swept on launch. They hold sealed bytes only.

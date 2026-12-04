@@ -1,4 +1,4 @@
-// A plugin's edit of the open note (ADR 0005), on real SQLite: a diff applied through the note service as one update the editor
+// A plugin's edit of the open note, on real SQLite: a diff applied through the note service as one update the editor
 // applies as one undo step, with the text before kept as a version, and refused when the note changed since the plugin read it.
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
