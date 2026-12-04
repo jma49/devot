@@ -876,6 +876,33 @@ describe('creating notes beside a long history', () => {
   })
 })
 
+describe('a note that could not be written', () => {
+  it('is not left empty by a host without a transaction, as the app is', async () => {
+    const s = setup()
+    const shared = await s.books.create('Shared', null)
+    await s.books.setAiAccess(shared, true)
+    let puts = 0
+    const failing = {
+      ...s.storage,
+      putNote: (record: Parameters<typeof s.storage.putNote>[0]) => {
+        puts += 1
+        return puts === 2 ? Promise.reject(new Error('E_STORAGE_BUSY')) : s.storage.putNote(record)
+      },
+    }
+    const ai = createAiService({
+      storage: failing,
+      clock: createClock('mcptest'),
+      newId: createIdGenerator(),
+      writer: () => WRITER,
+    })
+    await expect(
+      ai.create({ title: 'Half made', markdown: 'Body', notebook: shared, notebookMatch: 'id' }),
+    ).rejects.toThrow('E_STORAGE_BUSY')
+    expect(await s.storage.listNotes()).toEqual([])
+    expect(await s.notes.listTrash()).toEqual([])
+  })
+})
+
 describe('atomically', () => {
   it('rolls every write back when the work fails', async () => {
     const s = setup()

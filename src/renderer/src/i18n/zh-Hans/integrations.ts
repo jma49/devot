@@ -35,6 +35,7 @@ export const messages: Record<keyof typeof en, string> = {
   'integrations.grokConnected': '已授权的笔记本：{book}',
   'integrations.grokWaitingOne': '有 {count} 篇文章等待存入。',
   'integrations.grokWaitingOther': '有 {count} 篇文章等待存入。',
+  'integrations.grokUnsaved': '有文章未能存入。Devot 会继续重试。',
   'integrations.grokFailed': '无法完成连接。请检查 AI 写入权限并重试。',
   'integrations.title': '集成',
   'integrations.detail':

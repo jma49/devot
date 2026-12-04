@@ -1,3 +1,4 @@
+import { htmlReadableText, isHtmlDocument } from './htmlDocument'
 import { readableText } from './readable'
 import { countWords, isSpaceCode, unitsAt } from './words'
 
@@ -20,8 +21,9 @@ function nonSpace(text: string): number {
 /**
  * What a note shows as its length, on the Mac and the phone alike: the text a reader sees, so front
  * matter, the Markdown of links and images (their label or alt text stays) and bare marks are left out.
+ * An HTML document counts the text its page shows, not its markup, styles or scripts.
  */
 export function noteCounts(markdown: string): NoteCounts {
-  const text = readableText(markdown)
+  const text = isHtmlDocument(markdown) ? htmlReadableText(markdown) : readableText(markdown)
   return { words: countWords(text), characters: nonSpace(text) }
 }

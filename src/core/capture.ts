@@ -12,8 +12,6 @@ export interface QuickCapture {
   tags?: readonly string[]
 }
 
-export type CaptureInput = QuickCapture
-
 /**
  * Makes a note of a quick capture (menu bar mode) and saves it before it
  * resolves. A notebook that is gone rejects with E_BOOK_NOT_FOUND and makes

@@ -77,7 +77,7 @@ fn pieces(sentence: &str) -> Vec<&str> {
 
 pub(crate) fn passages(title: &str, markdown: &str) -> Vec<Passage> {
     let title = title.trim();
-    let text = readable_text(markdown);
+    let text = super::html::html_text(markdown).unwrap_or_else(|| readable_text(markdown));
     let mut texts: Vec<String> = Vec::new();
     let mut current = String::new();
     let mut current_chars = 0;
@@ -173,6 +173,15 @@ mod tests {
                 .all(|p| !p.text.starts_with(' ') && !p.text.ends_with(' '))
         );
         assert_eq!(found[0].embedded, found[0].text);
+    }
+
+    #[test]
+    fn an_html_document_gives_passages_of_what_its_page_shows() {
+        let page = "<!doctype html><html><head><style>h1{color:red}</style></head>\
+            <body><h1>Trip plan.</h1><script>draw()</script><p>Pack light.</p></body></html>";
+        let found = passages("Trip", page);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].text, "Trip plan. Pack light.");
     }
 
     #[test]

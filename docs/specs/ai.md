@@ -55,6 +55,7 @@ Part of the [architecture overview](../architecture.md).
   The switch is not inherited: a sub-notebook needs its own.
   AI sees only live notes filed directly in such a notebook; notes in the Trash, in no notebook or in a deleted notebook never show, and reading any other ID fails exactly like an unknown one (`E_NOTE_NOT_FOUND`).
 - **Creating notes:** `create_note` goes through the AI service's note service with the core's own HLC node: the body is applied to the new note's Yjs document as operations, never written as a snapshot.
+  A body that cannot be written takes the new note back (trashed and purged), so a failed call leaves no empty note; the app gives the service no transaction to roll back.
   It never compacts history (`compact: false` on its note service): the main window's own service does.
 - **Writes:** MCP writes directly; nothing waits for acceptance.
   Every write goes through the core (`src/core/ai.ts`) and needs the note (and any notebook it names) to be visible as above: a hidden note answers `E_NOTE_NOT_FOUND`, a hidden notebook `E_BOOK_NOT_FOUND`.

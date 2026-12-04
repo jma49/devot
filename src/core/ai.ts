@@ -456,9 +456,18 @@ export function createAiService(options: AiServiceOptions): AiService {
       return atomically(async () => {
         const book = await resolveBook(notebook, notebookMatch)
         const id = await notes.create(clean, book.id)
-        await touching(id, () =>
-          notes.agentWrite(id, { writer: options.writer(), markdown: body, created: true }),
-        )
+        try {
+          await touching(id, () =>
+            notes.agentWrite(id, { writer: options.writer(), markdown: body, created: true }),
+          )
+        } catch (error) {
+          // The app gives no transaction (core.worker.ts), so the empty note is taken back here.
+          await notes
+            .trash(id)
+            .then(() => notes.purge(id))
+            .catch(() => console.warn('W_AI_CREATE_CLEANUP_FAILED', id))
+          throw error
+        }
         return { id, title: clean, notebook: ref(book) }
       })
     },

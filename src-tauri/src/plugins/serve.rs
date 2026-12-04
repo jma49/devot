@@ -110,9 +110,12 @@ fn own(mime: &'static str, text: &str) -> Served {
     }
 }
 
-fn html_page() -> (String, String) {
+/// `web`: the page may load https images, as Load Images from the Web says.
+fn html_page(web: bool) -> (String, String) {
     let base = format!("{ORIGIN}__page/");
-    let csp = PAGE_CSP.replace("{{BASE}}", &base);
+    let csp = PAGE_CSP
+        .replace("{{BASE}}", &base)
+        .replace("{{WEB}}", if web { " https:" } else { "" });
     let html = PAGE_HTML
         .replace("{{CSP}}", &csp)
         .replace("{{BASE}}", &base);
@@ -122,8 +125,8 @@ fn html_page() -> (String, String) {
 /// What a path under `PAGE_PATH` serves; plugins or none.
 fn answer_page(rest: &str) -> Served {
     match rest {
-        "" => {
-            let (html, csp) = html_page();
+        "" | "local" => {
+            let (html, csp) = html_page(rest.is_empty());
             page(html, csp)
         }
         "page.js" => own("text/javascript", PAGE_JS),
@@ -333,6 +336,10 @@ mod tests {
         ] {
             assert!(served.csp.contains(directive), "{directive}");
         }
+        let local = answer_page("local");
+        assert_eq!(local.status, StatusCode::OK);
+        assert!(local.csp.contains("img-src data: blob:;"));
+        assert_eq!(local.csp, served.csp.replace(" https:", ""));
         assert!(!served.csp.contains("unsafe-eval"));
         let script = answer_page("page.js");
         assert_eq!(

@@ -92,6 +92,32 @@ test('a bound grant says how many sealed articles wait for this Mac', async (ctx
   expect(host.textContent).not.toContain('waiting to be saved')
 })
 
+test('a bound grant says when an article could not be saved', async (ctx) => {
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  ctx.onTestFinished(() => act(() => root.unmount()))
+  vi.mocked(invoke).mockClear().mockResolvedValue({
+    kind: 'bound',
+    revision: 'a',
+    notebook: 'Reading',
+    waiting: 1,
+    failed: true,
+  })
+  await act(async () => root.render(<GrokSection onReviewAccess={vi.fn<() => void>()} />))
+  expect(host.textContent).toContain('An article could not be saved.')
+  vi.mocked(invoke).mockResolvedValue({
+    kind: 'bound',
+    revision: 'a',
+    notebook: 'Reading',
+    waiting: 0,
+    failed: false,
+  })
+  await act(async () => {
+    window.dispatchEvent(new Event('focus'))
+  })
+  expect(host.textContent).not.toContain('could not be saved')
+})
+
 test('a build without the Grok gateway says it cannot connect instead of showing nothing', async (ctx) => {
   const host = document.createElement('div')
   const root = createRoot(host)
