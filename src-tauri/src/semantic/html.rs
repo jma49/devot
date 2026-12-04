@@ -69,6 +69,21 @@ fn entity(name: &str) -> Option<char> {
     }
 }
 
+/// Where the hidden element `name` ends, searched from `from`: after its end tag, or the page's end
+/// when it has none. `</scripture>` does not end a script.
+fn element_end(page: &str, lower: &str, name: &str, from: usize) -> usize {
+    let close = format!("</{name}");
+    let mut at = from;
+    while let Some(found) = lower[at..].find(&close) {
+        let closing = at + found;
+        at = closing + close.len();
+        if !lower[at..].starts_with(|next: char| next.is_ascii_alphanumeric()) {
+            return tag_end(page, closing);
+        }
+    }
+    page.len()
+}
+
 /// The page's visible text, its white space collapsed; `None` for a note that is not an HTML document.
 pub(crate) fn html_text(page: &str) -> Option<String> {
     if !is_html_document(page) {
@@ -96,6 +111,14 @@ pub(crate) fn html_text(page: &str) -> Option<String> {
                 at = rest.find("-->").map_or(page.len(), |end| at + end + 3);
                 continue;
             }
+            // A `<` that starts no tag is text.
+            if !rest[1..]
+                .starts_with(|next: char| next.is_ascii_alphabetic() || "/!?".contains(next))
+            {
+                out.push('<');
+                at += 1;
+                continue;
+            }
             let name: String = lower[at + 1..]
                 .trim_start_matches('/')
                 .chars()
@@ -106,10 +129,7 @@ pub(crate) fn html_text(page: &str) -> Option<String> {
             }
             let end = tag_end(page, at);
             at = if HIDDEN.contains(&name.as_str()) && !rest.starts_with("</") {
-                let close = format!("</{name}");
-                lower[end..]
-                    .find(&close)
-                    .map_or(page.len(), |found| tag_end(page, end + found))
+                element_end(page, &lower, &name, end)
             } else {
                 end
             };
@@ -164,10 +184,11 @@ mod tests {
     #[test]
     fn inline_markup_keeps_a_word_whole_and_a_quoted_angle_bracket_stays_in_its_tag() {
         let page = "<!doctype html><body><p title=\"a > b\">data<strong class='x>y'>base</strong></p>\
-            <p>next<br>line &&&& <a href=\"#\">link</a>ed</p>";
+            <p>next<br>line &&&& <a href=\"#\">link</a>ed, 1 < 2</p>\
+            <script>const tag = \"</scripture>\"; const noise = 1</script><p>end</p>";
         assert_eq!(
             html_text(page).as_deref(),
-            Some("database next line &&&& linked")
+            Some("database next line &&&& linked, 1 < 2 end")
         );
     }
 }

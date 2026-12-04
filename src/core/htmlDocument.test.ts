@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { htmlHeadline, htmlReadableText, htmlText, isHtmlDocument } from './htmlDocument'
+import { expectWithinBudget } from '../../tests/support/budget'
 
 const page = () => '<!doctype html>\n<html><head></head><body><p>Hi</p></body></html>'
 
@@ -73,5 +74,19 @@ describe('htmlReadableText', () => {
     const html =
       '<!doctype html><body class="a > b"><p title="a > b">data<strong class=\'x>y\'>base</strong></p><p>next<br>line</p>'
     expect(htmlReadableText(html)).toBe('database next line')
+  })
+
+  it('reads a < that starts no tag as text and a script only to its own end tag', () => {
+    const html =
+      '<!doctype html><body><p>1 < 2</p><script>const tag = "</scripture>"; const noise = 1</script><p>Visible</p>'
+    expect(htmlReadableText(html)).toBe('1 < 2 Visible')
+  })
+
+  it('reads a page of unclosed tags in one pass', (context) => {
+    const started = performance.now()
+    htmlReadableText(`<!doctype html><body>${'<a '.repeat(200_000)}`)
+    htmlReadableText(`<!doctype html><body>${'<script '.repeat(100_000)}`)
+    htmlReadableText(`<!doctype html><body>${'<!-- '.repeat(200_000)}`)
+    expectWithinBudget(context, performance.now() - started, 1000)
   })
 })
