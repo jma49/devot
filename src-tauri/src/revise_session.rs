@@ -84,32 +84,33 @@ fn line_cwd(line: &str) -> Option<PathBuf> {
     Path::new(cwd).is_absolute().then(|| PathBuf::from(cwd))
 }
 
-/// What a transcript line's tool calls did: the IDs of its `create_note` calls, whose results carry
-/// the new note's ID, and whether an `update_note` call was made on the note.
-fn tool_calls(value: &Value, note_id: &str, created: &mut Vec<String>, updated: &mut bool) {
+/// Reads a transcript line's tool blocks: collects the IDs of its `create_note` calls, and sets
+/// `wrote` for an `update_note` call on the note or a `create_note` result that carries its ID.
+fn tool_blocks(value: &Value, note_id: &str, created: &mut Vec<String>, wrote: &mut bool) {
     match value {
         Value::Object(map) => {
-            let name = map
-                .get("name")
-                .and_then(Value::as_str)
-                .filter(|_| map.get("type").and_then(Value::as_str) == Some("tool_use"))
-                .unwrap_or_default();
-            if name.ends_with("create_note")
-                && let Some(id) = map.get("id").and_then(Value::as_str)
-            {
-                created.push(id.to_owned());
-            }
-            if name.ends_with("update_note")
-                && map.get("input").and_then(|input| input.get("id")) == Some(&Value::from(note_id))
-            {
-                *updated = true;
+            let text = |key: &str| map.get(key).and_then(Value::as_str).unwrap_or_default();
+            match text("type") {
+                "tool_use" if text("name").ends_with("create_note") => {
+                    created.push(text("id").to_owned());
+                }
+                "tool_use" if text("name").ends_with("update_note") => {
+                    *wrote |= map.get("input").and_then(|input| input.get("id"))
+                        == Some(&Value::from(note_id));
+                }
+                "tool_result" if created.iter().any(|call| call == text("tool_use_id")) => {
+                    *wrote |= map
+                        .get("content")
+                        .is_some_and(|content| content.to_string().contains(note_id));
+                }
+                _ => {}
             }
             map.values()
-                .for_each(|inner| tool_calls(inner, note_id, created, updated));
+                .for_each(|inner| tool_blocks(inner, note_id, created, wrote));
         }
         Value::Array(items) => items
             .iter()
-            .for_each(|inner| tool_calls(inner, note_id, created, updated)),
+            .for_each(|inner| tool_blocks(inner, note_id, created, wrote)),
         _ => {}
     }
 }
@@ -151,14 +152,13 @@ fn scan(path: &Path, note_id: &str, budget: u64) -> Option<Scanned> {
             scanned.cwd = line_cwd(&line);
         }
         let names = line.contains(note_id);
-        let mut updated = false;
-        if (line.contains("create_note") || (names && line.contains("update_note")))
+        let mut wrote = false;
+        if (names || line.contains("create_note"))
             && let Ok(value) = serde_json::from_str::<Value>(&line)
         {
-            tool_calls(&value, note_id, &mut created, &mut updated);
+            tool_blocks(&value, note_id, &mut created, &mut wrote);
         }
         if names {
-            let wrote = updated || created.iter().any(|call| line.contains(call));
             let naming = if wrote { Naming::Wrote } else { Naming::Named };
             scanned.naming = scanned.naming.max(Some(naming));
         }
@@ -478,6 +478,10 @@ mod tests {
                 ),
                 &format!(
                     r#"{{"type":"user","message":{{"content":"Do not call update_note on {NOTE}"}}}}"#
+                ),
+                r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"toolu_other","name":"mcp__devot__create_note","input":{"title":"Other"}}]}}"#,
+                &format!(
+                    r#"{{"type":"user","message":{{"content":[{{"type":"tool_result","tool_use_id":"toolu_other","content":"{{\"id\":\"other\"}}"}},{{"type":"tool_result","tool_use_id":"toolu_y","content":"{NOTE}"}}]}}}}"#
                 ),
             ],
         );
