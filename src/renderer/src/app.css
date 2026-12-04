@@ -5158,7 +5158,7 @@ button.note-info-row:focus-visible {
 
 /* Connect, Disconnect and Reconnect share one width, so each row's action lines up with the others. */
 .client-row .settings-buttons .button {
-  min-width: calc(var(--space-10) * 3);
+  min-width: calc(var(--space-10) * 3 + var(--space-7));
 }
 
 .settings-pane-link {
